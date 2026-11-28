@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Session 87 — One way to type a date</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --nw-green: #3d5a3e;
+            --nw-gray: #81827e;
+            --nw-teal: #1e3a4a;
+            --nw-dark-gray: #4b4b4b;
+            --nw-dark-green: #3d5a3e;
+            --nw-brown: #55392a;
+            --nw-gold: #ddb027;
+            --nw-orange: #a95b28;
+            --nw-slate-blue: #4c7887;
+            --nw-teal-green: #418c7d;
+            --nw-pale-green: #e1e6d2;
+            --nw-cream: #f0eecd;
+            --nw-light-gray: #e6e6e6;
+            --nw-sage: #d7e1d7;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Montserrat', Arial, sans-serif; color: var(--nw-dark-gray); line-height: 1.7; background: #f8f9fa; }
+        header { background: linear-gradient(135deg, var(--nw-teal) 0%, var(--nw-dark-green) 100%); color: white; padding: 2.5rem 2rem; }
+        header h1 { font-size: 2rem; font-weight: 700; margin-bottom: 0.25rem; }
+        header .subtitle { font-size: 1rem; font-weight: 300; opacity: 0.9; }
+        header .meta { display: flex; gap: 1.5rem; margin-top: 1rem; font-size: 0.85rem; opacity: 0.8; flex-wrap: wrap; }
+        header .meta span { display: flex; align-items: center; gap: 0.35rem; }
+        .container { max-width: 900px; margin: 0 auto; padding: 2rem; }
+        h2 { color: var(--nw-teal); font-size: 1.5rem; font-weight: 600; margin: 2rem 0 0.75rem; padding-bottom: 0.4rem; border-bottom: 3px solid var(--nw-green); }
+        h3 { color: var(--nw-teal); font-size: 1.1rem; font-weight: 500; margin: 1.25rem 0 0.5rem; }
+        p, li { margin-bottom: 0.5rem; font-size: 0.95rem; }
+        ul { padding-left: 1.25rem; }
+        .stats { display: flex; gap: 1rem; flex-wrap: wrap; margin: 1.5rem 0; }
+        .stat { background: white; border: 1px solid var(--nw-light-gray); border-radius: 10px; padding: 1rem 1.25rem; text-align: center; flex: 1; min-width: 120px; }
+        .stat .number { font-size: 1.75rem; font-weight: 700; color: var(--nw-teal); }
+        .stat .label { font-size: 0.75rem; color: var(--nw-gray); text-transform: uppercase; letter-spacing: 0.05em; margin-top: 0.15rem; }
+        .callout { border-left: 4px solid; padding: 0.75rem 1rem; margin: 1rem 0; border-radius: 0 6px 6px 0; font-size: 0.9rem; }
+        .callout-green { border-color: var(--nw-green); background: #f0f7e6; }
+        .callout-gold { border-color: var(--nw-gold); background: #fdf8e8; }
+        .callout-orange { border-color: var(--nw-orange); background: #fdf0e8; }
+        .callout-teal { border-color: var(--nw-teal); background: #e8f4f5; }
+        .callout strong { font-weight: 600; }
+        table { width: 100%; border-collapse: collapse; margin: 0.75rem 0 1.25rem; font-size: 0.9rem; }
+        thead { background: var(--nw-pale-green); }
+        th { text-align: left; padding: 0.6rem 0.75rem; font-size: 0.8rem; font-weight: 600; color: var(--nw-teal); border-bottom: 2px solid var(--nw-green); text-transform: uppercase; letter-spacing: 0.03em; }
+        td { padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--nw-light-gray); vertical-align: top; }
+        tr:hover { background: var(--nw-sage); }
+        .badge { display: inline-block; padding: 0.1rem 0.5rem; border-radius: 1rem; font-size: 0.7rem; font-weight: 700; }
+        .badge-green { background: #dcfce7; color: #166534; }
+        .badge-blue { background: #dbeafe; color: #1e40af; }
+        .badge-gold { background: #fef3c7; color: #92400e; }
+        .badge-red { background: #fecaca; color: #991b1b; }
+        .file-path { font-family: 'Courier New', monospace; font-size: 0.85rem; color: var(--nw-teal); }
+        code { font-family: 'Courier New', monospace; font-size: 0.85em; background: var(--nw-light-gray); padding: 0 0.3em; border-radius: 3px; }
+        footer { text-align: center; padding: 1.5rem; color: var(--nw-gray); font-size: 0.8rem; border-top: 1px solid var(--nw-light-gray); margin-top: 2rem; }
+        @media print { body { background: white; } header { padding: 1.5rem; } .container { padding: 1rem; } .stat { break-inside: avoid; } }
+        @media (max-width: 600px) { header h1 { font-size: 1.5rem; } .stats { flex-direction: column; } }
+    </style>
+<body>
+    <header>
+        <h1>One way to type a date, everywhere</h1>
+        <p class="subtitle">Session 87. Admin date fields now read dates with the public site's parser, the last browser date boxes in admin are gone, and both date fields keep their label as their screen-reader name.</p>
+        <div class="meta">
+            <span>&#128197; November 28, 2026</span>
+            <span>&#129302; Operator (Opus 5.5)</span>
+            <span>&#128204; Troop79-Website</span>
+            <span>&#128640; v1.275.1</span>
+        </div>
+    </header>
+    <div class="container">
+        <h2>Key Metrics</h2>
+        <div class="stats">
+            <div class="stat"><div class="number">8,950</div><div class="label">Tests on the session's full run (one failure from this change, fixed)</div></div>
+            <div class="stat"><div class="number">2</div><div class="label">Commits to main, v1.275.1</div></div>
+            <div class="stat"><div class="number">8</div><div class="label">Browser date boxes replaced with the troop's picker</div></div>
+            <div class="stat"><div class="number">0</div><div class="label">Production migrations</div></div>
+        </div>
+        <h2>What Was Accomplished</h2>
+        <div class="callout callout-teal">
+            <strong>The outcome:</strong> a date typed anywhere on the site, admin or family side, is read by the same rules and refused the same way, impossible days like 2/30 included, and a screen reader hears just the field's label.
+        </div>
+        <h3>Admin date picker</h3>
+        <ul>
+            <li>Uses the public parser (7/25/2026, 7-25-26, 7/25, Jul 25, 20260725, today); the loose Date.parse fallback is gone, so 2/30/2026 is refused instead of saved as March 2.</li>
+            <li>New required, latest-date and label options; a bad date gets a red outline and a note under the field that no longer covers the row below.</li>
+        </ul>
+        <h3>Browser date boxes retired</h3>
+        <ul>
+            <li>Finance (record, transfer, reconcile, edit), the Menu Monster Price as of fields (no future dates), and the event Money tab's expense and milestone dates.</li>
+        </ul>
+        <h3>Screen-reader names, admin and family side</h3>
+        <ul>
+            <li>The calendar icon is a mouse shortcut, and the error note is read as a description, so Chrome no longer names the field "Date Open calendar &hellip;". Verified in Chrome's accessibility tree at 1280 and 375 px.</li>
+        </ul>
+        <h2>Decisions</h2>
+        <table>
+            <thead><tr><th>ID</th><th>Decision</th></tr></thead>
+            <tbody>
+                <tr><td>D-507</td><td>Every typed date goes through one parser; no raw browser date boxes; the calendar icon is a mouse shortcut and errors are descriptions, not part of the label.</td></tr>
+            </tbody>
+        </table>
+        <h2>Next Steps</h2>
+        <ul>
+            <li>Give the event sign-up travel-day date field a label, then check it in Chrome.</li>
+            <li>Add a lint rule so a new browser date box fails the build checks.</li>
+            <li>Wreath follow-ups and Health Forms phases 4&ndash;5.</li>
+        </ul>
+        <h2>Files Changed</h2>
+        <table>
+            <thead><tr><th>File</th><th>Change</th></tr></thead>
+            <tbody>
+                <tr><td>next-app/src/app/admin/(workspace)/_components/date-picker-field.tsx, .module.css</td><td>Shared parser, new props, error under the field, icon hidden from screen readers</td></tr>
+                <tr><td>next-app/src/lib/date-entry.ts</td><td>2&ndash;4 digit years so 3-digit years get the 1900 message</td></tr>
+                <tr><td>next-app/src/app/_components/date-field.tsx, .module.css</td><td>Public field: same label fix, live note announced from outside the label</td></tr>
+                <tr><td>finance/*, library/menu-monster/brands-prices.tsx, rosters/[id]/money/*</td><td>Browser date boxes replaced</td></tr>
+                <tr><td>next-app/tests/admin-date-picker-parse.test.tsx, public-date-field-labels.test.tsx</td><td>New: 18 + 6 tests</td></tr>
+                <tr><td>changelog.html</td><td>v1.275.1</td></tr>
+            </tbody>
+        </table>
+    </div>
+</body>
+</html>
