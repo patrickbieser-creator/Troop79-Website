@@ -261,6 +261,8 @@ export function SalesDashboardView({ d }: { d: SalesDashboard }) {
           <dd>{fmtMoney2(t.feesCovered)}</dd>
           <dt>Card fees off the troop’s share</dt>
           <dd>{fmtMoney2(t.troopCardCost)}</dd>
+          <dt>Wreaths donated to veterans</dt>
+          <dd>{fmtMoney2(t.donatedSales)}</dd>
         </dl>
         <p className={styles.muted}>Profit is each item&rsquo;s price less its cost from Rose, donated wreaths included. Card fees come off the shares, not the profit. The books at the sale&rsquo;s close are final.</p>
       </div>

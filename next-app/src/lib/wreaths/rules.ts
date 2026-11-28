@@ -473,19 +473,34 @@ export interface RoseRow {
   round1: number;
   round2: number;
   total: number;
+  /** What Rose bills for this item: each line's cost as sold, times its quantity. */
+  totalCost: number;
+  /** What the troop sold this item for, donated wreaths included: each line's price as sold, times its quantity. */
+  totalSales: number;
 }
 
 /** The order to Rose: wreaths per catalog number. Round 1 is the initial order, round 2 the "changes". Donated wreaths count. */
-export function roseOrder(rows: { catalogNumber: number; round: number; quantity: number }[]): RoseRow[] {
-  const by = new Map<number, RoseRow>();
+export function roseOrder(
+  rows: { catalogNumber: number; round: number; quantity: number; unitPrice: number; unitCost: number }[]
+): RoseRow[] {
+  const by = new Map<number, RoseRow & { costCents: number; salesCents: number }>();
   for (const r of rows) {
-    const row = by.get(r.catalogNumber) ?? { catalogNumber: r.catalogNumber, round1: 0, round2: 0, total: 0 };
+    const row = by.get(r.catalogNumber) ?? { catalogNumber: r.catalogNumber, round1: 0, round2: 0, total: 0, totalCost: 0, totalSales: 0, costCents: 0, salesCents: 0 };
     if (r.round === 1) row.round1 += r.quantity;
     else row.round2 += r.quantity;
     row.total += r.quantity;
+    row.costCents += toCents(r.unitCost) * r.quantity;
+    row.salesCents += toCents(r.unitPrice) * r.quantity;
     by.set(r.catalogNumber, row);
   }
-  return [...by.values()].sort((a, b) => a.catalogNumber - b.catalogNumber);
+  return [...by.values()]
+    .sort((a, b) => a.catalogNumber - b.catalogNumber)
+    .map(({ costCents, salesCents, ...row }) => ({ ...row, totalCost: fromCents(costCents), totalSales: fromCents(salesCents) }));
+}
+
+/** The invoice to expect from Rose: every row's cost, summed to the cent. */
+export function roseInvoice(rows: { totalCost: number }[]): number {
+  return fromCents(rows.reduce((n, r) => n + toCents(r.totalCost), 0));
 }
 
 /** What an order earns the troop: sell price minus unit cost, per line, donated wreaths included (they are sales). Gifts, delivery and fees are not profit. */

@@ -9,6 +9,7 @@ import {
   orderProfit,
   priceCart,
   roseOrder,
+  roseInvoice,
   scoutEarnings,
   troopCardCost,
   zipFormatOk,
@@ -167,15 +168,31 @@ describe('cutoffs', () => {
 describe('Rose order', () => {
   it('RoseOrder_SumsRoundOne_ThenRoundTwoAsChanges', () => {
     const rows = roseOrder([
-      { catalogNumber: 3, round: 1, quantity: 2 },
-      { catalogNumber: 1, round: 1, quantity: 4 },
-      { catalogNumber: 1, round: 2, quantity: 1 },
-      { catalogNumber: 1, round: 1, quantity: 3 }
+      { catalogNumber: 3, round: 1, quantity: 2, unitPrice: 10, unitCost: 5.85 },
+      { catalogNumber: 1, round: 1, quantity: 4, unitPrice: 26, unitCost: 16.07 },
+      { catalogNumber: 1, round: 2, quantity: 1, unitPrice: 26, unitCost: 16.07 },
+      { catalogNumber: 1, round: 1, quantity: 3, unitPrice: 26, unitCost: 16.07 }
     ]);
-    expect(rows).toEqual([
+    expect(rows.map(({ catalogNumber, round1, round2, total }) => ({ catalogNumber, round1, round2, total }))).toEqual([
       { catalogNumber: 1, round1: 7, round2: 1, total: 8 },
       { catalogNumber: 3, round1: 2, round2: 0, total: 2 }
     ]);
+  });
+
+  it('RoseOrder_TotalsCostAndSales_ToTheCent', () => {
+    const rows = roseOrder([
+      { catalogNumber: 1, round: 1, quantity: 3, unitPrice: 26, unitCost: 16.07 },
+      { catalogNumber: 1, round: 2, quantity: 2, unitPrice: 26, unitCost: 16.07 },
+      { catalogNumber: 3, round: 1, quantity: 1, unitPrice: 10, unitCost: 5.85 }
+    ]);
+    expect(rows.map((r) => [r.totalCost, r.totalSales])).toEqual([
+      [80.35, 130],
+      [5.85, 10]
+    ]);
+  });
+
+  it('RoseInvoice_IsTheSumOfEveryRowsCost', () => {
+    expect(roseInvoice([{ totalCost: 80.35 }, { totalCost: 5.85 }, { totalCost: 0.1 }])).toBe(86.3);
   });
 });
 

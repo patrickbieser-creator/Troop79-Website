@@ -10,6 +10,7 @@ import { loadAdminItems, loadAdminOrders, loadAdminSale, loadAdminSellers, loadO
 import { buildSalesDashboard } from '@/lib/wreaths/dashboard';
 import { buildReconciliation } from '@/lib/wreaths/reconciliation';
 import { buildPickupList } from '@/lib/wreaths/pickup-list';
+import { fmtMoney2, fromCents, roseInvoice, toCents } from '@/lib/wreaths/rules';
 import { parsePayFilter } from './pay-filter';
 import { PageTitle } from '../../_components/page-title';
 import { PublicPageLink } from '../../../_components/public-page-link';
@@ -117,6 +118,8 @@ export default async function WreathSalePage({ searchParams }: { searchParams: P
 function RoseTable({ rows }: { rows: Awaited<ReturnType<typeof loadRoseOrder>> }) {
   const r1 = rows.reduce((n, r) => n + r.round1, 0);
   const r2 = rows.reduce((n, r) => n + r.round2, 0);
+  const invoice = roseInvoice(rows);
+  const sales = fromCents(rows.reduce((n, r) => n + toCents(r.totalSales), 0));
   return (
     <>
       <p className={styles.note}>
@@ -128,15 +131,19 @@ function RoseTable({ rows }: { rows: Awaited<ReturnType<typeof loadRoseOrder>> }
             <tr>
               <th>No.</th>
               <th>Item</th>
+              <th className={styles.numCell}>Unit cost</th>
+              <th className={styles.numCell}>Sell price</th>
               <th className={styles.numCell}>Round 1 (initial)</th>
               <th className={styles.numCell}>Round 2 (changes)</th>
               <th className={styles.numCell}>Total</th>
+              <th className={styles.numCell}>Total cost</th>
+              <th className={styles.numCell}>Total sales</th>
             </tr>
           </thead>
           <tbody>
             {rows.length === 0 && (
               <tr>
-                <td colSpan={5} className={styles.empty}>
+                <td colSpan={9} className={styles.empty}>
                   Nothing to order yet. Counts appear here as orders come in.
                 </td>
               </tr>
@@ -147,18 +154,34 @@ function RoseTable({ rows }: { rows: Awaited<ReturnType<typeof loadRoseOrder>> }
                 <td>
                   {r.size} {r.name}
                 </td>
+                <td className={styles.numCell}>{fmtMoney2(r.unitCost)}</td>
+                <td className={styles.numCell}>{fmtMoney2(r.unitPrice)}</td>
                 <td className={styles.numCell}>{r.round1 || '—'}</td>
                 <td className={styles.numCell}>{r.round2 || '—'}</td>
                 <td className={styles.numCell}>{r.total}</td>
+                <td className={styles.numCell}>{fmtMoney2(r.totalCost)}</td>
+                <td className={styles.numCell}>{fmtMoney2(r.totalSales)}</td>
               </tr>
             ))}
             {rows.length > 0 && (
               <tr className={styles.totalRow}>
                 <td />
                 <td>All items</td>
+                <td />
+                <td />
                 <td className={styles.numCell}>{r1}</td>
                 <td className={styles.numCell}>{r2}</td>
                 <td className={styles.numCell}>{r1 + r2}</td>
+                <td className={styles.numCell}>{fmtMoney2(invoice)}</td>
+                <td className={styles.numCell}>{fmtMoney2(sales)}</td>
+              </tr>
+            )}
+            {rows.length > 0 && (
+              <tr className={styles.totalRow}>
+                <td />
+                <td colSpan={6}>Expected invoice from Rose</td>
+                <td className={styles.numCell}>{fmtMoney2(invoice)}</td>
+                <td />
               </tr>
             )}
           </tbody>

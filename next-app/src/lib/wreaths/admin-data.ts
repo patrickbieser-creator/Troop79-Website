@@ -306,25 +306,31 @@ export async function loadOrderHistory(sb: SupabaseClient, orderIds: number[]): 
 export interface AdminRoseRow extends RoseRow {
   name: string;
   size: string;
+  /** The item's cost from Rose and its sell price in the catalog today. */
+  unitCost: number;
+  unitPrice: number;
 }
 
 /** Wreaths to order from Rose, per catalog number: round 1 is the initial order, round 2 the changes. Cancelled orders do not count. */
 export async function loadRoseOrder(sb: SupabaseClient, saleId: number): Promise<AdminRoseRow[]> {
   const { data } = await sb
     .from('wreath_order_lines')
-    .select('quantity, wreath_items!inner(catalog_number, name, size), wreath_orders!inner(round, status, sale_id)')
+    .select('quantity, unit_price, unit_cost, wreath_items!inner(catalog_number, name, size, price, unit_cost), wreath_orders!inner(round, status, sale_id)')
     .eq('wreath_orders.sale_id', saleId)
     .eq('wreath_orders.status', 'placed');
+  type Item = { catalog_number: number; name: string; size: string; price: number | string; unit_cost: number | string };
   const rows = (data ?? []) as unknown as {
     quantity: number;
-    wreath_items: { catalog_number: number; name: string; size: string } | { catalog_number: number; name: string; size: string }[];
+    unit_price: number | string;
+    unit_cost: number | string;
+    wreath_items: Item | Item[];
     wreath_orders: { round: number } | { round: number }[];
   }[];
-  const names = new Map<number, { name: string; size: string }>();
+  const items = new Map<number, { name: string; size: string; unitCost: number; unitPrice: number }>();
   const flat = rows.map((r) => {
     const it = one(r.wreath_items)!;
-    names.set(it.catalog_number, { name: it.name, size: it.size });
-    return { catalogNumber: it.catalog_number, round: one(r.wreath_orders)!.round, quantity: r.quantity };
+    items.set(it.catalog_number, { name: it.name, size: it.size, unitCost: Number(it.unit_cost), unitPrice: Number(it.price) });
+    return { catalogNumber: it.catalog_number, round: one(r.wreath_orders)!.round, quantity: r.quantity, unitPrice: Number(r.unit_price), unitCost: Number(r.unit_cost) };
   });
-  return roseOrder(flat).map((r) => ({ ...r, ...names.get(r.catalogNumber)! }));
+  return roseOrder(flat).map((r) => ({ ...r, ...items.get(r.catalogNumber)! }));
 }

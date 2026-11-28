@@ -91,6 +91,11 @@ describe('SalesDashboardView', () => {
     ]);
   });
 
+  it('Treasurer_SeesWhatWasGivenAsVeteranWreaths_InOtherMoney', () => {
+    view([order({ lines: [{ itemId: 1, label: 'W', catalogNumber: 1, quantity: 2, donated: true, amount: 52, unitPrice: 26, unitCost: 16 }] })]);
+    expect(screen.getByText('Wreaths donated to veterans').nextElementSibling?.textContent).toBe('$52.00');
+  });
+
   it('Treasurer_SeesEmptyStates_BeforeTheFirstOrder', () => {
     view([]);
     expect(screen.getByText('Nothing sold yet.')).toBeTruthy();

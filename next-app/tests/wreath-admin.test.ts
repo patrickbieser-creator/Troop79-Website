@@ -378,10 +378,32 @@ describe('Rose order', () => {
 
       const rows = await loadRoseOrder(admin, own.saleId);
       // Donated wreaths count; a cancelled order does not; Round 2 is the "changes".
-      expect(rows).toEqual([
+      expect(rows.map(({ catalogNumber, name, size, round1, round2, total }) => ({ catalogNumber, name, size, round1, round2, total }))).toEqual([
         { catalogNumber: 1, name: 'Wreath', size: '20″', round1: 5, round2: 1, total: 6 },
         { catalogNumber: 3, name: 'Wreath', size: '36″', round1: 0, round2: 4, total: 4 },
         { catalogNumber: 15, name: 'Easel', size: '30″', round1: 1, round2: 0, total: 1 }
+      ]);
+    } finally {
+      await own.cleanup();
+    }
+  });
+
+  it('RoseOrder_CarriesUnitCostAndPrice_AndTotalsTheLinesAsSold', async () => {
+    const own = await makeWreathFixture('open');
+    try {
+      seq += 1;
+      const res = await placeOrder(
+        { idempotencyKey: `vitest-rose-${Date.now()}-${seq}`, sellerSlug: null, lines: [{ itemId: own.item.w20, quantity: 2, donated: false }], gift: 0, coverFee: false, fulfillment: 'pickup', customer: { name: 'Vitest Buyer', email: `rose-${seq}@example.test`, phone: '414-555-0100', street: '', city: '', zip: '' }, outsideAreaRelative: false, startedAt: NOW_R1 - 120_000, mountedAt: NOW_R1 - 60_000, website: '' },
+        { ...deps({ now: () => NOW_R1, saleId: own.saleId }) }
+      );
+      if (!res.ok) throw new Error(res.error);
+      const { data: item } = await admin.from('wreath_items').select('price, unit_cost').eq('id', own.item.w20).single();
+      const [row] = await loadRoseOrder(admin, own.saleId);
+      expect([row.unitCost, row.unitPrice, row.totalCost, row.totalSales]).toEqual([
+        Number(item!.unit_cost),
+        Number(item!.price),
+        Math.round(Number(item!.unit_cost) * 200) / 100,
+        Math.round(Number(item!.price) * 200) / 100
       ]);
     } finally {
       await own.cleanup();

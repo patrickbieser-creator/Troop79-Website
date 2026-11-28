@@ -15,6 +15,8 @@ export interface DashTotals {
   /** Wreaths and add-ons, donated ones included. */
   items: number;
   donated: number;
+  /** What the donated wreaths sold for (their price as sold): money customers gave as wreaths for veterans. Part of sales. */
+  donatedSales: number;
   /** Items subtotal: the wreaths' price, before delivery, gifts and fees. */
   sales: number;
   /** Cash donations (the orders' gift, W-3), as pledged. */
@@ -215,6 +217,7 @@ export function buildSalesDashboard(input: {
       cancelled: orders.filter((o) => o.status === 'cancelled').length,
       items: lines.reduce((n, l) => n + l.quantity, 0),
       donated: lines.filter((l) => l.donated).reduce((n, l) => n + l.quantity, 0),
+      donatedSales: fromCents(lines.filter((l) => l.donated).reduce((n, l) => n + toCents(l.unitPrice) * l.quantity, 0)),
       sales: sum(counted.map((o) => o.itemsSubtotal)),
       gifts: sum(counted.map((o) => o.gift)),
       donationsNet,

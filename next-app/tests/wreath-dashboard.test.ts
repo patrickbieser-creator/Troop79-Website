@@ -80,6 +80,11 @@ describe('buildSalesDashboard totals', () => {
     expect([d.totals.items, d.totals.donated]).toEqual([3, 1]);
   });
 
+  it('Dashboard_TotalsDonatedWreaths_InDollars_AtTheirSoldPrice', () => {
+    const d = build([order({ lines: [{ itemId: 1, label: 'W', catalogNumber: 1, quantity: 2, donated: false, amount: 52, unitPrice: 26, unitCost: 16 }, { itemId: 1, label: 'W', catalogNumber: 1, quantity: 3, donated: true, amount: 78.3, unitPrice: 26.1, unitCost: 16 }] })]);
+    expect(d.totals.donatedSales).toBe(78.3);
+  });
+
   it('Dashboard_SplitsMoneyIntoCollectedAndStillOwed', () => {
     const d = build([paid('venmo'), order({ total: 30 })]);
     expect([d.totals.collected, d.totals.owed]).toEqual([52, 30]);
