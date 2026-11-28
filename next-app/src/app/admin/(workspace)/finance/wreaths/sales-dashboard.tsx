@@ -238,6 +238,16 @@ export function SalesDashboardView({ d }: { d: SalesDashboard }) {
                 <td className={styles.numCell}>{fmtMoney2(i.profit)}</td>
               </tr>
             ))}
+            {d.items.length > 0 && (
+              <tr className={styles.totalRow}>
+                <td />
+                <td>All items</td>
+                <td className={styles.numCell}>{d.items.reduce((n, i) => n + i.quantity, 0)}</td>
+                <td className={styles.numCell}>{d.items.reduce((n, i) => n + i.donated, 0)}</td>
+                <td className={styles.numCell}>{fmtMoney2(fromCents(d.items.reduce((n, i) => n + toCents(i.sales), 0)))}</td>
+                <td className={styles.numCell}>{fmtMoney2(fromCents(d.items.reduce((n, i) => n + toCents(i.profit), 0)))}</td>
+              </tr>
+            )}
           </tbody>
         </table>
       </div>

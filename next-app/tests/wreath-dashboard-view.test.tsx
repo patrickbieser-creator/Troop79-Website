@@ -96,6 +96,15 @@ describe('SalesDashboardView', () => {
     expect(screen.getByText('Wreaths donated to veterans').nextElementSibling?.textContent).toBe('$52.00');
   });
 
+  it('Treasurer_SeesBestSellersTotals_ForSoldDonatedSalesAndProfit', () => {
+    view([
+      order({ lines: [{ itemId: 1, label: '20″ Wreath', catalogNumber: 1, quantity: 2, donated: false, amount: 52, unitPrice: 26, unitCost: 16.07 }, { itemId: 1, label: '20″ Wreath', catalogNumber: 1, quantity: 1, donated: true, amount: 26, unitPrice: 26, unitCost: 16.07 }] }),
+      order({ id: 2, orderNumber: 'W-1002', lines: [{ itemId: 9, label: '30″ Easel', catalogNumber: 15, quantity: 1, donated: false, amount: 10, unitPrice: 10, unitCost: 5.85 }] })
+    ]);
+    const row = screen.getByText('All items').closest('tr')!;
+    expect([...row.querySelectorAll('td')].map((c) => c.textContent)).toEqual(['', 'All items', '4', '1', '$88.00', '$33.94']);
+  });
+
   it('Treasurer_SeesEmptyStates_BeforeTheFirstOrder', () => {
     view([]);
     expect(screen.getByText('Nothing sold yet.')).toBeTruthy();
