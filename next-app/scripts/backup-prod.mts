@@ -57,7 +57,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { runWithStartupRetry } from "../src/lib/git-bash-retry";
+import { runWithStartupRetry } from "../src/lib/git-bash-retry.ts";
 
 // ── Config ────────────────────────────────────────────────────────────────
 
