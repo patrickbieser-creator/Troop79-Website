@@ -166,7 +166,7 @@
 .pickupNote { display: block; font-style: italic; }
 .pickupTag { font-weight: var(--admin-weight-bold); color: var(--admin-gray-800); }
 .pickupTag::after { content: ' ·'; font-weight: normal; }
-.pickupRule { margin: var(--admin-space-6) 0 var(--admin-space-3); border: none; border-top: 2px solid var(--admin-gray-400); }
+.pickupRule { margin: var(--admin-space-6) 0 var(--admin-space-3); border: none; border-top: 1px solid var(--admin-gray-500); }
 .pickupOthers { margin: 0; font-size: var(--admin-text-sm); font-weight: var(--admin-weight-bold); color: var(--admin-gray-700); }
 .pickupOthers + .pickupOrders { border-top: none; }
 .pickupDonated { margin: 0 0 var(--admin-space-4); font-size: var(--admin-text-md); color: var(--admin-gray-600); }
