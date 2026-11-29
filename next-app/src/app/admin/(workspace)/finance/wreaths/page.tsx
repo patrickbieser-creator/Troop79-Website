@@ -23,13 +23,15 @@ import { SellersPanel } from './sellers-panel';
 import { SettingsForm } from './settings-form';
 import { SalesDashboardView } from './sales-dashboard';
 import { ReconciliationPanel } from './reconciliation-panel';
+import { CreditsPanel } from './credits-panel';
+import { loadScoutCredits } from '@/lib/wreaths/scout-credits-data';
 import { PickupListPanel } from './pickup-list-panel';
 import styles from './wreaths.module.css';
 
 export const metadata = { title: 'Wreath Sale — Troop 79' };
 export const dynamic = 'force-dynamic';
 
-const TABS = ['orders', 'dashboard', 'pickup', 'reconciliation', 'rose', 'sellers', 'items', 'settings'] as const;
+const TABS = ['orders', 'dashboard', 'pickup', 'reconciliation', 'credits', 'rose', 'sellers', 'items', 'settings'] as const;
 type Tab = (typeof TABS)[number];
 
 export default async function WreathSalePage({ searchParams }: { searchParams: Promise<{ tab?: string; pay?: string; scout?: string }> }) {
@@ -77,6 +79,7 @@ export default async function WreathSalePage({ searchParams }: { searchParams: P
             { key: 'dashboard', label: 'Dashboard', href: '/admin/finance/wreaths?tab=dashboard' },
             { key: 'pickup', label: 'Pickup list', href: '/admin/finance/wreaths?tab=pickup' },
             { key: 'reconciliation', label: 'Reconciliation', href: '/admin/finance/wreaths?tab=reconciliation' },
+            { key: 'credits', label: 'Scout credits', href: '/admin/finance/wreaths?tab=credits' },
             { key: 'rose', label: 'Rose order', href: '/admin/finance/wreaths?tab=rose' },
             { key: 'sellers', label: 'Sellers', count: sellers.filter((s) => s.active).length, href: '/admin/finance/wreaths?tab=sellers' },
             { key: 'items', label: 'Items', href: '/admin/finance/wreaths?tab=items' },
@@ -107,6 +110,7 @@ export default async function WreathSalePage({ searchParams }: { searchParams: P
       {tab === 'reconciliation' && (
         <ReconciliationPanel r={buildReconciliation({ orders, sellers, items: await loadAdminItems(sb, sale.id), sale })} scout={rawScout ?? ''} asOf={new Date().toISOString()} />
       )}
+      {tab === 'credits' && <CreditsPanel saleId={sale.id} year={sale.year} credits={await loadScoutCredits(sb, sale, orders)} />}
       {tab === 'rose' && <RoseTable rows={await loadRoseOrder(sb, sale.id)} />}
       {tab === 'sellers' && <SellersPanel saleId={sale.id} sellers={sellers} candidates={await loadSellerCandidates(sb, sale.id)} />}
       {tab === 'items' && <ItemsTable items={await loadAdminItems(sb, sale.id)} />}

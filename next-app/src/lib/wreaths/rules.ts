@@ -524,7 +524,8 @@ export interface ScoutShares {
 /**
  * What a scout earns on the orders credited to them: their share of the wreaths' profit plus their share of the
  * donations, each donation net of any shortfall it absorbed and of its part of the card fee (W-3). One figure, so the
- * dashboard, the seller view and the scout's own page agree; no separate ledger row.
+ * dashboard, the seller view and the scout's own page agree. Scout credits (lib/wreaths/scout-credits) posts it, on paid
+ * orders only, to the scout's account.
  */
 export function sellerEarnings(orders: (DonationOrder & { lines: { quantity: number; unitPrice: number; unitCost: number }[] })[], shares: ScoutShares): number {
   const profit = scoutEarnings(orderProfit(orders.flatMap((o) => o.lines)), shares.profit);

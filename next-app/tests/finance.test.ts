@@ -33,6 +33,7 @@ import {
   ledgerToCsv,
   summarizeByActivity,
   editTransactionGuard,
+  bulkReassignGuard,
   amountRangeOrFilter,
   buildRunningFunds,
   runningFundsAsOf,
@@ -353,6 +354,21 @@ describe('editTransactionGuard (pure)', () => {
   it('EditGuard_RefusesEdit_WhenLinkedToAReimbursement', () => {
     const result = editTransactionGuard({ voided_at: null, signup_entry_id: null, reimbursement_id: 7 });
     expect(result).toMatch(/reimbursement payout/i);
+  });
+
+  // Scout credits (2026-11-28): a credit is written by Wreath Sale › Scout credits, which enforces the reason and the
+  // zero floor; hand-editing its amount or person would bypass both (qa-lead).
+  it('EditGuard_RefusesEdit_WhenRowIsAWreathScoutCredit', () => {
+    const result = editTransactionGuard({ voided_at: null, signup_entry_id: null, reimbursement_id: null, wreath_sale_id: 1 });
+    expect(result).toMatch(/Scout credits/);
+  });
+
+  it('BulkReassignGuard_RefusesAKindChange_OnAWreathScoutCredit', () => {
+    expect(bulkReassignGuard([{ wreath_sale_id: null }, { wreath_sale_id: 1 }], { kind: 'donation' })).toMatch(/scout credit/i);
+  });
+
+  it('BulkReassignGuard_AllowsABucketChange_OnAWreathScoutCredit', () => {
+    expect(bulkReassignGuard([{ wreath_sale_id: 1 }], { bucketId: 5 })).toBeNull();
   });
 
   it('EditGuard_AllowsEdit_WhenRowIsPlainAndUnlinked', () => {

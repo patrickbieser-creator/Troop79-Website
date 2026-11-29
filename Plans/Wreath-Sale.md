@@ -98,7 +98,7 @@ and what's owed" as coming soon.
 - [ ] A signed-in scout or parent can enter an in-person order for that scout only, marked cash, check or unpaid, and edit it until the round's cutoff.
 - [ ] After a round's cutoff the store and the paper-order entry refuse new orders for that round; admin shows the round's Rose order (count per catalog number).
 - [ ] Admin shows, per scout: items, total sale, paid, due, and payment methods; plus the troop totals, cost (from per-item cost), gross profit, the 70% troop share, the 30% scout shares, and a check row (the sheet's "OK").
-- [ ] Closing the sale posts one ledger entry per scout (the 30% of profit) to their scout account, once. Re-running it posts nothing new.
+- [x] Scout credits (Patrick, 2026-11-28; replaces "post once at close"): the Scout credits tab proposes each scout's share on PAID orders less what this sale already credited; the treasurer approves or edits (an edit needs a reason) and posts one ledger row per scout. Re-running posts only the difference, so a late payment is a top-up and a fully credited scout gets nothing. Posting does not close the sale.
 - [ ] A scout's "My wreath orders" shows their orders, who has paid, a printable delivery list for distribution day, and their earnings so far.
 - [ ] The leaderboard is visible only to signed-in members.
 - [ ] The confirmation email goes to the customer, and the scout (or their parent) gets a "new order" note.
@@ -137,10 +137,12 @@ and what's owed" as coming soon.
   creates the PayPal order, and captures it in a server action. A PayPal webhook
   (`PAYMENT.CAPTURE.COMPLETED`, signature-verified) is the backstop for a closed tab.
 - **Money into the existing books:** online payments land in the PayPal account and get matched
-  through the existing Ledger Audit + Bank Match. At close (Release C), scout shares post to
+  through the existing Ledger Audit + Bank Match. Scout shares post to
   **`financial_transactions`** (account `scout_account`, kind `fundraiser`, `person_id` required;
-  `finance_core.sql:22-59`), which is what the Scout Account page reads; a unique key on the
-  sale makes the posting once-only. Not `ledger_entries` (tech-lead, 2026-10-12). Release B also
+  `finance_core.sql:22-59`), which is what the Scout Account page reads. Built 2026-11-28 as the
+  Scout credits tab: rows carry `ledger_role` 'scout_credit' and `wreath_sale_id`, and posting is by
+  difference (earned on paid orders − already credited) under a lock on the sale row, not once-only
+  (`20270108100000_wreath_scout_credits.sql`). Not `ledger_entries` (tech-lead, 2026-10-12). Release B also
   needs `paypal` added to that table's method CHECK.
 - **Reuse:** public design system (PageShell, card, form kit, NumberBox, Button, Notice); the
   Save-button and edit-screen standards on admin; `lib/format-date` for every date; Resend for

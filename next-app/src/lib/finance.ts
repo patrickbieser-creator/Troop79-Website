@@ -323,6 +323,8 @@ export interface EditableRowState {
   voided_at: string | null;
   signup_entry_id: number | null;
   reimbursement_id: number | null;
+  /** Set on a wreath-sale scout credit (Wreath Sale › Scout credits, 2026-11-28). */
+  wreath_sale_id?: number | null;
 }
 
 /** Pure guard for editTransactionAction (finance/actions.ts) — "typos happen
@@ -343,6 +345,16 @@ export function editTransactionGuard(existing: EditableRowState | null): string 
   if (existing.voided_at) return "A voided row can't be edited — record a new transaction instead.";
   if (existing.signup_entry_id) return 'This is an event-fee payment — edit it from the event roster, not here.';
   if (existing.reimbursement_id) return "This is a reimbursement payout — it's tied to the request, not editable here.";
+  if (existing.wreath_sale_id) return 'This is a wreath-sale scout credit. To change it, void it here, then post the right amount from Wreath Sale › Scout credits.';
+  return null;
+}
+
+/** Pure guard for bulkReassignAction: a wreath-sale scout credit keeps Kind Fundraiser (the ledger's scout_credit_shape
+ *  CHECK requires it); moving it to another bucket is fine. Returns an error string, or null. */
+export function bulkReassignGuard(rows: { wreath_sale_id: number | null }[], updates: { kind?: unknown; bucketId?: unknown }): string | null {
+  if (updates.kind != null && rows.some((r) => r.wreath_sale_id != null)) {
+    return 'The selection includes a wreath-sale scout credit, which stays Kind Fundraiser. Leave it out of the selection to change Kind.';
+  }
   return null;
 }
 

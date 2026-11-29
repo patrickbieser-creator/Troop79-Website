@@ -37,6 +37,7 @@ import {
   computeBalance,
   ledgerToCsv,
   editTransactionGuard,
+  bulkReassignGuard,
   amountRangeOrFilter,
   buildRunningFunds,
   runningFundsAsOf,
@@ -387,7 +388,7 @@ export async function editTransactionAction(input: EditTransactionInput): Promis
   const supabase = createAdminClient();
   const { data: existing, error: findError } = await supabase
     .from('financial_transactions')
-    .select('id, voided_at, signup_entry_id, reimbursement_id')
+    .select('id, voided_at, signup_entry_id, reimbursement_id, wreath_sale_id')
     .eq('id', input.id)
     .maybeSingle();
   if (findError) return { ok: false, error: findError.message };
@@ -463,6 +464,10 @@ export async function bulkReassignAction(ids: number[], updates: BulkReassignUpd
   }
 
   const supabase = createAdminClient();
+  const { data: selected, error: readError } = await supabase.from('financial_transactions').select('wreath_sale_id').in('id', ids);
+  if (readError) return { ok: false, error: readError.message, updated: 0 };
+  const refusal = bulkReassignGuard((selected ?? []) as { wreath_sale_id: number | null }[], updates);
+  if (refusal) return { ok: false, error: refusal, updated: 0 };
   const { error, count } = await supabase
     .from('financial_transactions')
     .update(patch, { count: 'exact' })

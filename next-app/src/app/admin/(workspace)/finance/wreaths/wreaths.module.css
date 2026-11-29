@@ -189,3 +189,12 @@
   :global(body[data-pickup-pages]) .pickupItems { font-size: var(--admin-text-xl); }
   :global(body[data-pickup-pages]) .pickupOrders, :global(body[data-pickup-pages]) .pickupDue { font-size: var(--admin-text-lg); }
 }
+/* Scout credits tab (2026-11-28): the amount box, a reason under it when edited, notes under the scout and amount. */
+.creditCell { white-space: nowrap; }
+.creditCell input { max-width: 8em; }
+.creditUnpaid { display: block; font-size: var(--admin-text-sm); color: var(--admin-gray-500); }
+.creditOver { display: block; font-size: var(--admin-text-sm); color: var(--admin-danger); }
+.creditReason { display: block; margin: var(--admin-space-2) 0 0 auto; width: 16em; font: inherit; font-size: var(--admin-text-sm); padding: var(--admin-space-2) var(--admin-space-3); border: 1px solid var(--admin-gray-300); border-radius: var(--admin-radius-sm); }
+.creditReasonBad { border-color: var(--admin-danger); outline: 1px solid var(--admin-danger); }
+.creditActions { display: flex; gap: var(--admin-space-4); margin-top: var(--admin-space-6); }
+.creditNotice { margin-top: var(--admin-space-6); }
