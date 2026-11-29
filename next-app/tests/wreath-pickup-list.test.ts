@@ -94,7 +94,31 @@ describe('buildPickupList — scouts', () => {
       ],
       sellers: SELLERS
     });
-    expect(p.scouts[0].orders.map((o) => o.how)).toEqual(['The troop delivers this one', 'Customer picks up at the lot', 'Ben Baker delivers this one', null]);
+    expect(p.scouts[0].orders.map((o) => o.how)).toEqual([null, 'Troop delivers', 'Lot pickup', 'Ben Baker delivers']);
+  });
+
+  // Patrick, 2026-11-28: scouts read the "how" lines as section headers; their own deliveries come first, the rest at the bottom.
+  it('PickupList_ListsTheScoutsOwnDeliveriesFirst_ThenOthersByName', () => {
+    const p = buildPickupList({
+      orders: [
+        order({ customerName: 'Zed' }),
+        order({ customerName: 'Amy', fulfillment: 'delivery', deliveringPersonId: null }),
+        order({ customerName: 'Bob' }),
+        order({ customerName: 'Cal', fulfillment: 'none', deliveringPersonId: null, lines: [line(1, 1, { donated: true })] })
+      ],
+      sellers: SELLERS
+    });
+    expect(p.scouts[0].orders.map((o) => o.customerName)).toEqual(['Bob', 'Zed', 'Amy', 'Cal']);
+  });
+
+  it('PickupList_FormatsTenDigitPhones_AsAreaCodeAndNumber', () => {
+    const p = buildPickupList({ orders: [order({ customerPhone: '+12624429976' })], sellers: SELLERS });
+    expect(p.scouts[0].orders[0].customerPhone).toBe('(262) 442-9976');
+  });
+
+  it('PickupList_LeavesAPhoneItCannotRead_AsTyped', () => {
+    const p = buildPickupList({ orders: [order({ customerPhone: '414-555-1234 x12' })], sellers: SELLERS });
+    expect(p.scouts[0].orders[0].customerPhone).toBe('414-555-1234 x12');
   });
 
   it('leaves orders with no scout credit off every scout sheet', () => {

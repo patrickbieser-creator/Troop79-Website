@@ -164,7 +164,11 @@
 .pickupOrders li { padding: var(--admin-space-1) 0; }
 .pickupUnpaid { color: var(--admin-danger); font-weight: var(--admin-weight-semibold); }
 .pickupNote { display: block; font-style: italic; }
-.pickupHow { display: block; font-weight: var(--admin-weight-semibold); color: var(--admin-gray-800); }
+.pickupTag { font-weight: var(--admin-weight-bold); color: var(--admin-gray-800); }
+.pickupTag::after { content: ' ·'; font-weight: normal; }
+.pickupRule { margin: var(--admin-space-6) 0 var(--admin-space-3); border: none; border-top: 2px solid var(--admin-gray-400); }
+.pickupOthers { margin: 0; font-size: var(--admin-text-sm); font-weight: var(--admin-weight-bold); color: var(--admin-gray-700); }
+.pickupOthers + .pickupOrders { border-top: none; }
 .pickupDonated { margin: 0 0 var(--admin-space-4); font-size: var(--admin-text-md); color: var(--admin-gray-600); }
 .pickupDue { margin: var(--admin-space-3) 0 0; font-size: var(--admin-text-md); font-weight: var(--admin-weight-semibold); color: var(--admin-danger); }
 @media print {

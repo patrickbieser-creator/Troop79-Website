@@ -50,7 +50,14 @@ export function PickupListPanel({ p, year }: { p: PickupList; year: number }) {
                   ))}
                 </ul>
                 {s.donated > 0 && <p className={styles.pickupDonated}>Plus {s.donated} donated to veterans (the troop delivers those)</p>}
-                <OrderList orders={s.orders} showAddress />
+                <OrderList orders={s.orders.filter((o) => o.how == null)} showAddress />
+                {s.orders.some((o) => o.how != null) && (
+                  <>
+                    <hr className={styles.pickupRule} />
+                    <p className={styles.pickupOthers}>Someone else delivers these</p>
+                    <OrderList orders={s.orders.filter((o) => o.how != null)} showAddress />
+                  </>
+                )}
                 {s.due > 0 && <p className={styles.pickupDue}>To collect: {fmtMoney2(s.due)}</p>}
               </section>
             ))}
@@ -87,13 +94,14 @@ function OrderList({ orders, showAddress = false }: { orders: PickupOrder[]; sho
     <ul className={styles.pickupOrders}>
       {orders.map((o) => (
         <li key={o.id}>
+          {o.how && <span className={styles.pickupTag}>{o.how}</span>}
+          {o.how && ' '}
           <span className={styles.mono}>{o.orderNumber}</span> <strong>{o.customerName}</strong>
           {o.customerPhone && <> · {o.customerPhone}</>}
           {showAddress && o.address && <> · {o.address}</>}
           {o.items.length > 0 && <>{' — '}{itemsText(o.items)}</>}
           {o.donated > 0 && <> · {o.donated} donated</>}
           {o.due > 0 && <span className={styles.pickupUnpaid}> · Unpaid {fmtMoney2(o.due)}</span>}
-          {o.how && <span className={styles.pickupHow}>{o.how}</span>}
           {o.note && <span className={styles.pickupNote}>Note: {o.note}</span>}
         </li>
       ))}

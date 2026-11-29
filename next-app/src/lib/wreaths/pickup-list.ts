@@ -7,6 +7,7 @@
  * count toward a scout, pickup or delivery (they go to veterans) and are totalled on their own.
  */
 import type { AdminOrder, AdminSeller } from './admin-data';
+import { formatPhone } from '../roster-print';
 
 export interface PickupItem {
   catalogNumber: number;
@@ -26,7 +27,7 @@ export interface PickupOrder {
   /** Still to collect on this order: 0 when paid or refunded. */
   due: number;
   note: string;
-  /** On a scout's sheet: how the order goes out when the scout isn't delivering it; null when they are. */
+  /** On a scout's sheet: a short tag for how the order goes out when the scout isn't delivering it; null when they are. */
   how: string | null;
 }
 
@@ -76,7 +77,7 @@ function toPickupOrder(o: AdminOrder, how: string | null = null): PickupOrder {
     id: o.id,
     orderNumber: o.orderNumber,
     customerName: o.customerName,
-    customerPhone: o.customerPhone,
+    customerPhone: formatPhone(o.customerPhone) ?? '',
     address: [o.customerAddress, cityZip].filter(Boolean).join(', '),
     items: sumItems(o.lines.filter((l) => !l.donated)),
     donated: o.lines.filter((l) => l.donated).reduce((n, l) => n + l.quantity, 0),
@@ -89,10 +90,10 @@ function toPickupOrder(o: AdminOrder, how: string | null = null): PickupOrder {
 /** How a credited order goes out, from its scout's point of view; null when the scout delivers it. */
 function howFor(o: AdminOrder, names: Map<number, string>): string | null {
   if (!o.lines.some((l) => !l.donated)) return 'Donated to veterans';
-  if (o.fulfillment === 'delivery') return 'The troop delivers this one';
-  if (o.fulfillment === 'pickup') return 'Customer picks up at the lot';
+  if (o.fulfillment === 'delivery') return 'Troop delivers';
+  if (o.fulfillment === 'pickup') return 'Lot pickup';
   if (o.fulfillment === 'scout' && o.deliveringPersonId != null && o.deliveringPersonId !== o.creditedPersonId)
-    return `${names.get(o.deliveringPersonId) ?? 'Another scout'} delivers this one`;
+    return `${names.get(o.deliveringPersonId) ?? 'Another scout'} delivers`;
   return null;
 }
 
@@ -110,7 +111,9 @@ export function buildPickupList({ orders, sellers }: { orders: AdminOrder[]; sel
   }
   const scouts: PickupScout[] = [...scoutMap.entries()]
     .map(([personId, g]) => {
-      const list = g.orders.sort((a, b) => byName(a.customerName, b.customerName));
+      // The scout's own deliveries first, then the ones someone else handles (Patrick, 2026-11-28): mixed together, the
+      // "how" line read as a section header.
+      const list = g.orders.sort((a, b) => Number(a.how != null) - Number(b.how != null) || byName(a.customerName, b.customerName));
       return {
         personId,
         name: g.name,
