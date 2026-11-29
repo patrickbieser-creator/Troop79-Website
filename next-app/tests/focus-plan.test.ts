@@ -105,10 +105,52 @@ describe('placement', () => {
     expect(rowOf(plan([s], ['second-class-6a']), s).status).toBe('nothing');
   });
 
-  it('Placement_NeverMovesYoungerScoutIntoBadgeGroupAutomatically', () => {
+  // Rank first, badge fallback (Patrick, 2026-11-29): a younger scout with nothing open in their rank groups works on
+  // the night's badge instead of showing "nothing".
+  it('Placement_YoungerScoutWithNoRankWork_FallsBackToTheBadgeGroup', () => {
     const s = scout('second-class');
     const p = plan([s], ['first-aid-1']);
-    expect([rowOf(p, s).groupKey, rowOf(p, s).status, rowOf(p, s).allDone]).toEqual([null, 'nothing', false]);
+    expect([rowOf(p, s).groupKey, rowOf(p, s).status]).toEqual([badgeGroupKey('first-aid'), 'badge']);
+  });
+
+  it('Placement_YoungerScoutWithOpenRankWork_StaysInTheRankGroup_EvenWhenTheBadgeIsOpen', () => {
+    const s = scout('scout');
+    const p = plan([s], ['tenderfoot-5', 'first-aid-1']);
+    expect([rowOf(p, s).groupKey, rowOf(p, s).status]).toEqual([rankGroupKey('tenderfoot'), 'rank-work']);
+  });
+
+  it('Placement_YoungerScoutDoneWithOwnRankFocus_FallsBackToTheBadge_WhenNoNextGroup', () => {
+    const s = scout('scout');
+    const p = plan([s], ['tenderfoot-5', 'first-aid-1'], { done: { [s.scoutId]: done(['tenderfoot-5']) } });
+    expect([rowOf(p, s).groupKey, rowOf(p, s).status]).toEqual([badgeGroupKey('first-aid'), 'badge']);
+  });
+
+  it('Placement_YoungerScoutWithTheBadgeDone_StaysNothing', () => {
+    const s = scout('tenderfoot');
+    const p = plan([s], ['first-aid-1'], { done: { [s.scoutId]: done([], ['first-aid-1']) } });
+    expect([rowOf(p, s).groupKey, rowOf(p, s).status]).toEqual([null, 'nothing']);
+  });
+
+  it('Placement_YoungerScoutWhoEarnedTheBadge_StaysNothing', () => {
+    const s = scout('tenderfoot');
+    const p = plan([s], ['first-aid-1'], { done: { [s.scoutId]: done([], [], ['first-aid']) } });
+    expect(rowOf(p, s).status).toBe('nothing');
+  });
+
+  it('Placement_YoungerScoutFallback_SkipsABadgeTheFamilyUnticked', () => {
+    const s = scout('tenderfoot');
+    const exclusions = new Map([[s.personId, new Set([badgeGroupKey('camping')])]]);
+    expect(rowOf(plan([s], ['camping-1', 'first-aid-1'], { exclusions }), s).groupKey).toBe(badgeGroupKey('first-aid'));
+  });
+
+  it('Placement_YoungerScoutFallback_SkipsABadgeWithNothingOpenForThem', () => {
+    const s = scout('tenderfoot');
+    const p = plan([s], ['camping-1', 'first-aid-1'], { done: { [s.scoutId]: done([], ['camping-1']) } });
+    expect(rowOf(p, s).groupKey).toBe(badgeGroupKey('first-aid'));
+  });
+
+  it('Placement_YoungerScoutOnTheBadge_CountsNeitherAsRankWorkNorAsNothing', () => {
+    expect(plan([scout('tenderfoot')], ['first-aid-1']).coverage).toEqual({ counted: 1, rankWork: 0, nothing: 0 });
   });
 });
 
@@ -125,10 +167,10 @@ describe('groups', () => {
     expect(plan([], [], { badgeIds: ['first-aid'] }).groups[0].columns.map((c) => c.key)).toEqual(['first-aid-1', 'first-aid-2']);
   });
 
-  it('Groups_BadgeOnlyNight_HasNoRankGroups_AndEveryCountedScoutIsAGap', () => {
+  it('Groups_BadgeOnlyNight_HasNoRankGroups_AndEveryCountedScoutWorksOnTheBadge', () => {
     const young = [scout(null), scout('tenderfoot')];
     const p = plan(young, ['first-aid-1']);
-    expect([p.groups.every((g) => g.kind === 'badge'), p.coverage]).toEqual([true, { counted: 2, rankWork: 0, nothing: 2 }]);
+    expect([p.groups.every((g) => g.kind === 'badge'), p.groups[0].members]).toEqual([true, young.map((s) => s.personId)]);
   });
 
   it('Groups_StarRankRequirements_AreUnplaced', () => {
@@ -158,6 +200,18 @@ describe('older scouts', () => {
     const s = scout('star');
     const p = plan([s], ['first-aid-1', 'camping-1'], { done: { [s.scoutId]: done([], [], ['first-aid']) } });
     expect(rowOf(p, s).groupKey).toBe(badgeGroupKey('camping'));
+  });
+
+  it('OlderScout_WithNothingOpenInTheFirstBadge_GoesToTheNextBadge', () => {
+    const s = scout('star');
+    const p = plan([s], ['first-aid-1', 'camping-1'], { done: { [s.scoutId]: done([], ['first-aid-1']) } });
+    expect(rowOf(p, s).groupKey).toBe(badgeGroupKey('camping'));
+  });
+
+  it('OlderScout_WithNothingOpenInAnyBadgeTonight_Teaches', () => {
+    const s = scout('star');
+    const p = plan([s], ['first-aid-1'], { done: { [s.scoutId]: done([], ['first-aid-1']) } });
+    expect([rowOf(p, s).status, rowOf(p, s).groupKey]).toEqual(['teach', null]);
   });
 
   it('OlderScout_WhoEarnedEveryBadgeTonight_Teaches', () => {

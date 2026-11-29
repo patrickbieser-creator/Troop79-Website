@@ -4,8 +4,9 @@
  * Every active scout lands in a group: the rank they're working on (Scout through First Class), or, holding First
  * Class or above, the Merit badge group, where each one teaches or takes one of the night's badges. A group exists
  * only when the focus has something for it, so a night can be all merit badges. The checklist's columns are the
- * focus items; an open one (a white cell; done is green) is one the scout hasn't finished. A counted scout with nothing
- * open and no hand choice is a gap.
+ * focus items; an open one (a white cell; done is green) is one the scout hasn't finished. A younger scout with nothing
+ * open in their rank groups falls back to the first of the night's badges with work for them (Patrick, 2026-11-29);
+ * a counted scout with nothing open anywhere and no hand choice is a gap.
  *
  * Computed on every read, never stored: a sign-off at Fast Entry shows on the next load. Only the planners' choices
  * (`roles`) are inputs from the database. Pure: no I/O, no framework imports.
@@ -456,6 +457,23 @@ export function buildFocusPlan(input: FocusInput): FocusPlan {
     return resolveExact(key, p);
   };
 
+  /**
+   * The first of the night's badges that has work for this scout: not earned, not taken off the plan by their family
+   * (the family page, Patrick 2026-10-30), and something offered still open (Patrick 2026-11-29: a scout with the
+   * offered requirements done isn't put in the group). Its section is the one they fit best.
+   */
+  const firstOpenBadge = (s: FocusScout, p: FocusProgress): FocusGroup | undefined => {
+    const off = input.exclusions?.get(s.personId);
+    for (const g of groups) {
+      if (g.kind !== 'badge' || g.section !== 1 || p.awardedMbs?.has(g.refId) || off?.has(g.base)) continue;
+      const best = bestSection(g.base, p);
+      if (best && openIn(best, p).length) return best;
+      const any = (sectionsOf.get(g.base) ?? []).find((x) => openIn(x, p).length);
+      if (any) return any;
+    }
+    return undefined;
+  };
+
   const rows: FocusRow[] = input.scouts.map((s) => {
     const p = input.progress.get(s.scoutId) ?? empty;
     const held = s.currentRank != null ? rankSort.get(s.currentRank) : undefined;
@@ -480,15 +498,15 @@ export function buildFocusPlan(input: FocusInput): FocusPlan {
       const nextGroup = next ? bestSection(rankGroupKey(next.id), p) : undefined;
       const nextOpen = !ownOpen.length && nextGroup ? openIn(nextGroup, p) : [];
       homeKey = ownGroup?.key ?? nextGroup?.key ?? null;
+      // Rank first, badge fallback (Patrick, 2026-11-29): nothing open in their rank groups → the night's badge.
+      const fallback = (ownGroup && ownOpen.length) || (nextGroup && nextOpen.length) ? undefined : firstOpenBadge(s, p);
       if (ownGroup && ownOpen.length) auto = { groupKey: ownGroup.key, open: ownOpen, status: 'rank-work', allDone: false };
       else if (nextGroup && nextOpen.length) auto = { groupKey: nextGroup.key, open: nextOpen, status: 'rank-work', allDone: false };
+      else if (fallback) auto = { groupKey: fallback.key, open: openIn(fallback, p), status: 'badge', allDone: false };
       else auto = { groupKey: null, open: [], status: 'nothing', allDone: !!(ownGroup || nextGroup) };
     } else {
-      // The first of the night's badges this scout hasn't earned, and their family hasn't taken off the plan (the
-      // family page, Patrick 2026-10-30); none left (or none tonight) → they teach.
-      const off = input.exclusions?.get(s.personId);
-      const first = groups.find((g) => g.kind === 'badge' && g.section === 1 && !p.awardedMbs?.has(g.refId) && !off?.has(g.base));
-      const badge = first ? bestSection(first.base, p) : undefined;
+      // The first badge with work for them; none left (or none tonight) → they teach.
+      const badge = firstOpenBadge(s, p);
       auto = badge ? { groupKey: badge.key, open: openIn(badge, p), status: 'badge', allDone: false } : { groupKey: null, open: [], status: 'teach', allDone: false };
     }
     const suggested = auto.groupKey ? [auto.groupKey] : [];
