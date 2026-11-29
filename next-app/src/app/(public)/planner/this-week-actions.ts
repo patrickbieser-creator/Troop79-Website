@@ -22,7 +22,7 @@ import { isGroupKey, MAX_SECTIONS, parseGroupKey } from '@/lib/focus-plan';
 import { mergeGroup, splitGroup, unmergeGroup } from '@/lib/group-splits-db';
 import { proposeSplit, splitView, type SplitView } from '@/lib/group-split-proposal';
 import { loadThisWeekData } from '@/lib/this-week-db';
-import { orderStations, setStations } from '@/lib/station-rotation-db';
+import { orderStations, setRounds, setStations } from '@/lib/station-rotation-db';
 import { focusInputOf } from '@/lib/this-week';
 
 export type TwResult = { ok: true; stamp: string } | { ok: false; error: string };
@@ -76,6 +76,16 @@ export async function twOrderStationsAction(input: { entryId: number; keys: stri
   return res.ok ? done(s) : res;
 }
 
+/** Station catch-up rounds: how many rounds the Stations night runs; null = the full rotation. */
+export async function twSetRoundsAction(input: { entryId: number; rounds: number | null }): Promise<TwResult> {
+  const n = input?.rounds;
+  if (n !== null && !(Number.isInteger(n) && n >= 1 && n <= 50)) return fail('Malformed request');
+  const s = await gate(input.entryId, 'seed');
+  if (!s.ok) return s;
+  const res = await setRounds(s.sb, s.meeting.entryId, n);
+  return res.ok ? done(s) : res;
+}
+
 /** An active scout's person id, or the reason not. */
 async function activeScout(s: Gate, personId: number): Promise<{ ok: true } | { ok: false; error: string }> {
   const { data, error } = await s.sb.from('scouts').select('id').eq('person_id', personId).eq('active', true).maybeSingle();
@@ -101,6 +111,40 @@ export async function twRotationMoveAction(input: { entryId: number; personId: n
     g === null
       ? await s.sb.from('meeting_rotation_moves').delete().match(where)
       : await s.sb.from('meeting_rotation_moves').upsert({ ...where, group_number: g, set_by_person_id: s.actorPersonId, set_at: new Date().toISOString() }, { onConflict: 'calendar_entry_id,person_id' });
+  if (error) return fail('Couldn’t save that. Try again.');
+  return done(s);
+}
+
+/** Station catch-up rounds: put a scout at a station for one round (1-based), or hand every round back to balancing
+ *  (round null). Like a rotation move, their hand placement elsewhere is cleared. The engine drops a move to a station
+ *  the scout no longer needs. */
+export async function twCatchUpMoveAction(input: { entryId: number; personId: number; round: number | null; key: string | null }): Promise<TwResult> {
+  const { round, key } = input ?? {};
+  if (!Number.isInteger(input?.personId)) return fail('Malformed request');
+  if (round !== null && !(Number.isInteger(round) && round >= 1 && round <= 50 && typeof key === 'string' && FG_KEY.test(key))) return fail('Malformed request');
+  const s = await gate(input.entryId, 'edit');
+  if (!s.ok) return s;
+  const ok = await activeScout(s, input.personId);
+  if (!ok.ok) return ok;
+  const where = { calendar_entry_id: s.meeting.entryId, person_id: input.personId };
+  if (round === null) {
+    const { error } = await s.sb.from('meeting_catchup_moves').delete().match(where);
+    return error ? fail('Couldn’t save that. Try again.') : done(s);
+  }
+  // The station must be on this meeting's station list.
+  const { data: topic, error: te } = await s.sb.from('meeting_topics').select('id, meeting_rotation_stations!inner(position)').eq('calendar_entry_id', s.meeting.entryId).eq('topic_key', key!).maybeSingle();
+  if (te) return fail('Couldn’t save that. Try again.');
+  if (!topic) return fail('That isn’t a station on this meeting.');
+  for (const t of ['meeting_scout_roles', 'meeting_scout_helpers'] as const) {
+    const { error } = await s.sb.from(t).delete().match(where);
+    if (error) return fail('Couldn’t save that. Try again.');
+  }
+  // One station per scout per night: the same station chosen for another round moves there.
+  const { error: de } = await s.sb.from('meeting_catchup_moves').delete().match({ ...where, topic_id: (topic as { id: number }).id });
+  if (de) return fail('Couldn’t save that. Try again.');
+  const { error } = await s.sb
+    .from('meeting_catchup_moves')
+    .upsert({ ...where, round_number: round, topic_id: (topic as { id: number }).id, set_by_person_id: s.actorPersonId, set_at: new Date().toISOString() }, { onConflict: 'calendar_entry_id,person_id,round_number' });
   if (error) return fail('Couldn’t save that. Try again.');
   return done(s);
 }
@@ -164,6 +208,8 @@ export async function twSetRoleAction(input: { entryId: number; personId: number
   // Station rotations: a new primary place replaces a move into a rotation group.
   const moved = role === null ? { error: null } : await s.sb.from('meeting_rotation_moves').delete().match(where);
   if (moved.error) return fail('Couldn’t save that. Try again.');
+  const caught = role === null ? { error: null } : await s.sb.from('meeting_catchup_moves').delete().match(where);
+  if (caught.error) return fail('Couldn’t save that. Try again.');
   const { error } =
     role === null
       ? await s.sb.from('meeting_scout_roles').delete().match(where)

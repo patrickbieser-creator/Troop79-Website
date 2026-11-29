@@ -17,6 +17,8 @@ export interface MeetingRotation {
   on: boolean;
   /** In station order. Kept while the switch is off. */
   stations: MeetingStation[];
+  /** Station catch-up rounds: how many rounds the night runs; null = the full rotation (one round per station). */
+  rounds?: number | null;
 }
 
 type One<T> = T | T[] | null;
@@ -28,7 +30,7 @@ type StationRow = {
 
 export async function loadRotation(sb: SupabaseClient, entryId: number): Promise<MeetingRotation> {
   const [sw, rows] = await Promise.all([
-    sb.from('meeting_rotations').select('stations_on').eq('calendar_entry_id', entryId).maybeSingle(),
+    sb.from('meeting_rotations').select('stations_on, rounds').eq('calendar_entry_id', entryId).maybeSingle(),
     sb
       .from('meeting_rotation_stations')
       .select('position, meeting_topics(topic_key, title, focus_set_id, focus_sets(goal_minutes))')
@@ -41,11 +43,12 @@ export async function loadRotation(sb: SupabaseClient, entryId: number): Promise
     const t = one(r.meeting_topics);
     return t ? [{ key: t.topic_key, title: t.title ?? t.topic_key, setId: t.focus_set_id, goalMinutes: one(t.focus_sets)?.goal_minutes ?? null }] : [];
   });
-  return { on: !!(sw.data as { stations_on: boolean } | null)?.stations_on, stations };
+  const row = sw.data as { stations_on: boolean; rounds: number | null } | null;
+  return { on: !!row?.stations_on, stations, rounds: row?.rounds ?? null };
 }
 
 /** The RPCs' own messages are written for people; anything else is not shown raw. */
-const KNOWN = /^(Only a focus set on this meeting|A station is listed twice|That meeting)/;
+const KNOWN = /^(Only a focus set on this meeting|A station is listed twice|That meeting|Rounds must be)/;
 export type StationWrite = { ok: true } | { ok: false; error: string };
 const result = ({ error }: { error: { message: string } | null }): StationWrite =>
   error ? { ok: false, error: KNOWN.test(error.message) ? error.message : 'Couldn’t save that. Try again.' } : { ok: true };
@@ -58,6 +61,25 @@ export async function setStations(sb: SupabaseClient, entryId: number, on: boole
 /** Replace the station list with these focus set topics, in this order. */
 export async function orderStations(sb: SupabaseClient, entryId: number, keys: readonly string[]): Promise<StationWrite> {
   return result(await sb.rpc('meeting_order_stations', { p_entry: entryId, p_keys: keys }));
+}
+
+/** Station catch-up rounds: how many rounds the night runs (null = the full rotation). */
+export async function setRounds(sb: SupabaseClient, entryId: number, rounds: number | null): Promise<StationWrite> {
+  return result(await sb.rpc('meeting_set_rounds', { p_entry: entryId, p_rounds: rounds }));
+}
+
+/** Station catch-up rounds: planners' moves, by personId, the station key for each round (1-based). */
+export async function loadCatchUpMoves(sb: SupabaseClient, entryId: number): Promise<Map<number, Map<number, string>>> {
+  const { data, error } = await sb.from('meeting_catchup_moves').select('person_id, round_number, meeting_topics(topic_key)').eq('calendar_entry_id', entryId);
+  if (error) throw new Error(error.message);
+  const out = new Map<number, Map<number, string>>();
+  for (const r of (data ?? []) as unknown as { person_id: number; round_number: number; meeting_topics: One<{ topic_key: string }> }[]) {
+    const key = one(r.meeting_topics)?.topic_key;
+    if (!key) continue;
+    if (!out.has(r.person_id)) out.set(r.person_id, new Map());
+    out.get(r.person_id)!.set(r.round_number, key);
+  }
+  return out;
 }
 
 /** Step 4: planners' moves into rotation Group N, and "also" assignments, by personId. */

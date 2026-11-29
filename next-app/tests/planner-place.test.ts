@@ -131,3 +131,51 @@ describe('placeChoices never offers a station as a place', () => {
     expect([c.options.some((o) => o.id === 'fg:27'), c.also.some((a) => a.key === 'fg:27')]).toEqual([false, false]);
   });
 });
+
+// Station catch-up rounds (Plans/Station-Catch-Up-Rounds.md): Move offers only the stations the scout still needs.
+describe('placeChoices on a catch-up night', () => {
+  const stations = [
+    { key: 'fg:1', title: 'Safety' },
+    { key: 'fg:2', title: 'Terms' },
+    { key: 'fg:3', title: 'Ropes' }
+  ];
+  const catchUp = (rounds: number[][], route: (string | null)[], needs: string[], hand = false) =>
+    ({
+      ...week(row({ personId: 99 })),
+      doubles: [],
+      rotation: {
+        on: true,
+        problem: null,
+        catchUp: true,
+        stations,
+        rounds,
+        groups: [{ number: 1, name: 'Group 1', seededFrom: '', members: [{ personId: 7, route, hand }] }],
+        catchUpNeeds: { 7: needs }
+      }
+    }) as unknown as ThisWeek;
+
+  it('CatchUp_OneRound_NowNamesTheStation', () => {
+    expect(placeChoices(catchUp([[1]], ['fg:2'], ['fg:2', 'fg:3']), 7)!.now).toBe('Terms');
+  });
+
+  it('CatchUp_OneRound_OffersOnlyNeededStations_MarkingTheCurrentOne', () => {
+    const c = placeChoices(catchUp([[1]], ['fg:2'], ['fg:2', 'fg:3']), 7)!;
+    expect(c.options.filter((o) => o.role.role === 'station').map((o) => [o.label, o.current])).toEqual([
+      ['Terms', true],
+      ['Ropes', false]
+    ]);
+  });
+
+  it('CatchUp_TwoRounds_OptionsNameTheRound', () => {
+    const c = placeChoices(catchUp([[1], [2]], ['fg:2', 'fg:3'], ['fg:2', 'fg:3']), 7)!;
+    expect(c.options.filter((o) => o.role.role === 'station').map((o) => o.label)).toEqual(['Round 1: Terms', 'Round 1: Ropes', 'Round 2: Terms', 'Round 2: Ropes']);
+  });
+
+  it('CatchUp_HandPlaced_UnassignHandsBackToBalancing', () => {
+    expect(placeChoices(catchUp([[1]], ['fg:2'], ['fg:2'], true), 7)!.unassignRole).toEqual({ role: 'station', round: null, key: null });
+  });
+
+  it('CatchUp_NoRotationGroupChoices', () => {
+    expect(placeChoices(catchUp([[1]], ['fg:2'], ['fg:2']), 7)!.options.some((o) => o.role.role === 'rotate')).toBe(false);
+  });
+});

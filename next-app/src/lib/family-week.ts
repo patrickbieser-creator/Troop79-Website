@@ -109,14 +109,15 @@ export function stationPlanOf(tw: Pick<ThisWeek, 'rotation' | 'doubles'>, person
   const gi = r.groups.findIndex((g) => g.members.some((m) => m.personId === personId));
   if (gi < 0) return null;
   const g = r.groups[gi];
-  const route = r.rounds.map((round) => r.stations[round[gi]]).map((st) => ({
+  // A catch-up night (fewer rounds than stations) skips a round the scout is free (-1).
+  const route = r.rounds.flatMap((round) => (round[gi] >= 0 ? [r.stations[round[gi]]] : [])).map((st) => ({
     key: st.key,
     title: st.title,
     minutes: st.goalMinutes,
     teachers: st.teachers.map((t) => t.formal ?? t.name)
   }));
   return {
-    group: { key: `rot:${g.number}`, name: r.badgeName ?? '', title: `${g.name} · Stations`, teachers: [] },
+    group: { key: `rot:${g.number}`, name: r.badgeName ?? '', title: r.catchUp ? 'Stations' : `${g.name} · Stations`, teachers: [] },
     route,
     alsoIn: tw.doubles?.find((d) => d.personId === personId)?.also ?? []
   };

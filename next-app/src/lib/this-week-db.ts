@@ -3,7 +3,7 @@
  * Server-only (service-role client); the page gates with plannerAccess first. Reads run side by side; nothing here
  * loops per scout or per group (the query count is pinned by tests/this-week-db.test.ts).
  */
-import { loadMovesAndAlso, loadRotation } from '@/lib/station-rotation-db';
+import { loadCatchUpMoves, loadMovesAndAlso, loadRotation } from '@/lib/station-rotation-db';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { loadAdvancementCatalog, type AdvancementCatalog } from '@/lib/advancement-catalog';
 import { fetchAllRows } from '@/lib/supabase/paginate';
@@ -217,7 +217,7 @@ export async function loadThisWeekData(
     const held = rankAsOf(await loadRankAwards(sb, scoutsIn.map((s) => s.scoutId)), before, catalog.ranks);
     scoutsIn = scoutsIn.map((s) => ({ ...s, currentRank: held.get(s.scoutId) ?? null }));
   }
-  const [scouts, progress, teachers, intents, supply, focus, roles, nightBadges, stamp, answers, intentNotes, splits, teacherAnswers, teacherAsks, scoutConfirm, rotation, step4] = await Promise.all([
+  const [scouts, progress, teachers, intents, supply, focus, roles, nightBadges, stamp, answers, intentNotes, splits, teacherAnswers, teacherAsks, scoutConfirm, rotation, step4, catchUpMoves] = await Promise.all([
     loadBoardState(sb, meeting, catalog, scoutsIn),
     loadLeafCodes(sb, scoutsIn.map((s) => s.scoutId), before),
     loadTeacherPeople(sb, 'all', meeting.date, catalog, { pool: lists.pool }),
@@ -234,7 +234,8 @@ export async function loadThisWeekData(
     loadTeacherAsks(sb, meeting.entryId),
     loadScoutAnswers(sb, meeting.entryId),
     loadRotation(sb, meeting.entryId),
-    loadMovesAndAlso(sb, meeting.entryId)
+    loadMovesAndAlso(sb, meeting.entryId),
+    loadCatchUpMoves(sb, meeting.entryId)
   ]);
   // A family-page "Can't make it" note shows under each group the person was down to teach (F3b).
   const adultIds = new Set(lists.pool.adults);
@@ -263,6 +264,7 @@ export async function loadThisWeekData(
       // A meeting that never used Stations has no row: leave the rotation out entirely.
       rotation: rotation.on || rotation.stations.length ? rotation : undefined,
       rotationMoves: step4.moves,
+      catchUpMoves,
       also: step4.also
     }
   };

@@ -55,3 +55,15 @@ describe('stationPlanOf', () => {
     expect(stationPlanOf({ ...tw, rotation: { ...tw.rotation!, on: false } }, 10)).toBeNull();
   });
 });
+
+describe('stationPlanOf on a catch-up night', () => {
+  const catchUp = { ...tw, rotation: { ...tw.rotation!, catchUp: true, rounds: [[0, -1], [-1, 2]] } } as unknown as Pick<ThisWeek, 'rotation' | 'doubles'>;
+
+  it('CatchUp_RouteSkipsAFreeRound', () => {
+    expect(stationPlanOf(catchUp, 20)!.route.map((r) => r.title)).toEqual(['Ropes']);
+  });
+
+  it('CatchUp_GroupReadsStations_WithoutAGroupNumber', () => {
+    expect(stationPlanOf(catchUp, 10)!.group.title).toBe('Stations');
+  });
+});

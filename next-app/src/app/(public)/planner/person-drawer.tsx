@@ -18,7 +18,7 @@ import { INTENT_LABEL, type Intent } from '@/lib/meeting-board-shared';
 import type { DrawerOption, PersonDrawer } from '@/lib/meeting-planner-drawer';
 import { plannerOpenPersonAction, plannerSetAnswerAction, plannerTeacherAnswerAction, plannerTogglePickAction, plannerToggleTeachAction, type DrawerTick, type PlannerTickResult } from './actions';
 import { TheirTeachingAnswers } from './teacher-answer-for-them';
-import { twRotationMoveAction, twSetAlsoAction, twSetRoleAction, type RoleInput } from './this-week-actions';
+import { twCatchUpMoveAction, twRotationMoveAction, twSetAlsoAction, twSetRoleAction, type RoleInput } from './this-week-actions';
 import type { PlaceRole } from '@/lib/planner-place';
 import { SAVE_FAILED, usePlanner } from './planner-client';
 import styles from './planner.module.css';
@@ -142,7 +142,15 @@ export function PersonDrawerView({ personId, onClose }: { personId: number; onCl
     setAnswering(true);
     setProblem(null);
     const res = await serial(personId, () =>
-      run(() => (role.role === 'rotate' ? twRotationMoveAction({ entryId: p.entryId, personId, group: role.group }) : twSetRoleAction({ entryId: p.entryId, personId, ...(role as RoleInput) })), { defer: true })
+      run(
+        () =>
+          role.role === 'rotate'
+            ? twRotationMoveAction({ entryId: p.entryId, personId, group: role.group })
+            : role.role === 'station'
+              ? twCatchUpMoveAction({ entryId: p.entryId, personId, round: role.round, key: role.key })
+              : twSetRoleAction({ entryId: p.entryId, personId, ...(role as RoleInput) }),
+        { defer: true }
+      )
     );
     if (res.ok) {
       const again = await serial(personId, () => plannerOpenPersonAction({ entryId: p.entryId, personId }));
@@ -258,7 +266,7 @@ export function PersonDrawerView({ personId, onClose }: { personId: number; onCl
           </ul>
           {drawer.place.canUnassign ? (
             <button type="button" className={styles.quietAdd} disabled={answering} onClick={() => place(drawer.place!.unassignRole)}>
-              {drawer.place.unassignRole.role === 'rotate' ? 'Back to the draft' : `Let the planner place ${drawer.name.split(' ')[0]}`}
+              {drawer.place.unassignRole.role === 'rotate' ? 'Back to the draft' : drawer.place.unassignRole.role === 'station' ? 'Let the planner choose' : `Let the planner place ${drawer.name.split(' ')[0]}`}
             </button>
           ) : null}
           {problem?.at === 'place' ? (

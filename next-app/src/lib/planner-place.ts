@@ -13,7 +13,10 @@ export type PlaceRole =
   | { role: 'group'; key: string }
   | { role: 'request'; key: string }
   /** Station rotations step 4: into rotation Group N, or back to the draft (null): twRotationMoveAction. */
-  | { role: 'rotate'; group: number | null };
+  | { role: 'rotate'; group: number | null }
+  /** Station catch-up rounds: a station for one round (1-based), or every round back to balancing (null):
+   *  twCatchUpMoveAction. */
+  | { role: 'station'; round: number | null; key: string | null };
 
 export interface PlaceChoice {
   id: string;
@@ -45,8 +48,15 @@ export function placeChoices(view: ThisWeek, personId: number): PlaceChoices | n
   // The group's own title: 'Tenderfoot group', 'First Aid merit badge', or a split's 'Scout Group 2'.
   const groupWords = (g: { title: string }) => g.title;
   const stationWords = (g: { name: string }) => `${g.name} · Stations`;
+  // A catch-up night: the stations they're at, by round ('Terms', or 'Round 1: Terms · Round 2: Ropes').
+  const catchUp = !!rot?.catchUp;
+  const rounds = catchUp ? rot!.rounds.length : 0;
+  const stationTitle = (k: string | null) => (k ? (rot!.stations.find((x) => x.key === k)?.title ?? k) : 'Free');
+  const roundWords = (r: number, k: string | null) => (rounds > 1 ? `Round ${r + 1}: ${stationTitle(k)}` : stationTitle(k));
   const now = rotGroup
-    ? stationWords(rotGroup)
+    ? catchUp
+      ? (member?.route ?? []).map((k, r) => roundWords(r, k)).join(' · ')
+      : stationWords(rotGroup)
     : row!.status === 'teach'
       ? group
         ? `Helping teach the ${groupWords(group)}`
@@ -59,8 +69,15 @@ export function placeChoices(view: ThisWeek, personId: number): PlaceChoices | n
             ? groupWords(group)
             : 'Nothing assigned yet';
   const helping = row?.status === 'teach';
+  // Catch-up Move offers only the stations the scout still needs (Patrick, 2026-11-29), for each round.
+  const needs = catchUp ? (rot!.catchUpNeeds?.[personId] ?? []) : [];
+  const stationOptions: PlaceChoice[] = catchUp
+    ? Array.from({ length: rounds }, (_, r) =>
+        needs.map((k) => ({ id: `st:${r + 1}:${k}`, label: roundWords(r, k), role: { role: 'station' as const, round: r + 1, key: k }, current: member?.route?.[r] === k }))
+      ).flat()
+    : (rot?.groups ?? []).map((g) => ({ id: `rot:${g.number}`, label: stationWords(g), role: { role: 'rotate' as const, group: g.number }, current: rotGroup?.number === g.number }));
   const options: PlaceChoice[] = [
-    ...(rot?.groups ?? []).map((g) => ({ id: `rot:${g.number}`, label: stationWords(g), role: { role: 'rotate' as const, group: g.number }, current: rotGroup?.number === g.number })),
+    ...stationOptions,
     ...view.groups.filter((g) => g.kind !== 'station').map((g) => ({
       id: g.key,
       label: groupWords(g),
@@ -78,6 +95,6 @@ export function placeChoices(view: ThisWeek, personId: number): PlaceChoices | n
     .filter((a) => a.key !== primaryKey)
     .map((a) => ({ ...a, on: on.has(a.key) }));
   return rotGroup
-    ? { now, options, canUnassign: !!member?.hand, unassignRole: { role: 'rotate', group: null }, also }
+    ? { now, options, canUnassign: !!member?.hand, unassignRole: catchUp ? { role: 'station', round: null, key: null } : { role: 'rotate', group: null }, also }
     : { now, options, canUnassign: row!.hand, unassignRole: { role: null }, also };
 }

@@ -7,6 +7,7 @@
 import type { AdvancementCatalog, CatalogMeritBadgeRequirement } from '@/lib/advancement-catalog';
 import type { FocusProgress, ScoutRole } from '@/lib/focus-plan';
 import { buildStationRotation } from '@/lib/station-rotation';
+import { buildCatchUpRound } from '@/lib/station-catch-up';
 import type { MeetingRotation } from '@/lib/station-rotation-db';
 import type { TeacherPerson } from '@/lib/meeting-board-teach';
 import type { Intent } from '@/lib/meeting-board-shared';
@@ -42,8 +43,10 @@ export interface TwRotationMember extends TwRotationPerson {
   done: string[];
   /** Station keys the scout has finished: they stay with the group and can help there (a hint only). */
   helperAt: string[];
-  /** A planner moved them into this group. */
+  /** A planner moved them into this group (a catch-up night: chose a station for them). */
   hand?: boolean;
+  /** Catch-up nights: the station key they visit each round, null = free that round. */
+  route?: (string | null)[];
   /** Station rotations step 4: what else they're in tonight, by title ("Also in: …"). */
   also?: string[];
 }
@@ -64,8 +67,13 @@ export interface TwRotation {
   badgeName: string | null;
   stations: TwRotationStation[];
   groups: TwRotationGroup[];
-  /** rounds[r][g] = the station index group g visits in round r. */
+  /** rounds[r][g] = the station index group g visits in round r; -1 = free that round (catch-up nights). */
   rounds: number[][];
+  /** Station catch-up rounds: the night's round count (null = full) and whether fewer rounds than stations is running. */
+  roundCount?: number | null;
+  catchUp?: boolean;
+  /** Catch-up nights: each scout's stations with open work, by personId (what Move offers); holders absent. */
+  catchUpNeeds?: Record<number, string[]>;
   roundMinutes: number | null;
   totalMinutes: number | null;
 }
@@ -80,6 +88,8 @@ export interface RotationIn {
   roles: ReadonlyMap<number, ScoutRole>;
   /** Planners' moves into rotation Group N, by personId. */
   moves?: ReadonlyMap<number, number>;
+  /** Catch-up nights: planners' station choice per round (1-based), by personId. */
+  catchUpMoves?: ReadonlyMap<number, ReadonlyMap<number, string>>;
   topicTeachers: readonly { key: string; personId: number }[];
   teachers: readonly TeacherPerson[];
   /** The display name for a person row (This week's boardName). */
@@ -119,16 +129,19 @@ export function rotationOf(input: RotationIn): RotationOut {
   const teacherBy = new Map(input.teachers.map((t) => [t.personId, t]));
   const reqByKey = new Map(catalog.meritBadgeRequirements.map((q) => [`${q.mb_id}-${q.code}`, q]));
 
-  const engine = buildStationRotation({
+  const shared = {
     ranks: catalog.ranks,
     mbReqs: badgeId ? catalog.meritBadgeRequirements.filter((q) => q.mb_id === badgeId) : [],
     badgeId: badgeId ?? '',
     stations: stationsIn.map((s) => ({ topicKey: s.key, name: s.title, goalMinutes: s.goalMinutes, itemKeys: focusBy.get(s.key)!.members })),
     scouts: input.scouts.map((s) => ({ personId: s.personId, scoutId: s.scoutId, name: s.name, currentRank: s.currentRank, intent: null })),
     progress: input.progress,
-    roles: input.roles,
-    moves: input.moves
-  });
+    roles: input.roles
+  };
+  // Station catch-up rounds: fewer rounds than stations places scouts one by one where they still need work; a full
+  // count (or none) is the full rotation, unchanged.
+  const catchUp = r.rounds != null && r.rounds < stationsIn.length;
+  const engine = catchUp ? buildCatchUpRound({ ...shared, rounds: r.rounds!, catchUpMoves: input.catchUpMoves }) : buildStationRotation({ ...shared, moves: input.moves });
   const running = r.on && problem === null;
   const scoutBy = new Map(input.scouts.map((s) => [s.personId, s]));
   const person = (id: number): TwRotationPerson => {
@@ -156,10 +169,30 @@ export function rotationOf(input: RotationIn): RotationOut {
           number: g.number,
           name: g.name,
           seededFrom: g.seededFrom,
-          members: g.members.map((id) => ({ ...person(id), done: rowBy.get(id)?.done ?? [], helperAt: rowBy.get(id)?.helperAt ?? [], hand: rowBy.get(id)?.hand ?? false, also: [] as string[] }))
+          members: g.members.map((id) => ({
+            ...person(id),
+            done: rowBy.get(id)?.done ?? [],
+            helperAt: rowBy.get(id)?.helperAt ?? [],
+            hand: rowBy.get(id)?.hand ?? false,
+            also: [] as string[],
+            ...(catchUp ? { route: rowBy.get(id)?.route ?? [] } : {})
+          }))
         }))
       : [],
     rounds: running ? engine.rounds.map((x) => x.stationOf) : [],
+    roundCount: r.rounds ?? null,
+    catchUp: running && catchUp,
+    ...(running && catchUp
+      ? {
+          catchUpNeeds: Object.fromEntries(
+            input.scouts.flatMap((s) => {
+              const p = input.progress.get(s.scoutId);
+              if (p?.awardedMbs?.has(badgeId!)) return [];
+              return [[s.personId, engine.stations.filter((st) => st.cells.some((c) => !p?.mbCodes.has(c))).map((st) => st.topicKey)]];
+            })
+          )
+        }
+      : {}),
     roundMinutes: running ? engine.roundMinutes : null,
     totalMinutes: running ? engine.totalMinutes : null
   };

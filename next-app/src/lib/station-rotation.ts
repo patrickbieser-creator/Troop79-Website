@@ -79,6 +79,8 @@ export interface RotationRow {
   helperAt: string[];
   /** A planner moved them into this group. */
   hand: boolean;
+  /** Catch-up nights only (lib/station-catch-up): the station key they visit each round, null = free that round. */
+  route?: (string | null)[];
 }
 
 export interface StationRotation {

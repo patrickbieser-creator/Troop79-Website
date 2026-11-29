@@ -99,7 +99,7 @@ describe('the Stations switch', () => {
   });
 
   it('NoRow_ReadsAsOff', async () => {
-    expect(await (await db()).loadRotation(sb, meeting)).toEqual({ on: false, stations: [] });
+    expect(await (await db()).loadRotation(sb, meeting)).toEqual({ on: false, stations: [], rounds: null });
   });
 
   it('TurningOff_KeepsTheStations', async () => {

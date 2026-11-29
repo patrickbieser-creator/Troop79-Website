@@ -73,6 +73,8 @@ export interface ThisWeekInput {
   rotation?: MeetingRotation;
   /** Station rotations step 4: planners' moves into rotation Group N, by personId. */
   rotationMoves?: ReadonlyMap<number, number>;
+  /** Station catch-up rounds: planners' station choices per round (1-based), by personId. */
+  catchUpMoves?: ReadonlyMap<number, ReadonlyMap<number, string>>;
   /** Station rotations step 4: "also" assignments (group or class keys), by personId. */
   also?: ReadonlyMap<number, readonly string[]>;
   /** Set by buildThisWeek while a rotation runs: scouts in a rotation group, left out of the ordinary placement. */
@@ -360,6 +362,7 @@ export function buildThisWeek(given: ThisWeekInput): ThisWeek {
     progress: given.progress,
     roles: given.roles,
     moves: given.rotationMoves,
+    catchUpMoves: given.catchUpMoves,
     topicTeachers: given.topicTeachers,
     teachers: given.teachers,
     nameOf: boardName,
@@ -634,11 +637,12 @@ export function buildThisWeek(given: ThisWeekInput): ThisWeek {
       }
     : null;
   // Step 5: each station is also a group of kind 'station' (after the plan's groups, so coverage and sections never
-  // count it): its cells as columns, every rotating scout as a member (each group visits every station).
+  // count it): its cells as columns, every rotating scout as a member (each group visits every station). A catch-up
+  // night's station has only the scouts whose route takes them there.
   const stationGroups: TwGroup[] =
     rotation && !rotation.problem && rotation.on
       ? rotation.stations.map((st, i) => {
-          const rotating = rotation.groups.flatMap((g) => g.members);
+          const rotating = rotation.groups.flatMap((g) => g.members).filter((m) => !rotation.catchUp || !!m.route?.includes(st.key));
           return {
             key: st.key,
             kind: 'station' as const,

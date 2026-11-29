@@ -43,7 +43,7 @@ export function LiveView({ entryId, view, isToday, present }: { entryId: number;
   const rotationSessions: Session[] = (rot?.groups ?? []).map((g, gi) => ({
     key: `rot:${g.number}`,
     title: `${g.name} · Stations`,
-    sub: `${rot!.rounds.map((round) => rot!.stations[round[gi]]?.title ?? 'Empty').join(' → ')}${rot!.roundMinutes ? ` · ${rot!.roundMinutes} min each` : ''}`,
+    sub: `${rot!.rounds.map((round) => rot!.stations[round[gi]]?.title ?? (rot!.catchUp ? 'Free' : 'Empty')).join(' → ')}${rot!.roundMinutes ? ` · ${rot!.roundMinutes} min each` : ''}`,
     summary: g.seededFrom,
     tone: s['tone-extra'],
     teachers: [],

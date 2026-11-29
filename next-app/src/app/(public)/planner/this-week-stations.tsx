@@ -5,10 +5,12 @@
  * the Groups | Stations switch, the station order, the rotation grid and each rotation group's checklist. Teachers stay
  * put at a station all evening; Group 1..N come to them, one round each. Scouts move between groups from the person
  * drawer (step 4); a hand move wears "By hand", and an "also" assignment reads "Also in: …" (never enforced).
+ * Rounds (Plans/Station-Catch-Up-Rounds.md): fewer rounds than stations is a catch-up night, each scout only at the
+ * stations they still need, one per round.
  */
 import type { ThisWeek } from '@/lib/this-week';
 import type { TwRotation, TwRotationGroup, TwRotationStation } from '@/lib/this-week-rotation';
-import { twOrderStationsAction, twSetStationsAction, twSetTeacherAction } from './this-week-actions';
+import { twOrderStationsAction, twSetRoundsAction, twSetStationsAction, twSetTeacherAction } from './this-week-actions';
 import { NameChip, TeacherSlot, useWrite } from './this-week-parts';
 import type { TwTeacher } from '@/lib/this-week';
 import s from './this-week.module.css';
@@ -68,8 +70,9 @@ export function StationsSection({
         <h2 id="stations-h" className={s.cardTitle}>
           Stations
         </h2>
-        <span className={s.muted}>Teachers stay put. Groups come to them.</span>
+        <span className={s.muted}>{rotation.catchUp ? 'Teachers stay put. Each scout goes only to stations they still need.' : 'Teachers stay put. Groups come to them.'}</span>
         <Doubles doubles={doubles} />
+        {canSeed && !rotation.problem && rotation.stations.length > 1 ? <RoundsControl entryId={entryId} rotation={rotation} /> : null}
       </div>
       {rotation.problem === 'empty' ? (
         <p className={st.problem} role="status">
@@ -86,6 +89,40 @@ export function StationsSection({
       </div>
       {rotation.problem ? null : rotation.groups.map((g) => <GroupChecklist key={g.number} group={g} stations={rotation.stations} />)}
     </section>
+  );
+}
+
+/** Station catch-up rounds: how many rounds tonight. The full count is the full rotation; fewer is a catch-up night. */
+function RoundsControl({ entryId, rotation }: { entryId: number; rotation: TwRotation }) {
+  const w = useWrite();
+  const n = rotation.stations.length;
+  const current = rotation.roundCount != null && rotation.roundCount < n ? rotation.roundCount : n;
+  return (
+    <>
+      <span className={s.muted} id="rounds-label">
+        Rounds
+      </span>
+      <div className={s.seg} role="radiogroup" aria-labelledby="rounds-label">
+        {Array.from({ length: n }, (_, i) => i + 1).map((v) => (
+          <button
+            key={v}
+            type="button"
+            role="radio"
+            aria-checked={current === v}
+            className={s.segBtn}
+            disabled={w.busy}
+            onClick={() => (current === v ? undefined : w.run(() => twSetRoundsAction({ entryId, rounds: v === n ? null : v })))}
+          >
+            {v}
+          </button>
+        ))}
+      </div>
+      {w.error ? (
+        <span className={s.err} role="alert">
+          {w.error}
+        </span>
+      ) : null}
+    </>
   );
 }
 
@@ -158,8 +195,8 @@ function StationOrder({ entryId, rotation, canSeed, everyone }: { entryId: numbe
 function RotationGrid({ rotation }: { rotation: TwRotation }) {
   const { stations, groups, rounds, roundMinutes, totalMinutes } = rotation;
   const stationCell = (i: number | undefined) =>
-    i === undefined ? (
-      <span className={s.muted}>Empty</span>
+    i === undefined || i < 0 ? (
+      <span className={s.muted}>{rotation.catchUp ? 'Free' : 'Empty'}</span>
     ) : (
       <span className={st.slot}>
         <span className={st.numSm} aria-hidden="true">
@@ -219,7 +256,7 @@ function RotationGrid({ rotation }: { rotation: TwRotation }) {
                 </ol>
               </div>
             ))}
-            {rounds.some((_, r) => idle(r).length) ? <p className={s.muted}>Some stations sit empty in a round: there are fewer groups than stations.</p> : null}
+            {!rotation.catchUp && rounds.some((_, r) => idle(r).length) ? <p className={s.muted}>Some stations sit empty in a round: there are fewer groups than stations.</p> : null}
           </div>
           <p className={st.total}>
             {totalMinutes ? (
