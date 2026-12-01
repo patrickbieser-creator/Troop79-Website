@@ -282,7 +282,8 @@ export type MeetingSection = 'pre_meeting' | 'agenda';
 
 export interface Meeting {
   id: number;
-  meeting_date: string;
+  /** The agenda belongs to one entry; the entry owns the date (meeting_date dropped 20260830220000). */
+  calendar_entry_id: number;
   status: MeetingStatus;
   title: string;
   time_range: string | null;
@@ -297,20 +298,6 @@ export interface Meeting {
   archived_at: string | null;
   created_at: string;
   updated_at: string;
-}
-
-/** Leader-side meeting attendance (scouts live in ledger_entries with
- *  kind='meeting_attendance', code='MTG:<date>'). status 'committed' is
- *  reserved for the future meeting-plan signup flow (optionally with the
- *  skill the leader commits to teach); Roll Call writes 'attended'. */
-export interface MeetingAttendanceLeader {
-  id: number;
-  meeting_date: string;
-  leader_code: string;
-  status: 'committed' | 'attended';
-  skill_id: string | null;
-  note: string | null;
-  created_at: string;
 }
 
 export interface SessionRequirementRef {

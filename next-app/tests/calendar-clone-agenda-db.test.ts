@@ -1,0 +1,90 @@
+import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest';
+import { adminClient } from './helpers/admin-client';
+
+vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
+vi.mock('@/lib/require-capability', () => ({
+  requireCapability: async () => ({ personId: null, label: 'ZZVitest' })
+}));
+vi.mock('@/lib/audit', () => ({ recordAudit: vi.fn() }));
+vi.mock('@/lib/supabase/server', async () => {
+  const { adminClient: make } = await import('./helpers/admin-client');
+  return { createAdminClient: () => make() };
+});
+
+import { cloneCalendarEntry } from '../src/app/admin/(workspace)/calendar/actions';
+
+/**
+ * Clone carries the agenda layer (2026-12-01 bug). The agenda insert still sent
+ * `meetings.meeting_date`, which migration 20260830220000 dropped. So every
+ * clone of an entry with an agenda reported "these did not come across: agenda"
+ * and left the copy without one. Test-owned fixtures only (ZZVITEST prefix).
+ */
+
+const admin = adminClient();
+const FIXTURE = `ZZVITEST CloneAgenda ${process.pid}`;
+const entryIds: number[] = [];
+
+let sourceId = 0;
+
+beforeAll(async () => {
+  await admin.from('calendar_categories').insert({
+    label: FIXTURE,
+    color: '#556677',
+    sort_order: 9993,
+    template: 'meeting'
+  });
+  const { data: entry, error: eErr } = await admin
+    .from('calendar_entries')
+    .insert({ entry_date: '2027-10-03', category: FIXTURE, title: `${FIXTURE} source` })
+    .select('id')
+    .single();
+  if (eErr || !entry) throw new Error(eErr?.message);
+  sourceId = entry.id as number;
+  entryIds.push(sourceId);
+
+  const { data: meeting, error: mErr } = await admin
+    .from('meetings')
+    .insert({ calendar_entry_id: sourceId, status: 'published', uniform: 'Class A' })
+    .select('id')
+    .single();
+  if (mErr || !meeting) throw new Error(mErr?.message);
+  const { error: sErr } = await admin.from('meeting_sessions').insert({
+    meeting_id: meeting.id,
+    section: 'agenda',
+    sort_order: 1,
+    title: `${FIXTURE} knots`,
+    leader_name: 'Someone Specific'
+  });
+  if (sErr) throw new Error(sErr.message);
+});
+
+afterAll(async () => {
+  // Deleting the entries cascades their agendas and sessions.
+  await admin.from('calendar_entries').delete().in('id', entryIds);
+  await admin.from('calendar_categories').delete().eq('label', FIXTURE);
+});
+
+describe('cloneCalendarEntry', () => {
+  it('Leader_CanCloneAnEntry_AndItsAgendaComesAcrossAsADraftWithPeopleCleared', async () => {
+    const fd = new FormData();
+    fd.set('source_id', String(sourceId));
+    fd.set('entry_date', '2027-10-10');
+    const res = await cloneCalendarEntry(fd);
+    if (res.id) entryIds.push(res.id);
+
+    const { data: copy } = await admin
+      .from('meetings')
+      .select('status, uniform, meeting_sessions(title, leader_name)')
+      .eq('calendar_entry_id', res.id ?? -1)
+      .maybeSingle();
+
+    expect({ error: res.error, copy }).toEqual({
+      error: undefined,
+      copy: {
+        status: 'draft',
+        uniform: 'Class A',
+        meeting_sessions: [{ title: `${FIXTURE} knots`, leader_name: null }]
+      }
+    });
+  });
+});

@@ -42,10 +42,6 @@ async function entryIdOf(meetingId: number): Promise<number | undefined> {
  * Adds the agenda layer to a calendar entry, with the troop's standing
  * defaults; the editor refines. Keyed by ENTRY, not by date — the entry already
  * exists (it is what the leader is looking at) and it owns the date.
- *
- * `meeting_date` is still written because the column is NOT NULL until it is
- * dropped, but it is copied from the entry rather than supplied by the caller,
- * so the two can no longer disagree. Nothing reads it.
  */
 export async function createMeeting(fd: FormData): Promise<CreateResult> {
   const session = await requireCapability('advancement.write');

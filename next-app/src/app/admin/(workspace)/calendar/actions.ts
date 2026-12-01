@@ -214,7 +214,7 @@ export async function cloneCalendarEntry(
       .insert({
         ...stripRow(meeting as Record<string, unknown>),
         calendar_entry_id: newId,
-        meeting_date: newDate,
+        // No meeting_date: the entry owns the date (column dropped 20260830220000).
         // Never inherit "published": a cloned agenda has not been reviewed.
         status: 'draft',
         archived_at: null
