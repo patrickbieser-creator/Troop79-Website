@@ -13,6 +13,7 @@ import styles from './event-detail.module.css';
 import { SignupStatusBar } from './signup-status-bar';
 
 import { fmtDay } from '@/lib/format-date';
+import { postPath, postSignupPath } from '@/lib/post-paths';
 
 /** Stable "nobody's claimed this yet" fallback — `claims[slotId] ?? []` would
  *  otherwise mint a new empty array every render, which would make every
@@ -343,6 +344,7 @@ const SlotRow = memo(function SlotRow({
 
 export default function SlotFirstForm({
   eventId,
+  slug,
   signupId,
   household,
   households,
@@ -363,6 +365,8 @@ export default function SlotFirstForm({
   renderProbe
 }: {
   eventId: number;
+  /** The post's slug: its signup page is /posts/<slug>/signup. */
+  slug: string;
   signupId: number;
   household: Household | null;
   households: Household[];
@@ -406,9 +410,9 @@ export default function SlotFirstForm({
   });
   const goToHousehold = useCallback(
     (householdKey: string) => {
-      routerRef.current.push(`/events/${eventId}/signup?household=${encodeURIComponent(householdKey)}`);
+      routerRef.current.push(`${postSignupPath(slug)}?household=${encodeURIComponent(householdKey)}`);
     },
-    [eventId]
+    [slug]
   );
   const ready = gateState === 'ready' && household !== null;
 
@@ -701,8 +705,8 @@ export default function SlotFirstForm({
       nested={!asForm}
       signedInAs={signedInAs}
       household={ready ? { label: household!.label, standaloneAdult: household!.scouts.length === 0 } : null}
-      changeHref={canSwitchHousehold ? `/events/${eventId}/signup?household=` : undefined}
-      signOut={{ action: signOutAction, next: `/events/${eventId}/signup?signedout=1` }}
+      changeHref={canSwitchHousehold ? `${postSignupPath(slug)}?household=` : undefined}
+      signOut={{ action: signOutAction, next: `${postSignupPath(slug)}?signedout=1` }}
     />
   );
 
@@ -727,7 +731,7 @@ export default function SlotFirstForm({
       <input type="hidden" name="entries" value={JSON.stringify(entriesWithGuests)} />
       <input type="hidden" name="slotClaims" value={JSON.stringify(claimsForSubmit)} />
       <input type="hidden" name="slotComments" value={JSON.stringify(slotComments)} />
-      <input type="hidden" name="next" value={`/events/${eventId}`} />
+      <input type="hidden" name="next" value={postPath(slug)} />
 
       {statusBar(false)}
       <p className={styles.boardLede}>

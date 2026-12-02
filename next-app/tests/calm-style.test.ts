@@ -86,7 +86,7 @@ const wideTracking = (src: string) => [...src.matchAll(/letter-spacing:\s*([\d.]
 const SCREENS: Record<string, string[]> = {
   R3: [
     '(public)/events/events.module.css',
-    '(public)/events/[id]/event-detail.module.css',
+    '(public)/posts/[slug]/event-detail.module.css',
     '(public)/profile/profile.module.css',
     '(public)/member/member.module.css',
     '(public)/signin/signin.module.css'
@@ -251,7 +251,7 @@ describe('Calm style — R7 the whole tree', () => {
     '(public)/library/menu-monster/menus/_components/workspace.module.css': ['.mealPanel', '.printTable thead th'],
     // Rings around timeline dots, a selected-thumbnail frame, a check badge and a spinner.
     '(public)/photos/photos.module.css': ['.spineRow::before'],
-    '(public)/events/[id]/meeting-agenda.module.css': ['.timeCol::after'],
+    '(public)/posts/[slug]/meeting-agenda.module.css': ['.timeCol::after'],
     'admin/(workspace)/news/_components/media-picker.module.css': ['.thumb', '.thumbCheck'],
     'admin/(workspace)/_components/save-state.module.css': ['.spinner']
   };

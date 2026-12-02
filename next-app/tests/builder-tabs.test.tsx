@@ -20,6 +20,7 @@ function renderBuilder(over: Partial<Parameters<typeof BuilderPanels>[0]> = {}) 
     <BuilderPanels
       signupId={1}
       calendarEntryId={2}
+      entrySlug="zz-post"
       entryDate="2026-10-09"
       endDate="2026-10-11"
       signup={{ attendance_enabled: true, status: 'open' }}

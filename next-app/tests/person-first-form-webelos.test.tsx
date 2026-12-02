@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import PersonFirstForm from '../src/app/(public)/events/[id]/person-first-form';
+import PersonFirstForm from '../src/app/(public)/posts/[slug]/person-first-form';
 import type { EventSignup } from '../src/lib/event-signup';
 import type { Household } from '../src/lib/households';
 

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Button } from '../../../_components/button';
 import { siteUrl } from '@/lib/site-url';
 import styles from '../events-admin.module.css';
+import { postSignupPath } from '@/lib/post-paths';
 
 /**
  * The ready-made "Register Now" URL for the Bugle
@@ -17,14 +18,15 @@ import styles from '../events-admin.module.css';
  */
 export const BUGLE_MERGE_TAG = '{{EmailAddress}}';
 
-export function bugleRegisterLink(calendarEntryId: number, origin: string = siteUrl()): string {
-  const next = encodeURIComponent(`/events/${calendarEntryId}/signup`);
+export function bugleRegisterLink(slug: string, origin: string = siteUrl()): string {
+  // Straight at the post's signup page (Posts decision 20), not through the old /events/<id> redirect.
+  const next = encodeURIComponent(postSignupPath(slug));
   return `${origin}/signin/hint?for=${BUGLE_MERGE_TAG}&next=${next}`;
 }
 
-export function BugleLinkField({ calendarEntryId }: { calendarEntryId: number }) {
+export function BugleLinkField({ slug }: { slug: string }) {
   const [copied, setCopied] = useState(false);
-  const link = bugleRegisterLink(calendarEntryId);
+  const link = bugleRegisterLink(slug);
 
   function copy() {
     navigator.clipboard.writeText(link).then(() => {

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
-import { HintedSignInPanel } from '../src/app/(public)/events/[id]/hinted-signin-panel';
+import { HintedSignInPanel } from '../src/app/(public)/posts/[slug]/hinted-signin-panel';
 import type { SignInHint } from '../src/lib/signin-hint';
 
 /**

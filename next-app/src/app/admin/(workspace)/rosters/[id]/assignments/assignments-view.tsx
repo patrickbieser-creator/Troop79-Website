@@ -32,7 +32,7 @@ export async function loadAssignments(signupId: number) {
   const sig = signup as { id: number; calendar_entry_id: number };
 
   const [{ data: entry }, { data: sets }, { data: entries }, { data: people }] = await Promise.all([
-    supabase.from('calendar_entries').select('id, title').eq('id', sig.calendar_entry_id).maybeSingle(),
+    supabase.from('calendar_entries').select('id, slug, title').eq('id', sig.calendar_entry_id).maybeSingle(),
     supabase
       .from('signup_group_sets')
       .select('id, label, kind, leg, self_select, family_visible, sort')
@@ -127,7 +127,7 @@ export async function loadAssignments(signupId: number) {
   });
 
   const nav = await loadEventNav(supabase, sig.id, sig.calendar_entry_id);
-  return { sig, entry: entry as { id: number; title: string } | null, sets: boardSets, people: boardPeople, nav };
+  return { sig, entry: entry as { id: number; slug: string; title: string } | null, sets: boardSets, people: boardPeople, nav };
 }
 
 

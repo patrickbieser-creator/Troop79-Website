@@ -96,6 +96,7 @@ function Toggle({
 export function BuilderPanels({
   signupId,
   calendarEntryId,
+  entrySlug,
   entryDate,
   endDate,
   signup,
@@ -109,6 +110,8 @@ export function BuilderPanels({
 }: {
   signupId: number;
   calendarEntryId: number;
+  /** The post's slug: the Bugle link targets its signup page. */
+  entrySlug: string;
   /** The event's own dates — a job outside them gets a note, never a block. */
   entryDate: string;
   endDate: string | null;
@@ -447,7 +450,7 @@ export function BuilderPanels({
             onBlur={(e) => save({ notes_prompt: e.target.value || null })}
           />
         </label>
-        <BugleLinkField calendarEntryId={calendarEntryId} />
+        <BugleLinkField slug={entrySlug} />
       </FormPanel>
       )}
 

@@ -10,6 +10,7 @@ describe('previewContext', () => {
   it('PreviewContext_UsesTheEventsRealLogistics_AndSamplePeople', () => {
     const ctx = previewContext({
       entryId: 42,
+      slug: 'winter-campout-2027',
       title: 'Winter Campout',
       entryDate: '2027-01-15',
       endDate: '2027-01-17',
@@ -20,7 +21,7 @@ describe('previewContext', () => {
     });
     expect(ctx.event.title).toBe('Winter Campout');
     expect(ctx.event.deadline).toBe('2027-01-10');
-    expect(ctx.event.publicUrl).toBe('https://www.troop-79.com/events/42');
+    expect(ctx.event.publicUrl).toBe('https://www.troop-79.com/posts/winter-campout-2027');
     expect(ctx.event.rosterUrl).toContain('/admin/calendar/42?tab=signup&view=roster');
     expect(ctx.household.payment).toBe('Venmo @troop79');
     expect(ctx.household.people.map((p) => p.name)).toEqual([SAMPLE_SCOUT, SAMPLE_ADULT]);
@@ -31,6 +32,7 @@ describe('previewContext', () => {
   it('PreviewContext_RendersTheDefaultFamilyTemplate_WithEveryEventToken', () => {
     const ctx = previewContext({
       entryId: 7,
+      slug: 'fall-campout-2026',
       title: 'Fall Campout',
       entryDate: '2026-10-09',
       endDate: '2026-10-11',

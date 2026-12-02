@@ -18,7 +18,7 @@ import { createAdminClient } from '@/lib/supabase/server';
 import { deliverableEmailsFor, maskEmail } from '@/lib/identity-challenge';
 import { PasskeyButton } from './passkey-button';
 import { PasskeyAutofill } from './passkey-autofill';
-import { TroubleLine } from '../events/[id]/signup-panels';
+import { TroubleLine } from '../posts/[slug]/signup-panels';
 import { passkeysConfigured, passkeyPlacement, PASSKEY_HINT_COOKIE } from '@/lib/passkeys';
 import {
   passkeyAuthOptionsAction,

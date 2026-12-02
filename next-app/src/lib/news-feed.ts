@@ -168,6 +168,7 @@ export async function loadArticlePreviewBySlug(slug: string): Promise<ArticleCar
 
 export interface CategoryEvent {
   id: number;
+  slug: string;
   title: string;
   entry_date: string;
   end_date: string | null;
@@ -200,13 +201,13 @@ export async function loadCategoryPage(slug: string, page: number) {
 
   const [linksRes, upcomingRes, pastRes, resourcesRes] = await Promise.all([
     supabase.from('article_categories').select('article_id').eq('category_label', cat.label),
-    datedEntries(supabase, 'id, title, entry_date, end_date, location, category')
+    datedEntries(supabase, 'id, slug, title, entry_date, end_date, location, category')
       .eq('status', 'published')
       .eq('category', cat.label)
       .gte('entry_date', today)
       .order('entry_date', { ascending: true })
       .limit(10),
-    datedEntries(supabase, 'id, title, entry_date, end_date, location, category')
+    datedEntries(supabase, 'id, slug, title, entry_date, end_date, location, category')
       .eq('status', 'published')
       .eq('category', cat.label)
       .lt('entry_date', today)

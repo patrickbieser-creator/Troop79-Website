@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { Household } from '@/lib/households';
 import styles from './event-detail.module.css';
+import { postSignupPath } from '@/lib/post-paths';
 
 /*
  * "Find yourself" — type a name, pick a household.
@@ -31,10 +32,11 @@ import styles from './event-detail.module.css';
  */
 export default function HouseholdPicker({
   households,
-  eventId
+  slug
 }: {
   households: Household[];
-  eventId: number;
+  /** The post's slug: a pick goes to its signup page for that household. */
+  slug: string;
 }) {
   const [query, setQuery] = useState('');
   const router = useRouter();
@@ -94,7 +96,7 @@ export default function HouseholdPicker({
                 className={styles.pickerBtn}
                 onClick={() =>
                   router.push(
-                    `/events/${eventId}/signup?household=${encodeURIComponent(household.key)}`
+                    `${postSignupPath(slug)}?household=${encodeURIComponent(household.key)}`
                   )
                 }
               >

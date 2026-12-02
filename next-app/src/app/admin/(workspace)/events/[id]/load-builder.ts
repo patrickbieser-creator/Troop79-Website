@@ -26,7 +26,7 @@ export async function loadBuilderData(signupId: number) {
   const [{ data: entry }, { data: prices }, { data: slots }, { data: questions }] = await Promise.all([
     supabase
       .from('calendar_entries')
-      .select('id, title, entry_date, end_date, category, start_time, end_time, location')
+      .select('id, slug, title, entry_date, end_date, category, start_time, end_time, location')
       .eq('id', s.calendar_entry_id)
       .maybeSingle(),
     supabase
@@ -75,11 +75,12 @@ export async function loadBuilderData(signupId: number) {
 
   const [nav, templates] = await Promise.all([loadEventNav(supabase, s.id, s.calendar_entry_id), loadEmailTemplates()]);
   // The Confirmation email block previews with this event's real logistics.
-  const e = (entry ?? null) as { title?: string; entry_date?: string; end_date?: string | null; start_time?: string | null; end_time?: string | null; location?: string | null } | null;
+  const e = (entry ?? null) as { slug?: string; title?: string; entry_date?: string; end_date?: string | null; start_time?: string | null; end_time?: string | null; location?: string | null } | null;
   const sig = signup as { deadline?: string | null; payment_instructions?: string | null };
   const previewCtx = e
     ? previewContext({
         entryId: s.calendar_entry_id,
+        slug: e.slug ?? '',
         title: e.title ?? '',
         entryDate: e.entry_date ?? '',
         endDate: e.end_date,

@@ -7,9 +7,11 @@
  */
 import Link from 'next/link';
 import styles from './event-detail.module.css';
+import { postSignupPath } from '@/lib/post-paths';
 
 export interface SignupFactProps {
-  entryId: number;
+  /** The post's slug: the deadline links to its signup page. */
+  slug: string;
   /** Already formatted (fmtDay). */
   deadline: string;
   locked: boolean;
@@ -18,7 +20,7 @@ export interface SignupFactProps {
   capacity: { taken: number; of: number; waitlist: boolean } | null;
 }
 
-export function SignupFact({ entryId, deadline, locked, signedUp, capacity }: SignupFactProps) {
+export function SignupFact({ slug, deadline, locked, signedUp, capacity }: SignupFactProps) {
   const status = locked ? 'Closed' : signedUp.length > 0 ? `✓ You’re signed up: ${signedUp.join(', ')}` : 'Open now';
   const spots =
     capacity &&
@@ -31,7 +33,7 @@ export function SignupFact({ entryId, deadline, locked, signedUp, capacity }: Si
           deadline
         ) : (
           <Link
-            href={`/events/${entryId}/signup`}
+            href={postSignupPath(slug)}
             className={styles.factLink}
             aria-label={`${signedUp.length > 0 ? 'Change your signup' : 'Sign up'} — deadline ${deadline}`}
           >

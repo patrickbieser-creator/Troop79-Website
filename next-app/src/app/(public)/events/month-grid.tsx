@@ -6,6 +6,7 @@ import type { CalendarEntryPublic } from '@/lib/calendar';
 import { colorFor, type CategoryColorMap } from '@/lib/calendar-categories';
 import { formatTimeOfDay } from '@/lib/calendar-shared';
 import styles from './events.module.css';
+import { postPath } from '@/lib/post-paths';
 
 /*
  * Traditional month-grid alternative to the flat list view — ported from
@@ -436,7 +437,7 @@ export function MonthGrid({
                           return (
                             <Link
                               key={e.id}
-                              href={`/events/${e.id}${search ? `?${search}` : ''}`}
+                              href={`${postPath(e.slug)}${search ? `?${search}` : ''}`}
                               className={styles.chip}
                               /* dynamic: category color */
                               style={{ borderLeftColor: color, background: hexToRgba(color, 0.14) }}
@@ -479,7 +480,7 @@ export function MonthGrid({
                     return (
                       <Link
                         key={p.entry.id}
-                        href={`/events/${p.entry.id}${search ? `?${search}` : ''}`}
+                        href={`${postPath(p.entry.slug)}${search ? `?${search}` : ''}`}
                         className={[styles.spanBar, p.isTrueStart ? styles.capStart : '', p.isTrueEnd ? styles.capEnd : '']
                           .filter(Boolean)
                           .join(' ')}

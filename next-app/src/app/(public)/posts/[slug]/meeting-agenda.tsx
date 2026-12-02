@@ -18,6 +18,7 @@ import Link from 'next/link';
 import { fmtDateFull } from '@/lib/format-date';
 import type { MeetingNavItem, PublicMeeting, PublicSession } from '@/lib/meetings';
 import styles from './meeting-agenda.module.css';
+import { postPath } from '@/lib/post-paths';
 
 interface Props {
   /** The entry being viewed — its date, and the copy the placeholder falls
@@ -66,7 +67,7 @@ export function MeetingAgenda({ entry, meeting, nav, today }: Props) {
     <>
       <nav className={styles.dateStrip} aria-label="Meeting dates">
         {prev ? (
-          <Link href={`/events/${prev.entryId}`} className={styles.stripLink}>
+          <Link href={postPath(prev.slug)} className={styles.stripLink}>
             &larr; {shortDate(prev.date)}
           </Link>
         ) : (
@@ -76,7 +77,7 @@ export function MeetingAgenda({ entry, meeting, nav, today }: Props) {
           <span className={styles.dateStripDate}>{fmtDateFull(date)}</span>
         </div>
         {next ? (
-          <Link href={`/events/${next.entryId}`} className={styles.stripLink}>
+          <Link href={postPath(next.slug)} className={styles.stripLink}>
             {shortDate(next.date)} &rarr;
           </Link>
         ) : (
@@ -109,7 +110,7 @@ export function MeetingAgenda({ entry, meeting, nav, today }: Props) {
                 </li>
               ) : (
                 <li key={n.entryId}>
-                  <Link href={`/events/${n.entryId}`}>{fmtDateFull(n.date)}</Link>
+                  <Link href={postPath(n.slug)}>{fmtDateFull(n.date)}</Link>
                 </li>
               )
             )}

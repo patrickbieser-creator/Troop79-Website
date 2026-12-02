@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { SignInToSignUpPanel, AskAParentPanel, TroubleLine } from '../src/app/(public)/events/[id]/signup-panels';
-import { SignupStatusBar } from '../src/app/(public)/events/[id]/signup-status-bar';
+import { SignInToSignUpPanel, AskAParentPanel, TroubleLine } from '../src/app/(public)/posts/[slug]/signup-panels';
+import { SignupStatusBar } from '../src/app/(public)/posts/[slug]/signup-status-bar';
 
 /**
  * Plans/Verified-Signup.md Phase A — the surfaces a visitor sees when they
@@ -31,7 +31,7 @@ describe('verified signup panels', () => {
     expect(text).toMatch(/Text Patrick/);
     expect(text).not.toMatch(/\d{3}[-. ]\d{3}[-. ]\d{4}/);
     expect(text).not.toMatch(/Scoutmaster/);
-    const src = readFileSync(resolve(process.cwd(), 'src/app/(public)/events/[id]/signup-panels.tsx'), 'utf8');
+    const src = readFileSync(resolve(process.cwd(), 'src/app/(public)/posts/[slug]/signup-panels.tsx'), 'utf8');
     expect(src).not.toMatch(/\d{3}[-. ]\d{3}[-. ]\d{4}/);
   });
 });

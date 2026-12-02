@@ -119,7 +119,7 @@ export async function loadRoster(signupId: number) {
          { data: answerRows }, { data: questionRows },
          { data: scouts }, { data: households },
          { data: people }] = await Promise.all([
-    supabase.from('calendar_entries').select('id, title, entry_date, category')
+    supabase.from('calendar_entries').select('id, slug, title, entry_date, category')
       .eq('id', sig.calendar_entry_id).maybeSingle(),
     supabase.from('signup_entries').select('*').eq('event_signup_id', sig.id),
     supabase.from('event_prices').select('*').eq('event_signup_id', sig.id),

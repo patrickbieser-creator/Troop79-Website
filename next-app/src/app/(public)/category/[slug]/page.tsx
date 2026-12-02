@@ -8,6 +8,7 @@ import local from '../tags.module.css';
 import { EmptyState } from '@/app/_components/empty-state';
 import { SectionDivider } from '@/app/_components/section-divider';
 import { ArticleExcerpt } from '@/lib/article-body/ArticleExcerpt';
+import { postPath } from '@/lib/post-paths';
 
 /**
  * /category/[slug] — ONE category across the whole site (Patrick, 2026-08-21:
@@ -56,7 +57,7 @@ export default async function CategoryPage({
                       <span className={local.eDay}>{day}</span>
                     </div>
                     <div>
-                      <Link href={`/events/${ev.id}`} className={local.eventTitle}>
+                      <Link href={postPath(ev.slug)} className={local.eventTitle}>
                         {ev.title}
                       </Link>
                       {ev.location && <p className={local.eventMeta}>{ev.location}</p>}

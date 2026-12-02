@@ -55,7 +55,7 @@ function editor(board: Parameters<typeof MeetingEditor>[0]['board'], onPromote =
     <MeetingEditor
       meeting={{ id: 9, status: 'draft', title: 'Troop Meeting' } as Parameters<typeof MeetingEditor>[0]['meeting']}
       board={board}
-      entry={{ id: 5, entry_date: '2026-11-01' }}
+      entry={{ id: 5, entry_date: '2026-11-01', slug: 'troop-meeting-2026-11-01' }}
       sessions={sessions}
       onUpdateMeeting={vi.fn(ok)}
       onSetStatus={vi.fn(ok)}
@@ -118,17 +118,17 @@ describe('the meeting editor tray', () => {
 describe('the member page', () => {
 
   it('Member_SeesALinkToTheAgenda_OnceItIsPublished_AndNoPersonalLine', () => {
-    render(<PlanNotice planSet pastClose={false} entryId={5} />);
-    expect([screen.getByRole('link', { name: 'see the agenda' }).getAttribute('href'), screen.queryByText(/you’re in/i)]).toEqual(['/events/5', null]);
+    render(<PlanNotice planSet pastClose={false} agendaHref="/posts/troop-meeting-2026-12-06" />);
+    expect([screen.getByRole('link', { name: 'see the agenda' }).getAttribute('href'), screen.queryByText(/you’re in/i)]).toEqual(['/posts/troop-meeting-2026-12-06', null]);
   });
 
   it('Member_SeesThePlanIsSet_AfterTheSoftClose_WithNoAgendaYet', () => {
-    render(<PlanNotice planSet={false} pastClose entryId={5} />);
+    render(<PlanNotice planSet={false} pastClose agendaHref="/posts/troop-meeting-2026-12-06" />);
     expect([screen.getByText('This week’s plan is set. You can still tell us you’re coming.') != null, screen.queryByRole('link')]).toEqual([true, null]);
   });
 
   it('Member_SeesNoPlanNotice_BeforeTheSoftClose', () => {
-    const { container } = render(<PlanNotice planSet={false} pastClose={false} entryId={5} />);
+    const { container } = render(<PlanNotice planSet={false} pastClose={false} agendaHref="/posts/troop-meeting-2026-12-06" />);
     expect(container.textContent).toBe('');
   });
 

@@ -7,9 +7,12 @@
  */
 
 import { applyBlocks, type ConfirmationContext, type SignupBlocks } from './signup-confirmation';
+import { postPath } from '@/lib/post-paths';
 
 export interface PreviewEventInput {
   entryId: number;
+  /** The post's slug: the email links to /posts/<slug>. */
+  slug: string;
   title: string;
   entryDate: string;
   endDate?: string | null;
@@ -37,7 +40,7 @@ export function previewContext(e: PreviewEventInput): ConfirmationContext {
       endTime: e.endTime ?? null,
       location: e.location ?? null,
       deadline: e.deadline ? String(e.deadline).slice(0, 10) : null,
-      publicUrl: `${e.siteUrl}/events/${e.entryId}`,
+      publicUrl: `${e.siteUrl}${postPath(e.slug)}`,
       rosterUrl: `${e.siteUrl}/admin/calendar/${e.entryId}?tab=signup&view=roster`,
       headcount: '12 going'
     },
@@ -72,6 +75,7 @@ export function previewContext(e: PreviewEventInput): ConfirmationContext {
 export function samplePreviewContext(siteUrl = ''): ConfirmationContext {
   return previewContext({
     entryId: 0,
+    slug: 'fall-campout-2026',
     title: 'Fall Campout',
     entryDate: '2026-10-09',
     endDate: '2026-10-11',

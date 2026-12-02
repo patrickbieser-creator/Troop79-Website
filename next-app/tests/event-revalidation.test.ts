@@ -16,14 +16,16 @@ import { eventRevalidatePaths } from '../src/lib/event-signup-shared';
  * rendering both correctly.
  */
 describe('event signup — revalidation paths (pure)', () => {
+  // Posts Phase 2: the public pages live at /posts/<slug>. An action knows the id, not the slug, so it flushes the
+  // route PATTERN (type 'page'), which covers every post page and every signup page.
   it('EventRevalidatePaths_IncludesThePublicSignupForm_NotJustTheEventPage', () => {
-    const paths = eventRevalidatePaths(42, 7);
-    expect(paths).toContain('/events/42');
-    expect(paths).toContain('/events/42/signup');
+    const targets = eventRevalidatePaths(42, 7);
+    expect(targets).toContainEqual({ path: '/posts/[slug]', type: 'page' });
+    expect(targets).toContainEqual({ path: '/posts/[slug]/signup', type: 'page' });
   });
 
   it('EventRevalidatePaths_IncludesTheEventsIndex_AndTheAdminSurfaces', () => {
-    const paths = eventRevalidatePaths(42, 7);
+    const paths = eventRevalidatePaths(42, 7).map((t) => t.path);
     expect(paths).toContain('/events');
     // The Event Signups list retired into the Calendar (2026-08-25).
     expect(paths).not.toContain('/admin/events');
@@ -35,14 +37,19 @@ describe('event signup — revalidation paths (pure)', () => {
   });
 
   it('EventRevalidatePaths_StillFlushesTheWorkbench_WhenNoSignupIdIsKnown', () => {
-    const paths = eventRevalidatePaths(42);
+    const paths = eventRevalidatePaths(42).map((t) => t.path);
     expect(paths).toContain('/admin/calendar/42');
     // The public pages still flush — the entry changed either way.
-    expect(paths).toContain('/events/42/signup');
+    expect(paths).toContain('/posts/[slug]/signup');
+  });
+
+  it('EventRevalidatePaths_NoLongerNamesTheOldEventAddress', () => {
+    const paths = eventRevalidatePaths(42, 7).map((t) => t.path);
+    expect(paths.filter((p) => p.startsWith('/events/'))).toEqual([]);
   });
 
   it('EventRevalidatePaths_HasNoDuplicates', () => {
-    const paths = eventRevalidatePaths(42, 7);
+    const paths = eventRevalidatePaths(42, 7).map((t) => t.path);
     expect(new Set(paths).size).toBe(paths.length);
   });
 });

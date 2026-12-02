@@ -6,12 +6,12 @@
 import Link from 'next/link';
 import styles from './meeting.module.css';
 
-export function PlanNotice({ planSet, pastClose, entryId }: { planSet: boolean; pastClose: boolean; entryId: number }) {
+export function PlanNotice({ planSet, pastClose, agendaHref }: { planSet: boolean; pastClose: boolean; agendaHref: string }) {
   if (planSet) {
     return (
       <div className={styles.notice}>
         <p>
-          This week&rsquo;s plan is set: <Link href={`/events/${entryId}`}>see the agenda</Link>. You can still tell us you&rsquo;re coming.
+          This week&rsquo;s plan is set: <Link href={agendaHref}>see the agenda</Link>. You can still tell us you&rsquo;re coming.
         </p>
       </div>
     );

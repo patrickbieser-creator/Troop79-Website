@@ -49,7 +49,7 @@ describe('pages tree', () => {
   });
 
   it('ReservedSlugs_AreTheCodeRoutes_ThatACatchAllMustNeverShadow', () => {
-    for (const s of ['events', 'news', 'admin', 'api', 'library', 'signin', 'wreaths']) expect(isReservedTopLevelSlug(s)).toBe(true);
+    for (const s of ['events', 'news', 'admin', 'api', 'library', 'signin', 'wreaths', 'posts']) expect(isReservedTopLevelSlug(s)).toBe(true);
     expect(isReservedTopLevelSlug('history')).toBe(false);
   });
 

@@ -7,6 +7,7 @@ import { mustList, mustMaybe } from '@/lib/db';
 import { loadCalendarCategories } from '@/lib/calendar';
 import { recordAudit } from '@/lib/audit';
 import { CLONE_DROPPED_ENTRY_COLUMNS } from '@/lib/clone-entry-columns';
+import { revalidatePostPages } from '@/lib/revalidate-posts';
 import {
   calendarEntryDependents,
   planCalendarEntryMerge,
@@ -23,7 +24,7 @@ function revalidateCalendar(entryId?: number) {
   revalidatePath('/calendar.ics');
   if (entryId) {
     revalidatePath(`/admin/calendar/${entryId}`);
-    revalidatePath(`/events/${entryId}`);
+    revalidatePostPages();
   }
 }
 

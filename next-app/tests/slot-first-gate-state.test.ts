@@ -1,5 +1,5 @@
 import { describe, it, expectTypeOf } from 'vitest';
-import type { GateState } from '../src/app/(public)/events/[id]/slot-first-form';
+import type { GateState } from '../src/app/(public)/posts/[slug]/slot-first-form';
 
 /**
  * The job board (SlotFirstForm) only ever renders AFTER the signup page's own

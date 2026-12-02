@@ -25,8 +25,8 @@ vi.mock('../src/app/(public)/library/_tools/menu-monster/menu-actions', () => ({
 import { PeopleTab } from '../src/app/(public)/library/menu-monster/menus/_components/people-tab';
 
 const OUTINGS: Outing[] = [
-  { id: 7, title: 'Fall Camporee', startDate: '2026-10-09', endDate: '2026-10-11', category: 'Campout / Overnight' },
-  { id: 8, title: 'Winter Camp', startDate: '2026-12-04', endDate: '2026-12-06', category: 'Campout / Overnight' }
+  { id: 7, slug: 'zz-outing-7', title: 'Fall Camporee', startDate: '2026-10-09', endDate: '2026-10-11', category: 'Campout / Overnight' },
+  { id: 8, slug: 'zz-outing-8', title: 'Winter Camp', startDate: '2026-12-04', endDate: '2026-12-06', category: 'Campout / Overnight' }
 ];
 
 const base = (over: Partial<Menu> = {}): Menu => ({

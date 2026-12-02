@@ -51,6 +51,7 @@ const ALLOWED: Record<string, { count: number; why: string }> = {
   'lib/menu-monster/menus-data.ts': { count: 2, why: 'BY-ID: linked outings, one outing' },
   'lib/menu-monster/menus-store.ts': { count: 1, why: 'BY-ID' },
   'lib/menu-monster/purchases.ts': { count: 1, why: 'BY-ID: linked outings' },
+  'lib/post-lookup.ts': { count: 3, why: 'BY-ID / by slug: one post, or the slugs for known ids' },
   'lib/signup-confirmation-send.ts': { count: 1, why: 'BY-ID' }
 };
 

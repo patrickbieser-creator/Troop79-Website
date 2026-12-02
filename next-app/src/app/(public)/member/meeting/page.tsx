@@ -56,6 +56,8 @@ import { loadTeacherWeek } from '@/lib/teacher-week';
 import fw from './family-week.module.css';
 import { PlanNotice } from './plan-notice';
 import styles from './meeting.module.css';
+import { loadPostSlug } from '@/lib/post-lookup';
+import { postPath } from '@/lib/post-paths';
 
 export const dynamic = 'force-dynamic';
 
@@ -197,7 +199,7 @@ export default async function MeetingBoardPage({ searchParams }: { searchParams:
   const scoutIds = subjects.map((s) => s.personId).filter((id) => !(juniorSelf && id === teacher?.personId));
   const week = scoutIds.length ? await loadFamilyWeek(sb, meeting, scoutIds, catalog, actorPersonId) : null;
   const teacherWeek = showTeach ? await loadTeacherWeek(sb, meeting, catalog, teacher!.personId) : null;
-  const planSet = await isAgendaPublished(sb, meeting.entryId);
+  const [planSet, meetingSlug] = await Promise.all([isAgendaPublished(sb, meeting.entryId), loadPostSlug(meeting.entryId)]);
   const upcoming = showTeach ? await loadUpcomingMeetings(sb, OFFER_DATES, meeting.date) : [];
   const teachView = showTeach ? await loadTeachView(sb, meeting, catalog, teacher!.personId, { board: everyone, upcoming, teach }) : null;
   const teacherIsSelf = !onBehalf && session?.personId === teacherId;
@@ -223,7 +225,7 @@ export default async function MeetingBoardPage({ searchParams }: { searchParams:
             <strong>Entering for {enteringFor}</strong> (phone or text). Changes save as entered by you.
           </p>
         ))}
-      <PlanNotice planSet={planSet} pastClose={isPastSoftClose(meeting.date)} entryId={meeting.entryId} />
+      <PlanNotice planSet={planSet} pastClose={isPastSoftClose(meeting.date)} agendaHref={postPath(meetingSlug ?? '')} />
       {lede ? <p className={fw.lede}>{lede}</p> : null}
       {week && week.scouts.length ? <FamilyWeekMember week={week} readOnly={onBehalf} lede={null} viewScout={proxy?.personId} /> : null}
       {teachView && teacherWeek && (

@@ -75,9 +75,9 @@ describe('Design-system census (public)', () => {
       // express, since the values are data.
       '(public)/photos/views.tsx': 5,
       '(public)/scouts/[id]/page.tsx': 2,
-      '(public)/events/[id]/page.tsx': 2,
+      '(public)/posts/[slug]/page.tsx': 2,
       '(public)/events/calendar-browser.tsx': 1,
-      '(public)/events/[id]/slot-first-form.tsx': 1
+      '(public)/posts/[slug]/slot-first-form.tsx': 1
     };
     const violations: string[] = [];
     for (const f of publicTsx) {

@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { requireCapability } from '@/lib/require-capability';
 import { createAdminClient } from '@/lib/supabase/server';
 import type { MeetingSection, SessionRequirementRef } from '@/lib/supabase/types';
+import { revalidatePostPages } from '@/lib/revalidate-posts';
 
 type ActionResult = { ok: boolean; error?: string };
 type CreateResult = { ok: boolean; error?: string; id?: number };
@@ -20,7 +21,7 @@ function revalidateMeetings(meetingId?: number, entryId?: number) {
   if (meetingId) revalidatePath(`/admin/advancement/meetings/${meetingId}`);
   if (entryId) {
     revalidatePath(`/admin/calendar/${entryId}`);
-    revalidatePath(`/events/${entryId}`);
+    revalidatePostPages();
   }
   revalidatePath('/events');
 }

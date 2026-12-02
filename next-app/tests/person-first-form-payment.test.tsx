@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import PersonFirstForm, { type SignupPay } from '../src/app/(public)/events/[id]/person-first-form';
+import PersonFirstForm, { type SignupPay } from '../src/app/(public)/posts/[slug]/person-first-form';
 import type { EventPrice, EventSignup, HouseholdEntry } from '../src/lib/event-signup';
 import type { Household } from '../src/lib/households';
 import { payToFrom } from '../src/lib/event-pay/options';

@@ -517,6 +517,14 @@ py -m http.server 8000</pre>
           <li><span>Behind the scenes: removed the job board&rsquo;s own troop-password panel. It could never appear, because the signup page asks for the troop password before it shows the board.</span></li>
         </ul>
       </div>
+      <div class="change-group">
+        <p class="change-group-title">Events have readable web addresses</p>
+        <ul class="change-list">
+          <li><span>Every event, meeting and trip now lives at an address made from its name, like <strong>troop-79.com/posts/winter-camp-2027</strong> or <strong>/posts/troop-meeting-2026-12-06</strong>, and its signup page adds <strong>/signup</strong>. Links on the site, in signup emails, in the calendar feed and the Bugle &ldquo;Register Now&rdquo; link all use it.</span></li>
+          <li><span>Old links keep working: an <strong>/events/&lt;number&gt;</strong> address from an old email, the Bugle or a phone calendar goes straight to the new page, signup links included.</span></li>
+          <li><span>Behind the scenes: every entry got its address and a &ldquo;has a date&rdquo; flag, the groundwork for news stories and events becoming one kind of post.</span></li>
+        </ul>
+      </div>
     </div>
 
     <!-- RELEASE v1.276.1 -->

@@ -6,6 +6,7 @@ import { articleCategoryLabel, eventCardExcerpt } from '@/lib/feed-logic';
 import type { Media } from '@/lib/supabase/types';
 import styles from './news-cards.module.css';
 import { ArticleExcerpt } from '@/lib/article-body/ArticleExcerpt';
+import { postPath } from '@/lib/post-paths';
 
 /**
  * The one grid-card renderer for merged-feed items (articles + promoted
@@ -56,7 +57,7 @@ export function FeedCard({ item }: { item: FeedItem }) {
   const media = entryHeroMedia(e);
   const excerpt = eventCardExcerpt(e);
   return (
-    <Link href={`/events/${e.id}`} className={styles.storyCard}>
+    <Link href={postPath(e.slug)} className={styles.storyCard}>
       {media && (
         <div className={styles.storyCardImg}>
           {/* eslint-disable-next-line @next/next/no-img-element */}

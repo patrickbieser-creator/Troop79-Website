@@ -25,6 +25,7 @@ import { GUEST_CLASSES } from '@/lib/participant-class';
 import type { Household } from '@/lib/households';
 import { loadSeoSettings } from '@/lib/seo';
 import { isPayChoice, payEmailLine, payToFrom } from '@/lib/event-pay/options';
+import { postPath } from '@/lib/post-paths';
 import {
   applyBlocks,
   blocksFromSignup,
@@ -231,7 +232,7 @@ export async function buildConfirmation(
   const snap = change === 'cancel' && before ? before : after;
 
   const [{ data: entry }, { data: prices }, { data: balances }, { count: goingCount }, { data: questions }, { count: slotCount }] = await Promise.all([
-    supabase.from('calendar_entries').select('id, title, entry_date, end_date, start_time, end_time, location').eq('id', entryId).maybeSingle(),
+    supabase.from('calendar_entries').select('id, slug, title, entry_date, end_date, start_time, end_time, location').eq('id', entryId).maybeSingle(),
     supabase.from('event_prices').select('id, label, amount, per').eq('event_signup_id', signupId),
     snap.entries.length
       ? supabase.from('signup_entry_balances').select('entry_id, owed, paid').in('entry_id', snap.entries.map((e) => e.id))
@@ -244,7 +245,7 @@ export async function buildConfirmation(
     ? await supabase.from('signup_answers').select('signup_entry_id, question_id, value').in('signup_entry_id', snap.entries.map((e) => e.id))
     : { data: [] as { signup_entry_id: number; question_id: number; value: string }[] };
 
-  const e = (entry ?? {}) as { title?: string; entry_date?: string; end_date?: string | null; start_time?: string | null; end_time?: string | null; location?: string | null };
+  const e = (entry ?? {}) as { slug?: string; title?: string; entry_date?: string; end_date?: string | null; start_time?: string | null; end_time?: string | null; location?: string | null };
   const priceById = new Map(((prices ?? []) as { id: number; label: string; amount: number }[]).map((p) => [p.id, p]));
   const promptById = new Map(((questions ?? []) as { id: number; prompt: string }[]).map((q) => [q.id, q.prompt]));
 
@@ -308,7 +309,7 @@ export async function buildConfirmation(
       endTime: e.end_time ?? null,
       location: e.location ?? null,
       deadline: signup.deadline ? String(signup.deadline).slice(0, 10) : null,
-      publicUrl: `${siteUrl()}/events/${entryId}`,
+      publicUrl: `${siteUrl()}${postPath(e.slug ?? '')}`,
       rosterUrl: `${siteUrl()}/admin/calendar/${entryId}?tab=signup&view=roster`,
       headcount: goingCount == null ? null : `${goingCount} going${capacity ? ` of ${capacity}` : ''}`
     },

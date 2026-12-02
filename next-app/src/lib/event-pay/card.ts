@@ -3,6 +3,7 @@ import { CHECKOUT_LIMITS, handleStripeEvent, settledFee, stripeErrorText, type C
 import { fromCents, toCents } from '@/lib/wreaths/rules';
 import { fetchAllRows } from '@/lib/supabase/paginate';
 import { cardFeeFor } from './options';
+import { postSignupPath } from '@/lib/post-paths';
 
 /**
  * Paying an event fee by card (Patrick, 2026-11-13): the server half. One event_card_payments row per Stripe
@@ -65,11 +66,11 @@ export async function startEventCardCheckout(
 
   const { data: sig, error: sigError } = await sb
     .from('event_signups')
-    .select('id, calendar_entry_id, calendar_entries!inner(title)')
+    .select('id, calendar_entry_id, calendar_entries!inner(title, slug)')
     .eq('id', input.signupId)
     .maybeSingle();
   if (sigError) throw new Error(sigError.message);
-  const s = sig as unknown as { calendar_entry_id: number; calendar_entries: { title: string } } | null;
+  const s = sig as unknown as { calendar_entry_id: number; calendar_entries: { title: string; slug: string } } | null;
   if (!s || Number(s.calendar_entry_id) !== input.eventId) return { ok: false, error: 'We couldn’t find that signup.' };
 
   // One payable session per party: close the earlier ones, and wait when one is completing.
@@ -122,7 +123,7 @@ export async function startEventCardCheckout(
   const items = lines.map((l) => ({ name: `${title} · ${l.person_id != null ? (firstName.get(l.person_id) ?? 'Guest') : 'Guest'}`, cents: l.cents }));
   if (feeCents > 0) items.push({ name: 'Card processing fee', cents: feeCents });
 
-  const back = `${deps.siteUrl}/events/${input.eventId}/signup?household=${encodeURIComponent(input.householdKey)}`;
+  const back = `${deps.siteUrl}${postSignupPath(s.calendar_entries.slug)}?household=${encodeURIComponent(input.householdKey)}`;
   const meta = { kind: 'event_fee', event_payment_id: String(paymentId) };
   let session;
   try {

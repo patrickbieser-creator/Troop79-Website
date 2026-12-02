@@ -34,6 +34,7 @@ import { PageShell } from '@/app/_components/page-shell';
 import { NO_INDEX, menuViewer } from '../../menus/_components/scout-menus';
 import { PrintButton } from '../../menus/_components/print-button';
 import s from '../../menus/_components/workspace.module.css';
+import { postPath } from '@/lib/post-paths';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Outing food — Menu Monster', robots: NO_INDEX };
@@ -86,7 +87,7 @@ export default async function OutingFoodPage({ params }: { params: Promise<{ ent
           <>
             <Link href="/library/topic/menu-monster">Menu Monster</Link>
             <KickerSep />
-            <Link href={`/events/${outing.id}`}>{outing.title}</Link>
+            <Link href={postPath(outing.slug)}>{outing.title}</Link>
           </>
         }
       />

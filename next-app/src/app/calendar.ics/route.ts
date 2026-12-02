@@ -1,6 +1,7 @@
 import { loadAllCalendarEntries } from '@/lib/calendar';
 import { buildCalendar, type IcsEvent } from '@/lib/ics';
 import { siteUrl } from '@/lib/site-url';
+import { postPath } from '@/lib/post-paths';
 
 // Regenerate at most every 30 minutes — plenty fresh for a troop calendar,
 // and matches the interval Google/Outlook themselves poll subscribed feeds at.
@@ -27,7 +28,7 @@ export async function GET() {
     location: e.location,
     // The event's own page — carries the signup when one exists. Replaces the
     // retired article link (Event→News promotion; OMG made the same swap).
-    url: e.hasSignup ? `${base}/events/${e.id}` : null
+    url: e.hasSignup ? `${base}${postPath(e.slug)}` : null
   }));
 
   const body = buildCalendar({

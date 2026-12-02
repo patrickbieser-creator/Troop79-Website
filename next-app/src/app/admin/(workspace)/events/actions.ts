@@ -18,6 +18,7 @@ import { recipientsForScouts } from '@/lib/email-recipients';
 import { siteUrl } from '@/lib/site-url';
 import { loadSiteText, reminderEmailCopy, paymentReminderEmailCopy } from '@/lib/site-text';
 import { fmtDateTime } from '@/lib/format-date';
+import { postPath } from '@/lib/post-paths';
 import {
   backfillEventPrices,
   slotClaimants,
@@ -40,7 +41,7 @@ type Result = { ok: boolean; error?: string };
 function revalidateEvent(calendarEntryId: number, signupId?: number) {
   // The list lives in lib/event-signup so it can be tested — it silently
   // omitted the public signup form until 2026-08-22.
-  for (const p of eventRevalidatePaths(calendarEntryId, signupId)) revalidatePath(p);
+  for (const t of eventRevalidatePaths(calendarEntryId, signupId)) revalidatePath(t.path, t.type);
 }
 
 /**
@@ -496,7 +497,7 @@ export async function emailNonResponders(
   const sig = signup as unknown as { calendar_entry_id: number; deadline: string };
 
   const [{ data: entry }, { data: entries }, { data: scouts }] = await Promise.all([
-    supabase.from('calendar_entries').select('id, title').eq('id', sig.calendar_entry_id).maybeSingle(),
+    supabase.from('calendar_entries').select('id, slug, title').eq('id', sig.calendar_entry_id).maybeSingle(),
     supabase.from('signup_entries').select('scout_id').eq('event_signup_id', signupId).neq('status', 'cancelled'),
     supabase.from('scouts').select('id').eq('active', true)
   ]);
@@ -519,7 +520,7 @@ export async function emailNonResponders(
     heading: copy.heading,
     intro: copy.intro,
     bullets: [copy.bullet],
-    actionUrl: `${siteUrl()}/events/${sig.calendar_entry_id}`,
+    actionUrl: `${siteUrl()}${postPath(String((entry as { slug?: string } | null)?.slug ?? ''))}`,
     actionLabel: copy.actionLabel,
     outro: copy.outro
   });
@@ -1630,11 +1631,11 @@ export async function emailPaymentReminders(
 
   const { data: signup } = await supabase
     .from('event_signups')
-    .select('id, calendar_entry_id, calendar_entries!inner(title)')
+    .select('id, calendar_entry_id, calendar_entries!inner(title, slug)')
     .eq('id', signupId)
     .maybeSingle();
   if (!signup) return { ok: false, error: 'Signup not found.' };
-  const sig = signup as unknown as { calendar_entry_id: number; calendar_entries: { title: string } };
+  const sig = signup as unknown as { calendar_entry_id: number; calendar_entries: { title: string; slug: string } };
 
   const { data: entries } = await supabase
     .from('signup_entries')
@@ -1672,7 +1673,7 @@ export async function emailPaymentReminders(
     heading: copy.heading,
     intro: copy.intro,
     bullets: [copy.bullet],
-    actionUrl: `${siteUrl()}/events/${sig.calendar_entry_id}`,
+    actionUrl: `${siteUrl()}${postPath(sig.calendar_entries.slug)}`,
     actionLabel: copy.actionLabel,
     outro: copy.outro
   });

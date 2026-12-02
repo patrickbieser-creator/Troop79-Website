@@ -9,7 +9,6 @@ import { placementPayloadFromForm } from '@/lib/group-sets';
 import { checkLegTimes } from '@/lib/leg-times';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { revalidatePath } from 'next/cache';
 import { after } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/server';
 import { requireVerifiedSignupAccess, requireWritableHouseholdKey, getIdentitySessionIfValid } from '@/lib/family-access';
@@ -20,6 +19,9 @@ import { loadHouseholdByKey, storedHouseholdId } from '@/lib/households';
 import { parseNewAdults } from '@/lib/new-adults';
 import { changeFor, loadHouseholdSnapshot, sendSignupConfirmations } from '@/lib/signup-confirmation-send';
 import { expirePeopleLists } from '@/lib/people-lists';
+import { revalidatePostPages } from '@/lib/revalidate-posts';
+import { loadPostSlug } from '@/lib/post-lookup';
+import { postSignupPath } from '@/lib/post-paths';
 
 /**
  * Family gate: exchange the shared troop password for the family cookie.
@@ -92,6 +94,13 @@ function friendlyError(message: string): string {
  * invalid options, but hiding is not enforcing, and this action is reachable
  * by anyone who can craft a POST.
  */
+/** Where a signup action returns to: the post's signup page for this household (/posts/<slug>/signup, Posts Phase 2).
+ *  An id with no post has no signup either; the calendar is the honest place to land. */
+async function signupBack(eventId: number, householdKey: string): Promise<string> {
+  const slug = Number.isInteger(eventId) && eventId > 0 ? await loadPostSlug(eventId) : null;
+  return `${slug ? postSignupPath(slug) : '/events'}?household=${encodeURIComponent(householdKey)}`;
+}
+
 export async function submitSignupAction(formData: FormData): Promise<void> {
   // The planner caches the roster and teacher pool (lib/people-lists); expired when this action ends.
   expirePeopleLists();
@@ -101,7 +110,7 @@ export async function submitSignupAction(formData: FormData): Promise<void> {
   const entriesRaw = String(formData.get('entries') ?? '[]');
   const slotClaimsRaw = String(formData.get('slotClaims') ?? '{}');
   const slotCommentsRaw = String(formData.get('slotComments') ?? '{}');
-  const back = `/events/${eventId}/signup?household=${encodeURIComponent(requestedHouseholdKey)}`;
+  const back = await signupBack(eventId, requestedHouseholdKey);
 
   // Verified Signup (2026-08-26): a troop-password-only visitor is refused
   // here, server-side, not just by the page hiding the form. The guard also
@@ -378,7 +387,7 @@ export async function submitSignupAction(formData: FormData): Promise<void> {
 
   // Not `/events`: the list shows no signup data, and it is the one ISR page
   // (Plans/Performance-Review-2026-08-27.md #9).
-  revalidatePath(`/events/${eventId}`);
+  revalidatePostPages();
 
   // Card: the signup is saved either way; then straight to Stripe for what is owed. Nothing owed = just saved.
   if (payChoice === 'card' && cardCheckoutLive()) {
@@ -420,7 +429,7 @@ export async function payEventByCardAction(formData: FormData): Promise<void> {
   const eventId = Number(formData.get('eventId'));
   const signupId = Number(formData.get('signupId'));
   const requestedHouseholdKey = String(formData.get('householdKey') ?? '');
-  const back = `/events/${eventId}/signup?household=${encodeURIComponent(requestedHouseholdKey)}`;
+  const back = await signupBack(eventId, requestedHouseholdKey);
   let audience;
   let householdKey: string;
   try {
@@ -446,7 +455,7 @@ export async function cancelSignupAction(formData: FormData): Promise<void> {
   const eventId = Number(formData.get('eventId'));
   const signupId = Number(formData.get('signupId'));
   const requestedHouseholdKey = String(formData.get('householdKey') ?? '');
-  const back = `/events/${eventId}/signup?household=${encodeURIComponent(requestedHouseholdKey)}`;
+  const back = await signupBack(eventId, requestedHouseholdKey);
 
   // Same two guards as submitSignupAction: who may write, then for whom —
   // cancelling another family's signup was the sharpest edge of the old
@@ -498,7 +507,7 @@ export async function cancelSignupAction(formData: FormData): Promise<void> {
   }
   // Not `/events`: the list shows no signup data, and it is the one ISR page
   // (Plans/Performance-Review-2026-08-27.md #9).
-  revalidatePath(`/events/${eventId}`);
+  revalidatePostPages();
   redirect(`${back}&cancelled=1`);
 }
 

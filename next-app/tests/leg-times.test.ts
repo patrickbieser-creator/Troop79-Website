@@ -80,7 +80,7 @@ describe('checkLegTimes', () => {
 describe('submitSignupAction wiring', () => {
   it('SubmitSignupAction_ChecksLegTimes_BeforeTheRpc', async () => {
     const { readFileSync } = await import('node:fs');
-    const src = readFileSync(new URL('../src/app/(public)/events/[id]/actions.ts', import.meta.url), 'utf8');
+    const src = readFileSync(new URL('../src/app/(public)/posts/[slug]/actions.ts', import.meta.url), 'utf8');
     const fn = src.slice(src.indexOf('export async function submitSignupAction'));
     const check = fn.indexOf('checkLegTimes(');
     const rpc = fn.indexOf("rpc('submit_household_signup'");
@@ -92,7 +92,7 @@ describe('submitSignupAction wiring', () => {
     // qa-lead (v1.198.2 review): a refused leg time must not leave new adults
     // already added to the household — a resubmit would add them twice.
     const { readFileSync } = await import('node:fs');
-    const src = readFileSync(new URL('../src/app/(public)/events/[id]/actions.ts', import.meta.url), 'utf8');
+    const src = readFileSync(new URL('../src/app/(public)/posts/[slug]/actions.ts', import.meta.url), 'utf8');
     const fn = src.slice(src.indexOf('export async function submitSignupAction'));
     expect(fn.indexOf('checkLegTimes(')).toBeLessThan(fn.indexOf("rpc('add_parent_to_household'"));
   });

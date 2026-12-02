@@ -53,6 +53,7 @@ import type { EventNavData } from '../../rosters/[id]/event-nav-data';
 import type { BuilderData } from '../../events/[id]/load-builder';
 import styles from './workbench.module.css';
 import { fmtDate, fmtRange } from '@/lib/format-date';
+import { postPath } from '@/lib/post-paths';
 
 type ActionResult = { ok: boolean; error?: string };
 
@@ -61,6 +62,8 @@ export type WorkbenchTab = 'entry' | 'agenda' | 'roll-call' | 'signup';
 
 export interface WorkbenchEntry {
   id: number;
+  /** Its public page is /posts/<slug>. */
+  slug: string;
   title: string;
   entry_date: string;
   end_date: string | null;
@@ -236,7 +239,7 @@ export function Workbench({
           <p className={styles.templateNote}>{TEMPLATE_NOTE[template]}</p>
         </div>
         <div className={styles.headActions}>
-          <PublicPageLink href={`/events/${entry.id}`} />
+          <PublicPageLink href={postPath(entry.slug)} />
         </div>
       </div>
 
@@ -288,7 +291,7 @@ export function Workbench({
           {/* The editor itself lives here (Patrick, 2026-08-24) — its own
               header (status, Publish, Delete agenda) sits under this one. */}
           {meeting && agenda && (
-            <MeetingEditor {...agenda} entry={{ id: entry.id, entry_date: entry.entry_date }} embedded />
+            <MeetingEditor {...agenda} entry={{ id: entry.id, entry_date: entry.entry_date, slug: entry.slug }} embedded />
           )}
         </FormPanel>
       )}
@@ -335,6 +338,7 @@ export function Workbench({
               <BuilderPanels
                 signupId={signupId}
                 calendarEntryId={entry.id}
+                entrySlug={entry.slug}
                 entryDate={entry.entry_date}
                 endDate={entry.end_date}
                 signup={builder.signup}

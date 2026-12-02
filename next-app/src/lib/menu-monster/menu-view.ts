@@ -24,6 +24,8 @@ import { money } from '@/lib/event-money';
  *  single-day entry reports its own date. */
 export interface Outing {
   id: number;
+  /** Its post page is /posts/<slug>. */
+  slug: string;
   title: string;
   startDate: string;
   endDate: string;

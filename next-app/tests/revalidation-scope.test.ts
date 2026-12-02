@@ -42,7 +42,7 @@ describe('revalidation scope', () => {
   });
 
   it('PublicSignupActions_DoNotPurgeTheEventsList', () => {
-    const src = readFileSync(join(SRC, 'app/(public)/events/[id]/actions.ts'), 'utf8');
+    const src = readFileSync(join(SRC, 'app/(public)/posts/[slug]/actions.ts'), 'utf8');
     expect(src).not.toContain("revalidatePath('/events')");
   });
 

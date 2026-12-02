@@ -21,7 +21,7 @@ import menuMonsterS from '@/app/(public)/library/menu-monster/menus/_components/
 import { AccountControlView } from '@/app/_components/account-control';
 import { Drawer } from '@/app/_components/drawer';
 import type { SessionStatus } from '@/app/api/session-status/route';
-import { PaymentOptions } from '@/app/(public)/events/[id]/payment-options';
+import { PaymentOptions } from '@/app/(public)/posts/[slug]/payment-options';
 import type { PayChoice } from '@/lib/event-pay/options';
 import { SchoolPicker } from '@/app/_components/school-picker';
 

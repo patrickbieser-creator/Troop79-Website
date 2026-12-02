@@ -47,7 +47,7 @@ export default async function MeetingEditorPage({ params }: { params: Promise<{ 
   // entry owns it, and meetings.meeting_date is on its way out.
   const { data: entry } = await supabase
     .from('calendar_entries')
-    .select('id, entry_date')
+    .select('id, entry_date, slug')
     .eq('id', meeting.calendar_entry_id as number)
     .maybeSingle();
   if (!entry) notFound();
@@ -58,7 +58,7 @@ export default async function MeetingEditorPage({ params }: { params: Promise<{ 
   return (
     <MeetingEditor
       meeting={meeting as Meeting}
-      entry={{ id: entry.id as number, entry_date: entryDate }}
+      entry={{ id: entry.id as number, entry_date: entryDate, slug: entry.slug as string }}
       sessions={sessions}
       board={board}
       onUpdateMeeting={updateMeeting}

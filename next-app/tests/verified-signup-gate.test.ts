@@ -73,7 +73,7 @@ describe('requireVerifiedSignupAccess (decision core, inputs injected)', () => {
 });
 
 describe('signup write actions', () => {
-  const src = readFileSync(new URL('../src/app/(public)/events/[id]/actions.ts', import.meta.url), 'utf8');
+  const src = readFileSync(new URL('../src/app/(public)/posts/[slug]/actions.ts', import.meta.url), 'utf8');
 
   it('EveryWriteAction_CallsRequireVerifiedSignupAccess_NotTheOldFamilyGuard', () => {
     for (const name of ['submitSignupAction', 'cancelSignupAction']) {

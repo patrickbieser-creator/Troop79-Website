@@ -94,7 +94,7 @@ describe('menu-view', () => {
   });
 
   it('Outing_SpansItsInclusiveDays', () => {
-    expect(outingDayCount({ id: 1, title: 'Camporee', startDate: '2026-10-09', endDate: '2026-10-11', category: 'Campout / Overnight' })).toBe(3);
+    expect(outingDayCount({ id: 1, slug: 'zz-outing-1', title: 'Camporee', startDate: '2026-10-09', endDate: '2026-10-11', category: 'Campout / Overnight' })).toBe(3);
   });
   it('Meal_CostUsesTheMealsRecipeEdits', () => {
     // 10 people x 1 slice = 10 slices: one Oscar Mayer pack, $7.49 (not 30 slices, $14.98).

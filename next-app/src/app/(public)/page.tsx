@@ -8,6 +8,7 @@ import { SectionDivider } from '../_components/section-divider';
 import { EmptyState } from '../_components/empty-state';
 import styles from '../_components/news-cards.module.css';
 import { ArticleExcerpt } from '@/lib/article-body/ArticleExcerpt';
+import { postPath } from '@/lib/post-paths';
 
 /*
  * The homepage feed merges ARTICLES and PROMOTED CALENDAR ENTRIES
@@ -93,18 +94,18 @@ export default async function Home({
                   return (
                     <article className={styles.heroStory}>
                       {media && (
-                        <Link href={`/events/${e.id}`} className={styles.storyImg}>
+                        <Link href={postPath(e.slug)} className={styles.storyImg}>
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img src={media.cdn_url} alt={media.alt_text ?? ''} />
                         </Link>
                       )}
                       <span className={`${styles.catTag} ${catClass('event')}`}>{e.category}</span>
                       <h2 className={styles.heroHeadline}>
-                        <Link href={`/events/${e.id}`}>{e.title}</Link>
+                        <Link href={postPath(e.slug)}>{e.title}</Link>
                       </h2>
                       <p className={styles.storyByline}>{entryDateLine(e)}</p>
                       {summary && <p className={styles.heroSummary}>{summary}</p>}
-                      <Link href={`/events/${e.id}`} className={styles.readMore}>
+                      <Link href={postPath(e.slug)} className={styles.readMore}>
                         Details &amp; Signup →
                       </Link>
                     </article>
@@ -141,7 +142,7 @@ export default async function Home({
                             </div>
                             <div>
                               <p className={styles.eventTitle}>
-                                <Link href={`/events/${ev.id}`} className={styles.stretchItem}>
+                                <Link href={postPath(ev.slug)} className={styles.stretchItem}>
                                   {ev.title}
                                 </Link>
                               </p>

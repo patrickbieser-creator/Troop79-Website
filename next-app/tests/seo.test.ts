@@ -163,6 +163,7 @@ describe('seo — JSON-LD shapes (pure)', () => {
     const ld = eventJsonLd(
       {
         id: 'e1',
+        slug: 'fall-campout-2026',
         title: 'Fall Campout',
         entry_date: '2026-10-02',
         end_date: '2026-10-04',
@@ -176,7 +177,7 @@ describe('seo — JSON-LD shapes (pure)', () => {
     expect(ld.name).toBe('Fall Campout');
     expect(ld.startDate).toBe('2026-10-02');
     expect(ld.endDate).toBe('2026-10-04');
-    expect(ld.url).toBe(`${ORIGIN}/events/e1`);
+    expect(ld.url).toBe(`${ORIGIN}/posts/fall-campout-2026`);
     expect(JSON.stringify(ld.organizer)).toContain('Troop 79');
     expect(ld.location).toEqual({ '@type': 'Place', name: 'Camp Whitcomb' });
   });
@@ -185,7 +186,7 @@ describe('seo — JSON-LD shapes (pure)', () => {
     // A campout is not in Milwaukee. Inheriting the troop's own locality onto
     // the event Place publishes a wrong address, which is worse than none.
     const ld = eventJsonLd(
-      { id: 'e3', title: 'Winter Camp', entry_date: '2027-01-08', end_date: null, location: 'Camp Long Lake', summary: null },
+      { id: 'e3', slug: 'winter-camp-2027', title: 'Winter Camp', entry_date: '2027-01-08', end_date: null, location: 'Camp Long Lake', summary: null },
       new Map([['seo.org_locality', 'Milwaukee']]),
       ORIGIN
     ) as Record<string, unknown>;
@@ -194,7 +195,7 @@ describe('seo — JSON-LD shapes (pure)', () => {
 
   it('EventJsonLd_OmitsEndDate_WhenTheEntryIsSingleDay', () => {
     const ld = eventJsonLd(
-      { id: 'e2', title: 'Troop Meeting', entry_date: '2026-10-06', end_date: null, location: null, summary: null },
+      { id: 'e2', slug: 'troop-meeting-2026-10-06', title: 'Troop Meeting', entry_date: '2026-10-06', end_date: null, location: null, summary: null },
       stored,
       ORIGIN
     ) as Record<string, unknown>;
@@ -258,7 +259,7 @@ describe('seo — sitemap (pure)', () => {
   const input: SitemapInput = {
     origin: ORIGIN,
     articles: [{ slug: 'a-story', updated_at: '2026-08-01T00:00:00Z' }],
-    events: [{ id: 'e1', updated_at: '2026-08-02T00:00:00Z' }],
+    events: [{ slug: 'fall-campout-2026', updated_at: '2026-08-02T00:00:00Z' }],
     categories: [{ slug: 'campouts' }],
     meritBadges: [{ id: 'camping' }],
     libraryRanks: [{ path: '/library/rank/tenderfoot' }],
@@ -276,7 +277,7 @@ describe('seo — sitemap (pure)', () => {
   it('BuildSitemap_IncludesEveryPublishedArticle_EventCategoryAndMeritBadge', () => {
     const urls = buildSitemap(input).map((e) => e.url);
     expect(urls).toContain(`${ORIGIN}/news/a-story`);
-    expect(urls).toContain(`${ORIGIN}/events/e1`);
+    expect(urls).toContain(`${ORIGIN}/posts/fall-campout-2026`);
     expect(urls).toContain(`${ORIGIN}/category/campouts`);
     // /merit-badges retired 2026-08-22 — a badge's page is its Library page.
     expect(urls).toContain(`${ORIGIN}/library/mb/camping`);

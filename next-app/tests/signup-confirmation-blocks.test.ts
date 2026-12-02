@@ -124,7 +124,7 @@ describe('summary with blocks off', () => {
 
 describe('previewContext with blocks', () => {
   it('PreviewContext_HidesSampleRidesAndPrices_WhenThoseBlocksAreOff', () => {
-    const c = previewContext({ entryId: 1, title: 'Hike', entryDate: '2026-10-09', siteUrl: '', blocks: ATTENDANCE_ONLY });
+    const c = previewContext({ entryId: 1, slug: 'hike', title: 'Hike', entryDate: '2026-10-09', siteUrl: '', blocks: ATTENDANCE_ONLY });
     expect(c.household.rides).toEqual([]);
     expect(c.household.prices).toEqual([]);
     expect(c.household.amountDue).toBe(0);
@@ -132,7 +132,7 @@ describe('previewContext with blocks', () => {
   });
 
   it('PreviewContext_KeepsTheSampleFacts_WithoutBlocks', () => {
-    const c = previewContext({ entryId: 1, title: 'Hike', entryDate: '2026-10-09', siteUrl: '' });
+    const c = previewContext({ entryId: 1, slug: 'hike', title: 'Hike', entryDate: '2026-10-09', siteUrl: '' });
     expect(c.household.rides.length).toBeGreaterThan(0);
     expect(c.household.amountDue).toBe(75);
   });

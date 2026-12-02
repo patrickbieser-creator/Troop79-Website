@@ -1,7 +1,7 @@
 # Posts: News, Events and Meetings as One Thing That Grows
 
-**Status:** Phase 1 built on branch `feat/posts-phase1` (worktree `.claude/worktrees/posts-phase1`), waiting for "ship"
-(D-404). Decisions locked 2026-12-01; prototypes in `prototypes/posts/`.
+**Status:** Phase 1 shipped 2026-12-01 (864f2e17; tsc fix ee171c05). Phase 2 (post URL) built on `feat/posts-phase2`
+(worktree `.claude/worktrees/posts-phase1`), no migration. Decisions locked 2026-12-01; prototypes in `prototypes/posts/`.
 **Started:** 2026-12-01
 **Priority:** High (Patrick asked for the plan and prototypes the same day)
 **Supersedes:** the "events are never articles" rule from Event→News promotion (D-079..D-084). It also absorbs the
@@ -403,6 +403,10 @@ Written before the implementation steps by design. Test names follow `{Persona}_
    filter, with the census test. Nothing visible changes.
 3. **Phase 2, post URL:** the `/posts/[slug]` route for existing entries; 301s from `/events/<id>` and
    `/events/<id>/signup`; email, Stripe, SEO and revalidate links move. Shippable alone: news is still articles.
+   Built: `lib/post-paths` builds every link (`tests/post-links-census` fails on a hand-built `/events/<id>`);
+   actions flush the `/posts/[slug]` route pattern; the redirect stubs live at `app/(public)/events/[id]`, never
+   removed. **Moved to Phase 3:** the `/posts` index and the nav link (`/news` → `/posts`), since news is still
+   articles until then.
 4. **Phase 3, migrate articles:** the guarded migration and id map, **plus every reader and writer retargeted in
    the same ship**: `lib/news-feed.ts`, `/news/submit`, `admin/news/articles/actions.ts`,
    `admin-record-search.ts:79`, `sitemap.ts`, `news/media-manager/actions.ts`. `/news/<slug>` 301s. The home page

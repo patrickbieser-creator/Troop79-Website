@@ -30,7 +30,7 @@ const PEOPLE_WRITERS: [string, string[]][] = [
   ['app/admin/(workspace)/advancement/roster/patrols/actions.ts', ['savePatrolAssignments']],
   ['app/admin/(workspace)/advancement/roster/[personId]/scout-status-actions.ts', ['setScoutActive']],
   ['app/(public)/profile/actions.ts', ['addHouseholdMemberAction']],
-  ['app/(public)/events/[id]/actions.ts', ['submitSignupAction']],
+  ['app/(public)/posts/[slug]/actions.ts', ['submitSignupAction']],
   ['lib/write-person-demographics.ts', ['writePersonDemographics']],
   ['lib/teaching-skills.ts', ['saveTeachingSkills', 'undoTeachingSkillChange']],
   ['lib/bsa-roster-db.ts', ['saveRegistrations']],

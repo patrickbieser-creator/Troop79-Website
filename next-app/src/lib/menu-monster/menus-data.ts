@@ -13,10 +13,11 @@ import { datedEntries } from '@/lib/dated-entries';
 /** The calendar categories a menu can be tied to: the overnight kinds. */
 export const OUTING_CATEGORIES = ['Campout / Overnight', 'Summer Camp', 'High Adventure'] as const;
 
-const COLS = 'id, title, entry_date, end_date, category';
+const COLS = 'id, slug, title, entry_date, end_date, category';
 
 interface EntryRow {
   id: number;
+  slug: string;
   title: string;
   entry_date: string;
   end_date: string | null;
@@ -25,6 +26,7 @@ interface EntryRow {
 
 const toOuting = (r: EntryRow): Outing => ({
   id: r.id,
+  slug: r.slug,
   title: r.title,
   startDate: r.entry_date,
   endDate: r.end_date ?? r.entry_date,

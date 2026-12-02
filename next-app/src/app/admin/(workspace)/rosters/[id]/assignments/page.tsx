@@ -3,6 +3,7 @@ import { PublicPageLink } from '../../../../_components/public-page-link';
 import { PageTitle } from '../../../_components/page-title';
 import { EventNav } from '../event-nav';
 import { activeSetFor, AssignmentsView, loadAssignments } from './assignments-view';
+import { postPath } from '@/lib/post-paths';
 
 export const metadata = { title: 'Rides & Assignments — Troop 79' };
 
@@ -29,7 +30,7 @@ export default async function AssignmentsPage({
         }}
         title={`${data.entry.title} — Rides & assignments`}
       >
-        <PublicPageLink href={`/events/${data.entry.id}`} />
+        <PublicPageLink href={postPath(data.entry.slug)} />
       </PageTitle>
       <EventNav signupId={signupId} entryId={data.nav.entryId} active={activeSetId != null ? `set:${activeSetId}` : 'assignments'} sets={data.nav.sets} hasMoney={data.nav.hasMoney} />
       <AssignmentsView data={data} signupId={signupId} activeSetId={activeSetId} />

@@ -183,6 +183,7 @@ export default async function CalendarEntryPage({
 
   const workbenchEntry: WorkbenchEntry = {
     id: row.id,
+    slug: row.slug,
     title: row.title,
     entry_date: row.entry_date,
     end_date: row.end_date ?? null,

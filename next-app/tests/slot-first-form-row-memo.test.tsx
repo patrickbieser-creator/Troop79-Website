@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import SlotFirstForm from '../src/app/(public)/events/[id]/slot-first-form';
+import SlotFirstForm from '../src/app/(public)/posts/[slug]/slot-first-form';
 import type { SignupSlot } from '../src/lib/event-signup';
 import type { Household } from '../src/lib/households';
 
@@ -59,6 +59,7 @@ function renderTracked() {
   render(
     <SlotFirstForm
       eventId={35}
+      slug="zzvitest-jobs"
       signupId={9}
       household={household}
       households={[household]}

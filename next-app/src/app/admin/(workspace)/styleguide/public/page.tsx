@@ -42,8 +42,8 @@ import menuMonsterS from '@/app/(public)/library/menu-monster/menus/_components/
 import type { PlanProgress } from '@/lib/menu-monster/menu-view';
 import { FormCard, Field, TextInput } from '@/app/_components/form';
 import { DateField } from '@/app/_components/date-field';
-import { SignInToSignUpPanel } from '@/app/(public)/events/[id]/signup-panels';
-import { SignupStatusBar } from '@/app/(public)/events/[id]/signup-status-bar';
+import { SignInToSignUpPanel } from '@/app/(public)/posts/[slug]/signup-panels';
+import { SignupStatusBar } from '@/app/(public)/posts/[slug]/signup-status-bar';
 import { MbRequirementRows } from '@/app/(public)/library/mb/[mbId]/mb-requirement-rows';
 import { MbLegend } from '@/app/(public)/library/mb/[mbId]/mb-legend';
 

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { signedUpNames, type SignupContext } from '../src/app/(public)/events/[id]/signup-context';
+import { signedUpNames, type SignupContext } from '../src/app/(public)/posts/[slug]/signup-context';
 
 /**
  * The event page's "you're already signed up" line (step 4 of

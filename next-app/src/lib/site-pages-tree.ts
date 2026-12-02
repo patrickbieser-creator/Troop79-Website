@@ -81,6 +81,7 @@ const RESERVED_TOP_LEVEL = new Set([
   'news',
   'photos',
   'planner',
+  'posts',
   'profile',
   'robots',
   'scouts',

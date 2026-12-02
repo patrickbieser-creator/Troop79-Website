@@ -35,10 +35,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     fetchAllRows<{ slug: string; updated_at: string | null }>((from, to) =>
       supabase.from('articles_public').select('slug, updated_at').order('slug').range(from, to)
     ),
-    // Every PUBLISHED entry, including on_calendar=false ones: those are the
-    // news-shaped external opportunities, and they still have an /events page.
-    fetchAllRows<{ id: number; updated_at: string | null }>((from, to) =>
-      supabase.from('calendar_entries').select('id, updated_at').eq('status', 'published').order('id').range(from, to)
+    // Every PUBLISHED post, including on_calendar=false and undated ones: each has its /posts/<slug> page.
+    fetchAllRows<{ slug: string; updated_at: string | null }>((from, to) =>
+      supabase.from('calendar_entries').select('slug, updated_at').eq('status', 'published').order('id').range(from, to)
     ),
     fetchAllRows<{ slug: string }>((from, to) =>
       supabase.from('calendar_categories').select('slug').order('slug').range(from, to)

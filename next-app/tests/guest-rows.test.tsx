@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { GuestRowsEditor, GuestCountField } from '../src/app/(public)/events/[id]/guest-rows';
+import { GuestRowsEditor, GuestCountField } from '../src/app/(public)/posts/[slug]/guest-rows';
 
 /**
  * Named guest rows on the public sign-up forms (Plans/Participant-

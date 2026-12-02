@@ -24,6 +24,7 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { excerptPlainText } from '@/lib/article-body/excerpt-text';
+import { postPath } from '@/lib/post-paths';
 
 // ── Editable settings ───────────────────────────────────────────────────────
 
@@ -252,6 +253,8 @@ export function websiteJsonLd(origin: string): object {
 
 export interface EventLdInput {
   id: string | number;
+  /** Its page is /posts/<slug> (Posts, Phase 2). */
+  slug: string;
   title: string;
   entry_date: string;
   end_date: string | null;
@@ -276,7 +279,7 @@ export function eventJsonLd(
     startDate: entry.entry_date,
     endDate: entry.end_date ?? undefined,
     description: entry.summary ?? undefined,
-    url: absoluteUrl(origin, `/events/${entry.id}`),
+    url: absoluteUrl(origin, postPath(entry.slug)),
     eventStatus: 'https://schema.org/EventScheduled',
     eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
     /* Name only, deliberately. The obvious move is to inherit the troop's own
@@ -385,7 +388,7 @@ export const NEVER_SITEMAPPED: readonly string[] = [
 export interface SitemapInput {
   origin: string;
   articles: { slug: string; updated_at?: string | null }[];
-  events: { id: string | number; updated_at?: string | null }[];
+  events: { slug: string; updated_at?: string | null }[];
   categories: { slug: string }[];
   meritBadges: { id: string }[];
   libraryRanks: { path: string }[];
@@ -431,7 +434,7 @@ export function buildSitemap(input: SitemapInput): SitemapEntry[] {
     push(`/news/${a.slug}`, { lastModified: a.updated_at ?? undefined, changeFrequency: 'monthly', priority: 0.6 });
   }
   for (const e of input.events) {
-    push(`/events/${e.id}`, { lastModified: e.updated_at ?? undefined, changeFrequency: 'weekly', priority: 0.6 });
+    push(postPath(e.slug), { lastModified: e.updated_at ?? undefined, changeFrequency: 'weekly', priority: 0.6 });
   }
   for (const c of input.categories) {
     push(`/category/${c.slug}`, { changeFrequency: 'weekly', priority: 0.5 });

@@ -16,6 +16,7 @@ import { DiscardButton, SaveButton, SaveFeedback, useFormDirty, useSavePhase } f
 import { Button } from '../../../../_components/button';
 import { PublicPageLink } from '../../../../_components/public-page-link';
 import { FormPanel } from '../../../../_components/form-panel';
+import { postPath } from '@/lib/post-paths';
 
 type ActionResult = { ok: boolean; error?: string };
 
@@ -52,7 +53,7 @@ interface Props {
   board: BoardTray | null;
   /** The calendar entry this meeting is the agenda layer of. The entry owns the
    *  date and the public URL — the agenda no longer carries either. */
-  entry: { id: number; entry_date: string };
+  entry: { id: number; entry_date: string; slug: string };
   sessions: MeetingSession[];
   onUpdateMeeting: (fd: FormData) => Promise<ActionResult>;
   onSetStatus: (id: number, status: 'draft' | 'published') => Promise<ActionResult>;
@@ -259,7 +260,7 @@ export function MeetingEditor({
         </div>
         <div className={styles.headActions}>
           <Badge variant={published ? 'success' : 'neutral'}>{meeting.status}</Badge>
-          <PublicPageLink href={`/events/${entry.id}`} draft={!published} />
+          <PublicPageLink href={postPath(entry.slug)} draft={!published} />
           <Button
             variant={published ? 'secondary' : 'primary'}
             size="sm"

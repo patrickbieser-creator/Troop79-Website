@@ -1,3 +1,4 @@
+import { POST_PAGE_ROUTES } from '@/lib/post-paths';
 /**
  * Signup helpers with NO server dependencies.
  *
@@ -25,16 +26,16 @@
  * genuinely incomplete regardless, so it is fixed and tested rather than left
  * for a future reader to trip over.
  */
-export function eventRevalidatePaths(calendarEntryId: number, signupId?: number): string[] {
-  const paths = [
+export function eventRevalidatePaths(calendarEntryId: number, signupId?: number): { path: string; type?: 'page' }[] {
+  const paths: { path: string; type?: 'page' }[] = [
     // The calendar list (status pill + Going count) and the entry workbench,
     // whose Signup tab hosts the builder (2026-08-25).
-    '/admin/calendar',
-    `/admin/calendar/${calendarEntryId}`,
-    `/events/${calendarEntryId}`,
-    // The slot-first signup form — the page that actually shows job dates.
-    `/events/${calendarEntryId}/signup`,
-    '/events'
+    { path: '/admin/calendar' },
+    { path: `/admin/calendar/${calendarEntryId}` },
+    // The post page and the slot-first signup form (the page that actually shows job dates), as route patterns:
+    // they live at /posts/<slug> and this knows the id (Posts, Phase 2).
+    ...POST_PAGE_ROUTES.map((path) => ({ path, type: 'page' as const })),
+    { path: '/events' }
   ];
   // signupId is accepted for callers that have it; the builder no longer has
   // a signup-keyed path of its own.

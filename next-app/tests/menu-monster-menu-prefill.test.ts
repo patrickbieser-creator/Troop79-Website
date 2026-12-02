@@ -3,7 +3,7 @@ import { prefillFromOuting, standardMeals } from '../src/lib/menu-monster/menu-p
 import type { Menu } from '../src/lib/menu-monster/menus';
 import type { Outing } from '../src/lib/menu-monster/menu-view';
 
-const outing = (startDate: string, endDate: string): Outing => ({ id: 1, title: 'Camp', startDate, endDate, category: 'Campout / Overnight' });
+const outing = (startDate: string, endDate: string): Outing => ({ id: 1, slug: 'zz-outing-1', title: 'Camp', startDate, endDate, category: 'Campout / Overnight' });
 let n = 0;
 const id = () => `id-${++n}`;
 const shape = (o: Outing) => standardMeals(o, id).map((m) => `${m.day}:${m.slot}`);

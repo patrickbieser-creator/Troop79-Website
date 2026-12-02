@@ -7,6 +7,7 @@ import { PageTitle } from '../../../_components/page-title';
 import { EventNav } from '../event-nav';
 import { loadEventNav } from '../event-nav-data';
 import { SnapshotView } from './snapshot-view';
+import { postPath } from '@/lib/post-paths';
 
 export const metadata = { title: 'Event Snapshot — Troop 79' };
 
@@ -31,9 +32,9 @@ export default async function SnapshotWorkspacePage({
   const order = parseRosterOrder((await searchParams).order);
 
   const supabase = createAdminClient();
-  const { data: sig } = await supabase.from('event_signups').select('id, calendar_entry_id, calendar_entries!inner(id, title)').eq('id', signupId).maybeSingle();
+  const { data: sig } = await supabase.from('event_signups').select('id, calendar_entry_id, calendar_entries!inner(id, slug, title)').eq('id', signupId).maybeSingle();
   if (!sig) notFound();
-  const s = sig as unknown as { calendar_entry_id: number; calendar_entries: { id: number; title: string } };
+  const s = sig as unknown as { calendar_entry_id: number; calendar_entries: { id: number; slug: string; title: string } };
   const nav = await loadEventNav(supabase, signupId, s.calendar_entry_id);
   const orderHref = (o: RosterOrder) => `/admin/rosters/${signupId}/snapshot${o === 'patrol' ? '' : `?order=${o}`}`;
 
@@ -46,7 +47,7 @@ export default async function SnapshotWorkspacePage({
         }}
         title={`${s.calendar_entries.title} — Snapshot`}
       >
-        <PublicPageLink href={`/events/${s.calendar_entries.id}`} />
+        <PublicPageLink href={postPath(s.calendar_entries.slug)} />
       </PageTitle>
       <EventNav signupId={signupId} entryId={nav.entryId} active="snapshot" sets={nav.sets} hasMoney={nav.hasMoney} />
 

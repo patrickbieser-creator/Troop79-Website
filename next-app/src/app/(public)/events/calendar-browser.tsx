@@ -15,6 +15,7 @@ import { TabStrip } from '@/app/_components/tab-strip';
 import { SectionDivider } from '@/app/_components/section-divider';
 import { EmptyState } from '@/app/_components/empty-state';
 import styles from './events.module.css';
+import { postPath, postSignupPath } from '@/lib/post-paths';
 
 type View = 'list' | 'month';
 
@@ -114,7 +115,7 @@ function EntryRow({
    * since nesting <a> inside <a> is invalid. .rowAction lifts the signup out of
    * the overlay with position/z-index rather than nesting under it.
    */
-  const href = `/events/${entry.id}${search ? `?${search}` : ''}`;
+  const href = `${postPath(entry.slug)}${search ? `?${search}` : ''}`;
 
   return (
     <li className={`${styles.item} ${past ? styles.pastItem : ''}`}>
@@ -153,7 +154,7 @@ function EntryRow({
            * Its own route since step 4 — a form deserves an address, and a
            * family part-way through one should be able to bookmark it.
            */
-          <Link href={`/events/${entry.id}/signup`} className={styles.rowAction}>
+          <Link href={postSignupPath(entry.slug)} className={styles.rowAction}>
             Sign up
           </Link>
         )}

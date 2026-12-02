@@ -31,6 +31,8 @@ export interface PublicMeeting {
  *  "recent meetings" list now that both are keyed by entry rather than date. */
 export interface MeetingNavItem {
   entryId: number;
+  /** The post's slug (its page is /posts/<slug>). */
+  slug: string;
   date: string;
 }
 
@@ -88,20 +90,20 @@ export async function getPublishedMeetingNav(): Promise<MeetingNavItem[]> {
   const supabase = createAdminClient();
   const { data, error } = await supabase
     .from('meetings')
-    .select('calendar_entry_id, calendar_entries!inner(entry_date)')
+    .select('calendar_entry_id, calendar_entries!inner(entry_date, slug)')
     .eq('status', 'published')
     .is('archived_at', null);
   if (error || !data) return [];
 
   const rows = data as unknown as {
     calendar_entry_id: number;
-    calendar_entries: { entry_date: string } | { entry_date: string }[];
+    calendar_entries: { entry_date: string; slug: string } | { entry_date: string; slug: string }[];
   }[];
 
   return rows
     .map((r) => {
       const joined = Array.isArray(r.calendar_entries) ? r.calendar_entries[0] : r.calendar_entries;
-      return { entryId: r.calendar_entry_id, date: joined?.entry_date ?? '' };
+      return { entryId: r.calendar_entry_id, slug: joined?.slug ?? '', date: joined?.entry_date ?? '' };
     })
     .filter((r) => r.date !== '')
     .sort((a, b) => a.date.localeCompare(b.date));

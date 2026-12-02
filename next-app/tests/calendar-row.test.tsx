@@ -35,6 +35,7 @@ const CATEGORIES: CalendarCategoryRow[] = [
 function entry(over: Partial<CalendarEntryPublic> = {}): CalendarEntryPublic {
   return {
     id: 1,
+    slug: 'fall-campout-2099',
     entry_date: '2099-10-09',
     end_date: null,
     day_note: null,
@@ -76,10 +77,11 @@ describe('calendar row linking', () => {
     expect(links[0]).toHaveProperty('textContent', 'Fall Campout');
   });
 
+  // Posts Phase 2: the event's own page is /posts/<slug>.
   it('Row_LinksToTheEventsOwnPage', () => {
-    renderList([entry({ id: 42 })]);
+    renderList([entry({ id: 42, slug: 'fall-campout-2099' })]);
     const link = within(row('Fall Campout')).getByRole('link');
-    expect(link.getAttribute('href')).toContain('/events/42');
+    expect(link.getAttribute('href')).toContain('/posts/fall-campout-2099');
   });
 
   it('Row_OffersNoSignupControl_WhenTheEntryHasNoSignup', () => {
@@ -115,7 +117,7 @@ describe('calendar row linking', () => {
   it('Row_CarriesTheBrowsingPosition_SoTheEventPageCanOfferAWayBack', () => {
     // Default view is the list with no filter, so nothing to carry yet — the
     // href stays clean rather than growing empty params.
-    renderList([entry({ id: 7 })]);
-    expect(within(row('Fall Campout')).getByRole('link').getAttribute('href')).toBe('/events/7');
+    renderList([entry({ id: 7, slug: 'fall-campout-2099' })]);
+    expect(within(row('Fall Campout')).getByRole('link').getAttribute('href')).toBe('/posts/fall-campout-2099');
   });
 });

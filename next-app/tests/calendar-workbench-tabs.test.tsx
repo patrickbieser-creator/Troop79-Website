@@ -42,6 +42,7 @@ vi.mock('../src/app/admin/(workspace)/advancement/meetings/[id]/meeting-editor',
 
 const entry: WorkbenchEntry = {
   id: 109,
+  slug: 'plc-meeting-2026',
   title: 'PLC Meeting',
   entry_date: '2026-08-30',
   end_date: null,

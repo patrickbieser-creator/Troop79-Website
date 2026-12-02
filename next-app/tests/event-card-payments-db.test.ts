@@ -190,10 +190,12 @@ describe('startEventCardCheckout', () => {
     expect(JSON.stringify(session.params.line_items)).not.toContain('CardA');
   });
 
+  // Posts Phase 2: back to the post's signup page at its /posts/<slug> address, not the old /events/<id> one.
   it('Start_ReturnsToTheSignupPage', async () => {
     const s = await makeSignup();
     const session = await opened(s, fakeStripe());
-    expect(session.params.success_url).toBe(`https://events.test/events/${s.event.calendarEntryId}/signup?household=${KEY}&card=return`);
+    const { data: e } = await admin.from('calendar_entries').select('slug').eq('id', s.event.calendarEntryId).single();
+    expect(session.params.success_url).toBe(`https://events.test/posts/${e!.slug}/signup?household=${KEY}&card=return`);
   });
 
   it('Start_Again_ExpiresTheEarlierSession', async () => {
