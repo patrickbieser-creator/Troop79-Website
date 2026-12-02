@@ -9,11 +9,13 @@ import type { SupabaseClient } from '@supabase/supabase-js';
  * known entry by id, and writes, still use .from('calendar_entries') directly — tests/dated-entries-census.test.ts
  * holds the list of files allowed to, each with its reason.
  */
-export function datedEntries<Columns extends string>(
+export function datedEntries(
   sb: Pick<SupabaseClient, 'from'>,
-  // Generic, not `string`: supabase-js types the rows from the literal column list.
-  columns: Columns,
+  columns: string,
   options?: { count?: 'exact' | 'planned' | 'estimated'; head?: boolean }
 ) {
-  return sb.from('calendar_entries').select(columns, options).eq('is_dated', true);
+  // Typed as select('*'): the client is untyped, so rows come back loosely typed and each caller casts them, as it did
+  // before this helper existed. NOT a generic over the column string — that made supabase-js's column parser run
+  // through every call site and tsc ran out of memory (found 2026-12-01).
+  return sb.from('calendar_entries').select(columns as '*', options).eq('is_dated', true);
 }
