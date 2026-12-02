@@ -1,7 +1,7 @@
 # Posts: News, Events and Meetings as One Thing That Grows
 
-**Status:** Phases 1-2 shipped 2026-12-01 (864f2e17, ee171c05, 65d819d0). Phase 3 (articles → posts) built on
-`feat/posts-phase3` (worktree `.claude/worktrees/posts-phase1`), migration 20270111100000. Decisions locked 2026-12-01; prototypes in `prototypes/posts/`.
+**Status:** Phases 1-3 shipped 2026-12-01 (864f2e17, ee171c05, 65d819d0, 7a45b7ce). Phase 4a (Posts list) in
+progress on `feat/posts-phase4` (worktree `.claude/worktrees/posts-phase1`). Decisions locked 2026-12-01; prototypes in `prototypes/posts/`.
 **Started:** 2026-12-01
 **Priority:** High (Patrick asked for the plan and prototypes the same day)
 **Supersedes:** the "events are never articles" rule from Event→News promotion (D-079..D-084). It also absorbs the
@@ -418,6 +418,34 @@ Written before the implementation steps by design. Test names follow `{Persona}_
    `post_redirects`, old admin article ids → their post. The editor's category is a single choice.
 5. **Phase 4, admin:** the Posts list and the dateless workbench with "Add a date / signup / agenda"; the proposal
    flow writes posts. Retire Admin › News.
+   Split to ship in pieces (2026-12-01):
+   - **4a, Posts list:** one list replaces Admin › News and the Calendar list (Drafts · Proposed · News · Upcoming ·
+     Past; Upcoming hides meetings unless "Include meetings", decision 13); one New post button; the old lists
+     forward to it.
+   **4a spec (2026-12-01, from the code):**
+   - Route `/admin/posts` (guard `requireAnyOf(['calendar.write','news.write'])`). `/admin/calendar` and
+     `/admin/news/articles` list pages become redirects through pure `lib/posts-list-url.ts` (`?tab=past`→past,
+     `status=pending`→proposed, `status=draft`→drafts, `archived=1`→archived, else news; q/category kept, `new=1` kept).
+     Registry keys unchanged: `content.calendar` → label Posts, href /admin/posts; `content.news` → /admin/posts?tab=news;
+     UNLISTED gains the two redirect routes. Guards: tests/admin-feature-registry.test.ts.
+   - Tabs (25 per page, URL-driven, today = centralToday()): Drafts (status draft, both kinds) · Proposed (pending,
+     undated) · News (undated published) · Upcoming (dated published, last day ≥ today; meetings hidden unless
+     `?meetings=1`, "N meetings hidden") · Past · Archived (archived_at set, both kinds). Counts follow q/category;
+     the proposed notice count does not. Search title/description/location/slug, escaping `,()`. Sort when/title/
+     category/author. `?past=all` retired. Raw two-kind reads live in `lib/posts-list.ts` (census allowlist).
+   - Columns: When · Title (+ /posts/<slug>) · Category · Stage (`lib/post-stage.ts`) · Status pills A/S/R/O
+     (reuse StatusPills/statusPills) · Going · Author · Home page (story: featured; dated: show_on_homepage + Hero) ·
+     ⋯ menu. Title links by kind and capability: dated → /admin/calendar/[id], story → /admin/news/articles/[id].
+     Back nav on both editors (and rosters, meeting editor, help, admin home, attention items → ?tab=proposed) →
+     "Posts". Revalidate /admin/posts from calendar, news and signup actions.
+   - New post → /admin/news/articles/new; quiet "New event with a date" keeps the CalendarEntryForm until 4b.
+     FrontPageOrder moves onto the list unchanged. Behaviour change: dated drafts move to Drafts.
+   - Row actions kept: Publish/Archive/Unarchive (stories), Clone (both), Merge (dated, light target query),
+     Delete (calendar dry-run + confirm; news confirm), inline row errors, empty states (no match vs empty).
+   - **4b, the editor takes a dateless post:** story fields, "Add a date" / "Remove date" (only while nothing hangs
+     off the date); Approve publishes a proposal as News (decision 11); signup and agenda once dated.
+   - **4c, Recap fork, Clone on any post, designed delete** (leader-only; a post with signups or money retires).
+   - **4d, the three standards fixes** (decision 20).
 6. **Phase 5, home page:** the unified order and age-off rules.
 7. **Phase 6, cleanup:** drop `article_categories`; after a soak, the guarded drop of `articles`.
 
