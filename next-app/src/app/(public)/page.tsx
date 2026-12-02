@@ -54,21 +54,21 @@ export default async function Home({
                   return (
                     <article className={styles.heroStory}>
                       {a.heroMedia && (
-                        <Link href={`/news/${a.slug}`} className={styles.storyImg}>
+                        <Link href={postPath(a.slug)} className={styles.storyImg}>
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img src={a.heroMedia.cdn_url} alt={a.heroMedia.alt_text ?? ''} />
                         </Link>
                       )}
                       <span className={`${styles.catTag} ${catClass(a.type)}`}>{articleCategoryLabel(a.categories)}</span>
                       <h2 className={styles.heroHeadline}>
-                        <Link href={`/news/${a.slug}`}>{a.title}</Link>
+                        <Link href={postPath(a.slug)}>{a.title}</Link>
                       </h2>
                       <p className={styles.storyByline}>
                         By <strong>{a.author_name}</strong> &nbsp;&middot;&nbsp;{' '}
                         {formatDateLong(a.published_at ?? a.created_at)}
                       </p>
                       {a.excerpt && <ArticleExcerpt text={a.excerpt} className={styles.heroSummary} />}
-                      <Link href={`/news/${a.slug}`} className={styles.readMore}>
+                      <Link href={postPath(a.slug)} className={styles.readMore}>
                         Read Full Story →
                       </Link>
                     </article>

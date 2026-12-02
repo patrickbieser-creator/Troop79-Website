@@ -21,6 +21,7 @@ import { centralToday } from '@/lib/dates';
 import { loadAdminSale } from '@/lib/wreaths/admin-data';
 import { fmtMoney2 } from '@/lib/wreaths/rules';
 import { countUnreviewedTeachingSkillChanges, loadTeachingSkillChanges } from '@/lib/teaching-skills';
+import { newsPosts } from '@/lib/news-posts';
 
 export interface AttentionItem {
   label: string;
@@ -400,22 +401,20 @@ async function loadUnpaidWreathOrders(sb: SupabaseClient): Promise<AttentionCate
 }
 
 /**
- * News submitted from the public side, waiting for an editor. Only ARTICLES have
- * a pending state (articles.status 'pending'); site_pages is draft | published,
+ * News submitted from the public side, waiting for an editor. Only stories (undated posts, Posts Phase 3) have
+ * a pending state (status 'pending'); site_pages is draft | published,
  * so a page edit never waits for review and there is nothing to count there.
  */
 async function loadPendingNews(sb: SupabaseClient): Promise<AttentionCategory> {
   const [{ data }, { count }] = await Promise.all([
-    sb
-      .from('articles')
-      .select('id, title, author_name, created_at')
+    newsPosts(sb, 'id, title, author_name, created_at')
       .eq('status', 'pending')
       .order('created_at', { ascending: true })
       .limit(SHOWN),
-    sb.from('articles').select('id', { count: 'exact', head: true }).eq('status', 'pending')
+    newsPosts(sb, 'id', { count: 'exact', head: true }).eq('status', 'pending')
   ]);
   const items: AttentionItem[] = (
-    (data ?? []) as { id: number; title: string; author_name: string; created_at: string }[]
+    (data ?? []) as unknown as { id: number; title: string; author_name: string; created_at: string }[]
   ).map((a) => ({
     label: a.title,
     meta: `from ${a.author_name} · submitted ${fmtDate(a.created_at, { year: false })}`,

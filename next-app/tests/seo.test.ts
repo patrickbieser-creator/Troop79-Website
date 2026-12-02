@@ -220,7 +220,8 @@ describe('seo — JSON-LD shapes (pure)', () => {
     expect(ld['@type']).toBe('Article');
     expect(ld.headline).toBe('Summer Camp Recap');
     expect(ld.datePublished).toBe('2026-07-30T12:00:00Z');
-    expect(ld.mainEntityOfPage).toBe(`${ORIGIN}/news/summer-camp-recap`);
+    // Posts Phase 3: a story's page is /posts/<slug>.
+    expect(ld.mainEntityOfPage).toBe(`${ORIGIN}/posts/summer-camp-recap`);
     expect(JSON.stringify(ld.author)).toContain('Patrick Bieser');
     expect(ld.image).toBe('https://cdn.example/hero.jpg');
   });
@@ -258,7 +259,6 @@ describe('seo — JSON-LD shapes (pure)', () => {
 describe('seo — sitemap (pure)', () => {
   const input: SitemapInput = {
     origin: ORIGIN,
-    articles: [{ slug: 'a-story', updated_at: '2026-08-01T00:00:00Z' }],
     events: [{ slug: 'fall-campout-2026', updated_at: '2026-08-02T00:00:00Z' }],
     categories: [{ slug: 'campouts' }],
     meritBadges: [{ id: 'camping' }],
@@ -276,7 +276,6 @@ describe('seo — sitemap (pure)', () => {
 
   it('BuildSitemap_IncludesEveryPublishedArticle_EventCategoryAndMeritBadge', () => {
     const urls = buildSitemap(input).map((e) => e.url);
-    expect(urls).toContain(`${ORIGIN}/news/a-story`);
     expect(urls).toContain(`${ORIGIN}/posts/fall-campout-2026`);
     expect(urls).toContain(`${ORIGIN}/category/campouts`);
     // /merit-badges retired 2026-08-22 — a badge's page is its Library page.
@@ -309,8 +308,9 @@ describe('seo — sitemap (pure)', () => {
   });
 
   it('BuildSitemap_CarriesLastModified_FromTheRowItCameFrom', () => {
-    const entry = buildSitemap(input).find((e) => e.url === `${ORIGIN}/news/a-story`);
-    expect(entry?.lastModified).toBe('2026-08-01T00:00:00Z');
+    // Stories and events are both posts now (Phase 3): one list, each with its own last-modified.
+    const entry = buildSitemap(input).find((e) => e.url === `${ORIGIN}/posts/fall-campout-2026`);
+    expect(entry?.lastModified).toBe('2026-08-02T00:00:00Z');
   });
 
   it('BuildSitemap_EmitsNoDuplicateUrls', () => {
@@ -321,7 +321,6 @@ describe('seo — sitemap (pure)', () => {
   it('BuildSitemap_SurvivesEmptyContent_WithTheStaticPathsIntact', () => {
     const urls = buildSitemap({
       origin: ORIGIN,
-      articles: [],
       events: [],
       categories: [],
       meritBadges: [],

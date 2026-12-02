@@ -9,7 +9,8 @@ import { join, relative } from 'node:path';
  * (/admin/events/<id> is a different, admin route and is not matched.)
  */
 const SRC = join(__dirname, '..', 'src');
-const BUILT = /(?<![\w/])\/events\/\$\{/g;
+// /news/<slug> too (Phase 3): stories are posts; the old address only redirects.
+const BUILT = /(?<![\w/])\/(events|news)\/\$\{/g;
 const ALLOWED = new Set<string>([]);
 
 function walk(dir: string, out: string[] = []): string[] {

@@ -26,3 +26,29 @@ export async function loadPostSlugs(ids: readonly number[]): Promise<Map<number,
   for (const r of (data ?? []) as { id: number; slug: string }[]) out.set(r.id, r.slug);
   return out;
 }
+
+/** A post by slug, with whether it has a date: the post page renders a dated post as an event and an undated one as a
+ *  story (Phase 3). Any status — each template applies its own visibility rule. */
+export async function loadPostBySlug(slug: string): Promise<{ id: number; isDated: boolean } | null> {
+  const { data, error } = await createAdminClient().from('calendar_entries').select('id, is_dated').eq('slug', slug).maybeSingle();
+  if (error) throw new Error(`post lookup by slug: ${error.message}`);
+  return data ? { id: data.id as number, isDated: data.is_dated as boolean } : null;
+}
+
+/** Where an old /news/<slug> address goes: the post it became (post_redirects, permanent), or a post that now holds
+ *  that slug. Null when neither exists. */
+export async function loadNewsRedirect(oldSlug: string): Promise<string | null> {
+  const sb = createAdminClient();
+  const { data, error } = await sb.from('post_redirects').select('calendar_entries(slug)').eq('old_slug', oldSlug).maybeSingle();
+  if (error) throw new Error(`news redirect: ${error.message}`);
+  const mapped = (data as { calendar_entries: { slug: string } | null } | null)?.calendar_entries?.slug;
+  if (mapped) return mapped;
+  return (await loadPostIdBySlug(oldSlug)) ? oldSlug : null;
+}
+
+/** The post an old /admin/news/articles/<article id> address now edits (post_redirects). */
+export async function loadPostIdForOldArticle(articleId: number): Promise<number | null> {
+  const { data, error } = await createAdminClient().from('post_redirects').select('calendar_entry_id').eq('old_article_id', articleId).maybeSingle();
+  if (error) throw new Error(`old article lookup: ${error.message}`);
+  return (data?.calendar_entry_id as number | undefined) ?? null;
+}

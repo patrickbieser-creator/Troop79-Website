@@ -115,15 +115,15 @@ describe('AttentionInbox wreath orders', () => {
 describe('AttentionInbox pending news', () => {
   const ids: number[] = [];
   afterEach(async () => {
-    if (ids.length) await admin.from('articles').delete().in('id', ids);
+    if (ids.length) await admin.from('calendar_entries').delete().in('id', ids);
     ids.length = 0;
   });
 
   it('AttentionInbox_CountsSubmittedArticles_ForNewsWritersOnly', async () => {
     const before = find(await load(caps('news.write')), 'news-pending')?.count ?? 0;
     const { data, error } = await admin
-      .from('articles')
-      .insert({ slug: `test-inbox-${Date.now()}`, title: '[TEST] Inbox Probe', type: 'news', body: 'x', status: 'pending', featured: false, author_name: '[TEST]', author_role: 'scout' })
+      .from('calendar_entries')
+      .insert({ slug: `test-inbox-${Date.now()}`, title: '[TEST] Inbox Probe', is_dated: false, on_calendar: false, category: 'Scout News', entry_date: '2001-02-03', details_md: 'x', status: 'pending', featured: false, author_name: '[TEST]', author_role: 'scout' })
       .select('id')
       .single();
     if (error || !data) throw new Error(`fixture: ${error?.message}`);

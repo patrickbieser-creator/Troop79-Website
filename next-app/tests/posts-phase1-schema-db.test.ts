@@ -34,8 +34,11 @@ const undated = (extra = '') =>
    values (current_date, 'Scout News', 'ZZVITEST undated', false, false${extra ? ', ' + extra.split('=')[1] : ''}) returning id \\gset e_`;
 
 describe('is_dated: every existing entry stays dated', () => {
-  it('ExistingEntries_AreAllDated', () => {
-    const run = psql(`select count(*) from public.calendar_entries where not is_dated;`);
+  // Phase 3 made the news stories undated on purpose; what must hold is that nothing with an event's layers is.
+  it('NoEntryWithASignupOrAgenda_IsUndated', () => {
+    const run = psql(`select count(*) from public.calendar_entries e where not e.is_dated
+      and (exists (select 1 from public.event_signups s where s.calendar_entry_id = e.id)
+        or exists (select 1 from public.meetings m where m.calendar_entry_id = e.id));`);
     expect(run.out.trim()).toBe('0');
   });
 
@@ -162,9 +165,10 @@ describe('slugs: filled by the database, unique, frozen once published', () => {
     expect([Number(len) <= 60, slug.endsWith('-')]).toEqual([true, false]);
   });
 
-  it('AnArticleSlug_IsNotReused', () => {
+  // articles is read-only since Phase 3, and its slugs live on as the stories' slugs; a story's slug is never reused.
+  it('AStorySlug_IsNotReused', () => {
     const run = slugOf(`
-      insert into public.articles (slug, title, type, author_name, author_role) values ('zzvitest-shared-name', 'x', 'news', 'x', 'leader');
+      insert into public.calendar_entries (entry_date, category, title, is_dated, on_calendar, slug) values (current_date, 'Scout News', 'x', false, false, 'zzvitest-shared-name');
       insert into public.calendar_entries (entry_date, category, title) values (date '2031-05-01', 'Social Event', 'ZZVITEST Shared Name') returning slug;`);
     expect(run.out).toMatch(/^zzvitest-shared-name-2031$/m);
   });

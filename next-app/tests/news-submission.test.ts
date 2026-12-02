@@ -4,7 +4,8 @@ import { adminClient } from './helpers/admin-client';
 import { loadNewsIndex, loadArticleBySlug, loadArticlePreviewBySlug } from '../src/lib/news-feed';
 
 /**
- * Public story submission (Plans/Unified-Identity-And-Capabilities.md Phase C).
+ * Public story submission (Plans/Unified-Identity-And-Capabilities.md Phase C). Since Posts Phase 3 a story is an
+ * undated post (calendar_entries, is_dated = false); the fixtures write that shape.
  *
  * The Server Action itself needs a cookie, which this suite has no way to
  * mock (D-049's boundary). What IS testable, and what actually carries the
@@ -26,19 +27,19 @@ describe('news submission', () => {
 
   afterEach(async () => {
     const admin = adminClient();
-    if (articleIds.length > 0) await admin.from('articles').delete().in('id', articleIds);
+    if (articleIds.length > 0) await admin.from('calendar_entries').delete().in('id', articleIds);
     articleIds = [];
   });
 
   async function makeArticle(status: 'pending' | 'draft' | 'published') {
     const admin = adminClient();
     const { data, error } = await admin
-      .from('articles')
+      .from('calendar_entries')
       .insert({
         slug: `test-submission-probe-${status}-${Date.now()}`,
         title: '[TEST] Submission Probe',
-        type: 'news',
-        body: 'probe',
+        is_dated: false, on_calendar: false, category: 'Scout News', entry_date: '2001-02-03',
+        details_md: 'probe',
         status,
         featured: false,
         author_name: '[TEST] Probe Author',
@@ -47,7 +48,7 @@ describe('news submission', () => {
       })
       .select('id')
       .single();
-    if (error || !data) throw new Error(`fixture: articles insert failed: ${error?.message}`);
+    if (error || !data) throw new Error(`fixture: story insert failed: ${error?.message}`);
     articleIds.push(data.id as number);
     return data.id as number;
   }
@@ -69,21 +70,21 @@ describe('news submission', () => {
   it('PendingArticle_IsNotReachableByItsPermalink_WhenAwaitingReview', async () => {
     // Same class as the calendar's /events/[id] case: a slug is guessable, so
     // the detail loader has to refuse rather than render. It does because
-    // every public reader goes through the articles_public VIEW, which
+    // every public reader goes through lib/news-posts publicNews(), which
     // filters status — one choke point rather than a filter per caller.
     const admin = adminClient();
     const id = await makeArticle('pending');
-    const { data } = await admin.from('articles').select('slug').eq('id', id).single();
+    const { data } = await admin.from('calendar_entries').select('slug').eq('id', id).single();
     expect(await loadArticleBySlug((data as { slug: string }).slug)).toBeNull();
   });
 
   it('DraftArticle_IsServedByThePreviewLoader_ButNotThePublicOne', async () => {
-    // The editor's "Preview (unpublished)" button (D-244) points at /news/[slug].
+    // The editor's "Preview (unpublished)" button (D-244) points at /posts/[slug].
     // The page reaches for the preview loader only behind a leader session;
     // the public loader must keep refusing so the permalink stays dark.
     const admin = adminClient();
     const id = await makeArticle('draft');
-    const { data } = await admin.from('articles').select('slug').eq('id', id).single();
+    const { data } = await admin.from('calendar_entries').select('slug').eq('id', id).single();
     const slug = (data as { slug: string }).slug;
     expect(await loadArticleBySlug(slug)).toBeNull();
     expect((await loadArticlePreviewBySlug(slug))?.id).toBe(id);
@@ -96,8 +97,8 @@ describe('news submission', () => {
   });
 
   it('PendingStatus_IsAcceptedByTheSchema_ForArticlesOnly', async () => {
-    // Guards the asymmetry: articles gained 'pending', calendar_entries
-    // deliberately did not (no public proposal surface for events).
+    // A proposal ('pending') is always undated (Posts Phase 1: calendar_entries_pending_undated) — a dated
+    // entry can never be pending.
     const admin = adminClient();
     const { error } = await admin
       .from('calendar_entries')

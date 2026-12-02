@@ -8,12 +8,27 @@ import { resolveArticleSlug, resolveByline } from '@/lib/article-slug';
 import { slugify } from '@/lib/slugify';
 import { publishedAtFromDate, resolveAuthorRole } from '@/lib/article-publish';
 import type { Article, ArticleStatus, AuthorRole } from '@/lib/supabase/types';
+import { centralToday, instantToCentral } from '@/lib/dates';
+import { newsCategory, NEWS_POST_COLUMNS, articleFromPost, type NewsPostRow } from '@/lib/news-posts';
+import { revalidatePostPages } from '@/lib/revalidate-posts';
+
+/*
+ * Posts Phase 3 (Plans/Posts.md): a news story is an undated post. These actions keep the news editor's shape and
+ * write calendar_entries; every write is scoped to is_dated = false, so this editor can never touch an event.
+ * Body → details_md, excerpt → description, one category per post (decision 3).
+ */
 
 function revalidateNews() {
   revalidatePath('/admin/news/articles');
   revalidatePath('/');
-  revalidatePath('/news');
+  revalidatePath('/posts');
   revalidatePath('/events');
+  revalidatePostPages();
+}
+
+/** An undated post keeps its publish day in entry_date (Phase 1): the "when" the home page sorts by. */
+function entryDateFor(publishedAt: string | null): string {
+  return publishedAt ? instantToCentral(publishedAt).date : centralToday();
 }
 
 interface ArticleFields {
@@ -64,36 +79,19 @@ function parseFields(formData: FormData): ArticleFields {
   };
 }
 
+/** Free across every post, every old article slug and the words /posts/ reserves — the database's own rule
+ *  (posts_slug_taken), so the editor and the insert trigger never disagree. */
 async function uniqueSlug(supabase: ReturnType<typeof createAdminClient>, title: string, excludeId?: number) {
-  const base = slugify(title);
+  const base = slugify(title) || 'story';
   let candidate = base;
   let n = 1;
   for (;;) {
-    let q = supabase.from('articles').select('id').eq('slug', candidate);
-    if (excludeId) q = q.neq('id', excludeId);
-    const { data } = await q.maybeSingle();
+    const { data, error } = await supabase.rpc('posts_slug_taken', { p_slug: candidate, p_self: excludeId ?? null });
+    if (error) throw new Error(`slug check: ${error.message}`);
     if (!data) return candidate;
     n += 1;
     candidate = `${base}-${n}`;
   }
-}
-
-/** Replace the article's categories (ONE taxonomy, 2026-08-21). Unknown
- *  labels are refused by the FK, which is the right failure: the list is
- *  governed under Lookups & Admin, not here. */
-async function setCategories(
-  supabase: ReturnType<typeof createAdminClient>,
-  articleId: number,
-  labels: string[]
-): Promise<string | null> {
-  await supabase.from('article_categories').delete().eq('article_id', articleId);
-  if (labels.length > 0) {
-    const { error } = await supabase
-      .from('article_categories')
-      .insert([...new Set(labels)].map((category_label) => ({ article_id: articleId, category_label })));
-    if (error) return error.message;
-  }
-  return null;
 }
 
 interface ActionResult {
@@ -111,16 +109,18 @@ export async function createArticle(formData: FormData): Promise<ActionResult> {
   const supabase = createAdminClient();
   const slug = await uniqueSlug(supabase, fields.title);
 
+  const publishedAt = publishedAtFromDate(fields.publishedOn, null);
   const { data, error } = await supabase
-    .from('articles')
+    .from('calendar_entries')
     .insert({
       slug,
       title: fields.title,
-      // The editor no longer has a Type select (2026-08-09) — every new post
-      // is news; tags carry the sorting.
-      type: 'news',
-      excerpt: fields.excerpt || null,
-      body: fields.body,
+      entry_date: entryDateFor(publishedAt),
+      is_dated: false,
+      on_calendar: false,
+      category: newsCategory(fields.categories),
+      description: fields.excerpt || null,
+      details_md: fields.body,
       hero_media_id: fields.heroMediaId,
       show_hero: fields.showHero,
       featured: fields.featured,
@@ -129,14 +129,13 @@ export async function createArticle(formData: FormData): Promise<ActionResult> {
       author_role: resolveAuthorRole(fields.authorRole, 'leader'),
       // A backdated draft keeps its date through Publish (publishArticle only
       // stamps now() when nothing is set).
-      published_at: publishedAtFromDate(fields.publishedOn, null),
+      published_at: publishedAt,
       auto_archive_at: fields.autoArchiveAt
     })
     .select('id')
     .single();
   if (error || !data) return { ok: false, error: error?.message ?? 'Insert failed.' };
 
-  await setCategories(supabase, data.id, fields.categories);
   await recordAudit({
     area: 'news',
     action: 'create',
@@ -174,26 +173,31 @@ export async function cloneArticle(id: number): Promise<ActionResult> {
   const supabase = createAdminClient();
 
   const { data: source, error: fetchError } = await supabase
-    .from('articles')
-    .select('*, article_categories(category_label)')
+    .from('calendar_entries')
+    .select(NEWS_POST_COLUMNS)
     .eq('id', id)
+    .eq('is_dated', false)
     .maybeSingle();
   if (fetchError) return { ok: false, error: fetchError.message };
   if (!source) return { ok: false, error: 'That post no longer exists.' };
 
-  const src = source as Article & { article_categories: { category_label: string }[] };
+  const row = source as unknown as NewsPostRow;
+  const src = articleFromPost(row);
 
   const title = `(Clone) ${src.title}`;
   const slug = await uniqueSlug(supabase, title);
 
   const { data: created, error } = await supabase
-    .from('articles')
+    .from('calendar_entries')
     .insert({
       slug,
       title,
-      type: src.type,
-      excerpt: src.excerpt,
-      body: src.body,
+      entry_date: centralToday(),
+      is_dated: false,
+      on_calendar: false,
+      category: row.category,
+      description: src.excerpt,
+      details_md: src.body,
       hero_media_id: src.hero_media_id,
       show_hero: src.show_hero,
       auto_archive_at: src.auto_archive_at,
@@ -206,11 +210,6 @@ export async function cloneArticle(id: number): Promise<ActionResult> {
     .single();
   if (error || !created) return { ok: false, error: error?.message ?? 'Copy failed.' };
 
-  await setCategories(
-    supabase,
-    created.id,
-    (src.article_categories ?? []).map((c) => c.category_label)
-  );
   await recordAudit({
     area: 'news',
     action: 'clone',
@@ -232,9 +231,10 @@ export async function updateArticle(id: number, formData: FormData): Promise<Act
   const supabase = createAdminClient();
 
   const { data: existing, error: fetchError } = await supabase
-    .from('articles')
+    .from('calendar_entries')
     .select('author_name, author_role, slug, status, published_at')
     .eq('id', id)
+    .eq('is_dated', false)
     .single();
   if (fetchError || !existing) return { ok: false, error: 'Article not found.' };
   const current = existing as {
@@ -261,13 +261,15 @@ export async function updateArticle(id: number, formData: FormData): Promise<Act
   const slug =
     desiredSlug === current.slug ? current.slug : await uniqueSlug(supabase, desiredSlug, id);
 
+  const publishedAt = publishedAtFromDate(fields.publishedOn, current.published_at) ?? current.published_at;
   const { error } = await supabase
-    .from('articles')
+    .from('calendar_entries')
     .update({
       slug,
       title: fields.title,
-      excerpt: fields.excerpt || null,
-      body: fields.body,
+      category: newsCategory(fields.categories),
+      description: fields.excerpt || null,
+      details_md: fields.body,
       hero_media_id: fields.heroMediaId,
       show_hero: fields.showHero,
       auto_archive_at: fields.autoArchiveAt,
@@ -278,13 +280,14 @@ export async function updateArticle(id: number, formData: FormData): Promise<Act
       author_role: resolveAuthorRole(fields.authorRole, current.author_role),
       // Backdating (2026-08-24): the picker can move a post's date; blank or
       // the same day leaves the stored instant exactly as it was.
-      published_at: publishedAtFromDate(fields.publishedOn, current.published_at) ?? current.published_at,
+      published_at: publishedAt,
+      entry_date: entryDateFor(publishedAt),
       updated_at: new Date().toISOString()
     })
-    .eq('id', id);
+    .eq('id', id)
+    .eq('is_dated', false);
   if (error) return { ok: false, error: error.message };
 
-  await setCategories(supabase, id, fields.categories);
   await recordAudit({
     area: 'news',
     action: 'update',
@@ -292,11 +295,8 @@ export async function updateArticle(id: number, formData: FormData): Promise<Act
     entityId: id,
     summary: `Updated article "${fields.title}"`
   });
+  // Flushes every post page, so a deliberate slug change can't leave a stale copy serving under the old address.
   revalidateNews();
-  revalidatePath(`/news/${slug}`);
-  // A deliberate slug change leaves the old path cached — flush it so the
-  // stale copy stops serving under a URL that no longer belongs to it.
-  if (slug !== current.slug) revalidatePath(`/news/${current.slug}`);
   return { ok: true, id };
 }
 
@@ -305,14 +305,13 @@ export async function publishArticle(id: number): Promise<ActionResult> {
   await requireCapability('news.write');
   const supabase = createAdminClient();
 
-  const { data: existing } = await supabase.from('articles').select('published_at').eq('id', id).single();
+  const { data: existing } = await supabase.from('calendar_entries').select('published_at').eq('id', id).eq('is_dated', false).single();
+  const publishedAt = (existing?.published_at as string | null | undefined) ?? new Date().toISOString();
   const { error } = await supabase
-    .from('articles')
-    .update({
-      status: 'published',
-      published_at: existing?.published_at ?? new Date().toISOString()
-    })
-    .eq('id', id);
+    .from('calendar_entries')
+    .update({ status: 'published', published_at: publishedAt, entry_date: entryDateFor(publishedAt) })
+    .eq('id', id)
+    .eq('is_dated', false);
   if (error) return { ok: false, error: error.message };
   await recordAudit({
     area: 'news',
@@ -328,9 +327,10 @@ export async function publishArticle(id: number): Promise<ActionResult> {
 async function setArchived(id: number, archivedBy: string | null): Promise<ActionResult> {
   const supabase = createAdminClient();
   const { error } = await supabase
-    .from('articles')
+    .from('calendar_entries')
     .update({ archived_at: archivedBy ? new Date().toISOString() : null, archived_by: archivedBy })
-    .eq('id', id);
+    .eq('id', id)
+    .eq('is_dated', false);
   if (error) return { ok: false, error: error.message };
   revalidateNews();
   return { ok: true };
@@ -369,7 +369,7 @@ export async function unarchiveArticle(id: number): Promise<ActionResult> {
 export async function deleteArticle(id: number): Promise<ActionResult> {
   await requireCapability('news.write');
   const supabase = createAdminClient();
-  const { error } = await supabase.from('articles').delete().eq('id', id);
+  const { error } = await supabase.from('calendar_entries').delete().eq('id', id).eq('is_dated', false);
   if (error) return { ok: false, error: error.message };
   await recordAudit({
     area: 'news',
@@ -387,9 +387,10 @@ export async function setFeatured(id: number, featured: boolean, order: number |
   await requireCapability('news.write');
   const supabase = createAdminClient();
   const { error } = await supabase
-    .from('articles')
+    .from('calendar_entries')
     .update({ featured, featured_order: featured ? order : null })
-    .eq('id', id);
+    .eq('id', id)
+    .eq('is_dated', false);
   if (error) return { ok: false, error: error.message };
   await recordAudit({
     area: 'news',
@@ -421,33 +422,17 @@ export async function saveFrontPageOrder(
 ): Promise<ActionResult> {
   await requireCapability('news.write');
   const supabase = createAdminClient();
-  const articleIds = items.filter((i) => i.kind === 'article').map((i) => i.id);
-  const entryIds = items.filter((i) => i.kind === 'event').map((i) => i.id);
+  // Stories and promoted events are all posts now (Phase 3): one table, ids unique across both kinds.
+  const ids = items.map((i) => i.id);
 
   // Un-feature what dropped out of the list.
-  const clearA = supabase
-    .from('articles')
-    .update({ featured: false, featured_order: null })
-    .eq('featured', true);
-  const clearE = supabase
-    .from('calendar_entries')
-    .update({ featured: false, featured_order: null })
-    .eq('featured', true);
-  const [ra, re] = await Promise.all([
-    articleIds.length ? clearA.not('id', 'in', `(${articleIds.join(',')})`) : clearA,
-    entryIds.length ? clearE.not('id', 'in', `(${entryIds.join(',')})`) : clearE
-  ]);
-  if (ra.error) return { ok: false, error: ra.error.message };
-  if (re.error) return { ok: false, error: re.error.message };
+  const clear = supabase.from('calendar_entries').update({ featured: false, featured_order: null }).eq('featured', true);
+  const { error: clearError } = await (ids.length ? clear.not('id', 'in', `(${ids.join(',')})`) : clear);
+  if (clearError) return { ok: false, error: clearError.message };
 
   // Write positions (1-based, across both kinds).
   for (let i = 0; i < items.length; i++) {
-    const it = items[i];
-    const table = it.kind === 'article' ? 'articles' : 'calendar_entries';
-    const { error } = await supabase
-      .from(table)
-      .update({ featured: true, featured_order: i + 1 })
-      .eq('id', it.id);
+    const { error } = await supabase.from('calendar_entries').update({ featured: true, featured_order: i + 1 }).eq('id', items[i].id);
     if (error) return { ok: false, error: error.message };
   }
   await recordAudit({

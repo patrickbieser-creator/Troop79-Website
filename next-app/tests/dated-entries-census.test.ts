@@ -33,7 +33,8 @@ const ALLOWED: Record<string, { count: number; why: string }> = {
     why: 'counts every entry on a bucket before deleting it, and a WRITE'
   },
   'app/admin/(workspace)/library/menu-monster/page.tsx': { count: 1, why: 'BY-ID: titles for linked menus' },
-  'app/admin/(workspace)/news/articles/actions.ts': { count: 1, why: 'WRITE: featured flags' },
+  'app/admin/(workspace)/news/articles/actions.ts': { count: 12, why: 'the news editor: WRITEs and BY-ID reads, each scoped to is_dated = false' },
+  'app/(public)/news/submit/actions.ts': { count: 1, why: 'WRITE: a family or scout proposal (an undated post)' },
   'app/admin/(workspace)/rosters/[id]/assignments/assignments-view.tsx': { count: 1, why: 'BY-ID' },
   'app/admin/(workspace)/rosters/[id]/roster-view.tsx': { count: 1, why: 'BY-ID' },
   'app/admin/snapshot/[id]/snapshot-document.tsx': { count: 1, why: 'BY-ID' },
@@ -51,7 +52,8 @@ const ALLOWED: Record<string, { count: number; why: string }> = {
   'lib/menu-monster/menus-data.ts': { count: 2, why: 'BY-ID: linked outings, one outing' },
   'lib/menu-monster/menus-store.ts': { count: 1, why: 'BY-ID' },
   'lib/menu-monster/purchases.ts': { count: 1, why: 'BY-ID: linked outings' },
-  'lib/post-lookup.ts': { count: 3, why: 'BY-ID / by slug: one post, or the slugs for known ids' },
+  'lib/news-posts.ts': { count: 1, why: 'newsPosts(): the undated posts (stories), the twin of datedEntries' },
+  'lib/post-lookup.ts': { count: 4, why: 'BY-ID / by slug: one post, or the slugs for known ids' },
   'lib/signup-confirmation-send.ts': { count: 1, why: 'BY-ID' }
 };
 

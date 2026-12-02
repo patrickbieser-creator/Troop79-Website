@@ -2,6 +2,8 @@ import { createAdminClient } from '@/lib/supabase/server';
 import { mustList } from '@/lib/db';
 import type { Article, Media } from '@/lib/supabase/types';
 import { datedEntries } from '@/lib/dated-entries';
+import { centralToday } from '@/lib/dates';
+import { NEWS_POST_COLUMNS, articleFromPost, archivedNews, newsPosts, publicNews, type NewsPostRow } from '@/lib/news-posts';
 
 const PAGE_SIZE = 10;
 
@@ -19,23 +21,22 @@ export interface ArticleCard extends Article {
   categories: NewsCategory[];
 }
 
-type RawArticleRow = Article & {
+/* Posts Phase 3: a story is an undated post (lib/news-posts), shown through the Article view model. One category per
+   post (decision 3), embedded through calendar_entries.category → calendar_categories. */
+type RawArticleRow = NewsPostRow & {
   hero_media: Media | null;
-  article_categories: { calendar_categories: NewsCategory | null }[];
+  calendar_categories: NewsCategory | null;
 };
 
 function toCard(row: RawArticleRow): ArticleCard {
-  const { hero_media, article_categories, ...rest } = row;
   return {
-    ...rest,
-    heroMedia: hero_media,
-    categories: (article_categories ?? [])
-      .map((ac) => ac.calendar_categories)
-      .filter((c): c is NewsCategory => !!c)
+    ...articleFromPost(row),
+    heroMedia: row.hero_media,
+    categories: row.calendar_categories ? [row.calendar_categories] : []
   };
 }
 
-const CARD_SELECT = '*, hero_media:hero_media_id(*), article_categories(calendar_categories(label, slug, color))';
+const CARD_SELECT = `${NEWS_POST_COLUMNS}, hero_media:hero_media_id(*), calendar_categories(label, slug, color)`;
 
 /**
  * Articles for the homepage: page 1 carries EVERY featured article (the
@@ -44,23 +45,22 @@ const CARD_SELECT = '*, hero_media:hero_media_id(*), article_categories(calendar
  */
 export async function loadHomeArticles(page: number) {
   const supabase = createAdminClient();
+  const today = centralToday();
 
   const [featuredRes, restCountRes] = await Promise.all([
     page === 1
-      ? supabase.from('articles_public').select(CARD_SELECT).eq('featured', true)
+      ? publicNews(supabase, CARD_SELECT, today).eq('featured', true)
       : Promise.resolve({ data: [] as RawArticleRow[] }),
-    supabase.from('articles_public').select('id', { count: 'exact', head: true }).eq('featured', false)
+    publicNews(supabase, 'id', today, { count: 'exact' }).eq('featured', false).limit(1)
   ]);
-  const featured = ((featuredRes.data ?? []) as RawArticleRow[]).map(toCard);
+  const featured = ((featuredRes.data ?? []) as unknown as RawArticleRow[]).map(toCard);
 
   const from = (page - 1) * PAGE_SIZE;
-  const { data: restData } = await supabase
-    .from('articles_public')
-    .select(CARD_SELECT)
+  const { data: restData } = await publicNews(supabase, CARD_SELECT, today)
     .eq('featured', false)
     .order('published_at', { ascending: false })
     .range(from, from + PAGE_SIZE - 1);
-  const rest = ((restData ?? []) as RawArticleRow[]).map(toCard);
+  const rest = ((restData ?? []) as unknown as RawArticleRow[]).map(toCard);
 
   const restCount = restCountRes.count ?? 0;
   const totalPages = Math.max(1, Math.ceil(restCount / PAGE_SIZE));
@@ -81,16 +81,14 @@ export async function loadHomeArticles(page: number) {
  */
 export async function loadNewsIndex(page: number, archive: boolean) {
   const supabase = createAdminClient();
-  const view = archive ? 'articles_archived' : 'articles_public';
+  const today = centralToday();
   const from = (page - 1) * PAGE_SIZE;
-  const res = await supabase
-    .from(view)
-    .select(CARD_SELECT, { count: 'exact' })
+  const res = await (archive ? archivedNews : publicNews)(supabase, CARD_SELECT, today, { count: 'exact' })
     .order('published_at', { ascending: false })
     .range(from, from + PAGE_SIZE - 1);
   const { count } = res;
   return {
-    rows: mustList<RawArticleRow>(res, `news: ${archive ? 'archive' : 'index'} page ${page}`).map(toCard),
+    rows: mustList<RawArticleRow>(res as never, `news: ${archive ? 'archive' : 'index'} page ${page}`).map(toCard),
     totalPages: Math.max(1, Math.ceil((count ?? 0) / PAGE_SIZE))
   };
 }
@@ -109,7 +107,7 @@ export async function loadCategoryCloud(): Promise<CategoryCloudEntry[]> {
   const today = new Date().toISOString().slice(0, 10);
   const [cats, arts, evs, res] = await Promise.all([
     supabase.from('calendar_categories').select('label, slug, color, sort_order, behavior').order('sort_order'),
-    supabase.from('article_categories').select('category_label, articles_public!inner(id)'),
+    publicNews(supabase, 'category', today),
     datedEntries(supabase, 'category')
       .eq('status', 'published')
       .gte('entry_date', today),
@@ -123,7 +121,7 @@ export async function loadCategoryCloud(): Promise<CategoryCloudEntry[]> {
     }
     return m;
   };
-  const a = count(arts.data as { category_label: string }[] | null, 'category_label');
+  const a = count(arts.data as unknown as { category: string }[] | null, 'category');
   const e = count(evs.data as { category: string }[] | null, 'category');
   const r = count(res.data as { category_label: string }[] | null, 'category_label');
   // A BEHAVIOR category (the weekly meeting) is operational, not a topic — a
@@ -143,13 +141,9 @@ export async function loadCategoryCloud(): Promise<CategoryCloudEntry[]> {
 
 export async function loadArticleBySlug(slug: string): Promise<ArticleCard | null> {
   const supabase = createAdminClient();
-  const { data, error } = await supabase
-    .from('articles_public')
-    .select(CARD_SELECT)
-    .eq('slug', slug)
-    .single();
+  const { data, error } = await publicNews(supabase, CARD_SELECT, centralToday()).eq('slug', slug).maybeSingle();
   if (error || !data) return null;
-  return toCard(data as RawArticleRow);
+  return toCard(data as unknown as RawArticleRow);
 }
 
 /**
@@ -161,9 +155,9 @@ export async function loadArticleBySlug(slug: string): Promise<ArticleCard | nul
  */
 export async function loadArticlePreviewBySlug(slug: string): Promise<ArticleCard | null> {
   const supabase = createAdminClient();
-  const { data, error } = await supabase.from('articles').select(CARD_SELECT).eq('slug', slug).maybeSingle();
+  const { data, error } = await newsPosts(supabase, CARD_SELECT).eq('slug', slug).maybeSingle();
   if (error || !data) return null;
-  return toCard(data as RawArticleRow);
+  return toCard(data as unknown as RawArticleRow);
 }
 
 export interface CategoryEvent {
@@ -199,8 +193,7 @@ export async function loadCategoryPage(slug: string, page: number) {
   const cat = category as NewsCategory;
   const today = new Date().toISOString().slice(0, 10);
 
-  const [linksRes, upcomingRes, pastRes, resourcesRes] = await Promise.all([
-    supabase.from('article_categories').select('article_id').eq('category_label', cat.label),
+  const [upcomingRes, pastRes, resourcesRes] = await Promise.all([
     datedEntries(supabase, 'id, slug, title, entry_date, end_date, location, category')
       .eq('status', 'published')
       .eq('category', cat.label)
@@ -222,20 +215,14 @@ export async function loadCategoryPage(slug: string, page: number) {
       .order('title')
   ]);
 
-  const articleIds = ((linksRes.data ?? []) as { article_id: number }[]).map((t) => t.article_id);
-  let rows: ArticleCard[] = [];
-  let totalPages = 1;
-  if (articleIds.length > 0) {
-    const from = (page - 1) * PAGE_SIZE;
-    const res = await supabase
-      .from('articles_public')
-      .select(CARD_SELECT, { count: 'exact' })
-      .in('id', articleIds)
-      .order('published_at', { ascending: false })
-      .range(from, from + PAGE_SIZE - 1);
-    rows = mustList<RawArticleRow>(res, `news: category page ${page}`).map(toCard);
-    totalPages = Math.max(1, Math.ceil((res.count ?? 0) / PAGE_SIZE));
-  }
+  // Stories in this category: one category per post now (decision 3), so no join table.
+  const from = (page - 1) * PAGE_SIZE;
+  const res = await publicNews(supabase, CARD_SELECT, centralToday(), { count: 'exact' })
+    .eq('category', cat.label)
+    .order('published_at', { ascending: false })
+    .range(from, from + PAGE_SIZE - 1);
+  const rows = mustList<RawArticleRow>(res as never, `news: category page ${page}`).map(toCard);
+  const totalPages = Math.max(1, Math.ceil((res.count ?? 0) / PAGE_SIZE));
   return {
     category: cat,
     rows,

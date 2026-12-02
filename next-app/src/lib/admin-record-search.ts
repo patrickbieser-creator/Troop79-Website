@@ -7,6 +7,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Capability } from '@/lib/capabilities';
 import { fmtDate } from '@/lib/format-date';
+import { newsPosts } from '@/lib/news-posts';
 
 export const RECORDS_PER_KIND = 5;
 export const MIN_QUERY = 2;
@@ -55,7 +56,7 @@ export async function searchRecords(sb: SupabaseClient, query: string, capabilit
       ? sb.from('calendar_entries').select('id, title, entry_date').ilike('title', pat).order('entry_date', { ascending: false }).limit(RECORDS_PER_KIND)
       : null,
     capabilities.has('news.write')
-      ? sb.from('articles').select('id, title, status').ilike('title', pat).is('archived_at', null).order('id', { ascending: false }).limit(RECORDS_PER_KIND)
+      ? newsPosts(sb, 'id, title, status').ilike('title', pat).is('archived_at', null).order('id', { ascending: false }).limit(RECORDS_PER_KIND)
       : null
   ]);
   for (const r of [people, calendar, articles]) if (r?.error) throw new Error(`record search failed: ${r.error.message}`);
@@ -72,7 +73,7 @@ export async function searchRecords(sb: SupabaseClient, query: string, capabilit
       meta: fmtDate(c.entry_date),
       href: `/admin/calendar/${c.id}`
     })),
-    articles: ((articles?.data ?? []) as { id: number; title: string; status: string | null }[]).map((a) => ({
+    articles: ((articles?.data ?? []) as unknown as { id: number; title: string; status: string | null }[]).map((a) => ({
       id: String(a.id),
       label: a.title,
       meta: a.status && a.status !== 'published' ? a.status.charAt(0).toUpperCase() + a.status.slice(1) : null,

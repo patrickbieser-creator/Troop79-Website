@@ -25,39 +25,32 @@ describe('one taxonomy — schema (db)', () => {
     }
   });
 
-  it('ArticleCategories_LinksArticlesToCategories_RenamesCascade_AndDeleteIsBlockedWhileInUse', async () => {
+  // Posts Phase 3: a story is an undated post with ONE category (decision 3) — calendar_entries.category, the same FK
+  // events use. article_categories is read-only until Phase 6 drops it.
+  it('AStorysCategory_RenamesCascade_AndDeleteIsBlockedWhileInUse', async () => {
     const admin = adminClient();
     const label = 'ZZVITEST Taxonomy Cat';
-    let articleId: number | null = null;
+    let postId: number | null = null;
     try {
       await admin.from('calendar_categories').insert({ label, color: '#6d7580', sort_order: 9991 });
-      const { data: art, error: artErr } = await admin
-        .from('articles')
-        .insert({
-          slug: 'zzvitest-taxonomy-article',
-          title: 'ZZVITEST',
-          type: 'news',
-          author_name: 'vitest',
-          author_role: 'leader',
-          body: ''
-        })
+      const { data: post, error: postErr } = await admin
+        .from('calendar_entries')
+        .insert({ entry_date: '2001-02-03', is_dated: false, on_calendar: false, category: label, title: 'ZZVITEST taxonomy story' })
         .select('id')
         .single();
-      expect(artErr).toBeNull();
-      articleId = art!.id;
-      const link = await admin.from('article_categories').insert({ article_id: articleId, category_label: label });
-      expect(link.error).toBeNull();
+      expect(postErr).toBeNull();
+      postId = post!.id;
 
       // delete of an in-use category is refused (restrict)
       const del = await admin.from('calendar_categories').delete().eq('label', label);
       expect(del.error).not.toBeNull();
 
-      // rename cascades to the join row
+      // rename cascades to the story
       await admin.from('calendar_categories').update({ label: label + ' Renamed' }).eq('label', label);
-      const { data: rows } = await admin.from('article_categories').select('category_label').eq('article_id', articleId);
-      expect(rows?.[0]?.category_label).toBe(label + ' Renamed');
+      const { data: row } = await admin.from('calendar_entries').select('category').eq('id', postId).single();
+      expect(row?.category).toBe(label + ' Renamed');
     } finally {
-      if (articleId) await admin.from('articles').delete().eq('id', articleId);
+      if (postId) await admin.from('calendar_entries').delete().eq('id', postId);
       await admin.from('calendar_categories').delete().like('label', 'ZZVITEST Taxonomy Cat%');
     }
   });

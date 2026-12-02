@@ -1,8 +1,10 @@
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { createAdminClient } from '@/lib/supabase/server';
 import { requireCapability } from '@/lib/require-capability';
-import type { Article, Media } from '@/lib/supabase/types';
+import type { Media } from '@/lib/supabase/types';
 import { ArticleEditor, type CategoryOption } from './article-editor';
+import { NEWS_POST_COLUMNS, articleFromPost, newsPosts, type NewsPostRow } from '@/lib/news-posts';
+import { loadPostIdForOldArticle } from '@/lib/post-lookup';
 
 export default async function ArticleEditPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -33,24 +35,25 @@ export default async function ArticleEditPage({ params }: { params: Promise<{ id
   const articleId = Number(id);
   if (!Number.isFinite(articleId)) notFound();
 
-  const { data: article, error } = await supabase
-    .from('articles')
-    .select('*, article_categories(category_label), hero_media:hero_media_id(*)')
+  // Posts Phase 3: a story is an undated post. An old article id (from a bookmark) goes to the post it became.
+  const { data: article, error } = await newsPosts(supabase, `${NEWS_POST_COLUMNS}, hero_media:hero_media_id(*)`)
     .eq('id', articleId)
-    .single();
-  if (error || !article) notFound();
+    .maybeSingle();
+  if (error) notFound();
+  if (!article) {
+    const moved = await loadPostIdForOldArticle(articleId);
+    if (moved && moved !== articleId) redirect(`/admin/news/articles/${moved}`);
+    notFound();
+  }
 
-  const { article_categories, hero_media, ...articleFields } = article as Article & {
-    article_categories: { category_label: string }[];
-    hero_media: Media | null;
-  };
-  const selectedCategories = (article_categories ?? []).map((c) => c.category_label);
+  const row = article as unknown as NewsPostRow & { hero_media: Media | null };
+  const selectedCategories = [row.category];
 
   return (
     <ArticleEditor
-      article={articleFields as Article}
+      article={articleFromPost(row)}
       selectedCategories={selectedCategories}
-      heroMedia={hero_media}
+      heroMedia={row.hero_media}
       allCategories={allCategories}
       sessionName={session.label}
     />

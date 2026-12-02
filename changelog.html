@@ -525,6 +525,14 @@ py -m http.server 8000</pre>
           <li><span>Behind the scenes: every entry got its address and a &ldquo;has a date&rdquo; flag, the groundwork for news stories and events becoming one kind of post.</span></li>
         </ul>
       </div>
+      <div class="change-group">
+        <p class="change-group-title">News stories are posts too</p>
+        <ul class="change-list">
+          <li><span>Every news story now lives at the same kind of address as events, like <strong>/posts/wreath-sale</strong>, and <strong>News &amp; Events</strong> opens <strong>/posts</strong>. Old <strong>/news/&hellip;</strong> links go straight to the new pages.</span></li>
+          <li><span>A story has one category now. In the News editor, picking a category replaces the last one; none picked means Scout News. The one story that had two (the rummage sale) kept Fundraiser.</span></li>
+          <li><span>Behind the scenes: stories moved into the same table as events, with the old news table kept read-only for now.</span></li>
+        </ul>
+      </div>
     </div>
 
     <!-- RELEASE v1.276.1 -->

@@ -705,7 +705,7 @@ export default function StyleguidePage() {
           </div>
           <div className={`${sg.specimen} ${sg.specimenCanonical}`}>
             <div className={sg.specimenLabel}>Draft</div>
-            <PublicPageLink href="/news/fall-campout" draft />
+            <PublicPageLink href="/posts/fall-campout" draft />
           </div>
         </div>
       </section>

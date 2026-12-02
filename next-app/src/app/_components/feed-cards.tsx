@@ -36,7 +36,7 @@ export function FeedCard({ item }: { item: FeedItem }) {
   if (item.kind === 'article') {
     const a = item.article;
     return (
-      <Link href={`/news/${a.slug}`} className={styles.storyCard}>
+      <Link href={postPath(a.slug)} className={styles.storyCard}>
         {a.heroMedia && (
           <div className={styles.storyCardImg}>
             {/* eslint-disable-next-line @next/next/no-img-element */}

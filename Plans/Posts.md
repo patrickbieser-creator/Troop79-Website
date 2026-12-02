@@ -1,7 +1,7 @@
 # Posts: News, Events and Meetings as One Thing That Grows
 
-**Status:** Phase 1 shipped 2026-12-01 (864f2e17; tsc fix ee171c05). Phase 2 (post URL) built on `feat/posts-phase2`
-(worktree `.claude/worktrees/posts-phase1`), no migration. Decisions locked 2026-12-01; prototypes in `prototypes/posts/`.
+**Status:** Phases 1-2 shipped 2026-12-01 (864f2e17, ee171c05, 65d819d0). Phase 3 (articles → posts) built on
+`feat/posts-phase3` (worktree `.claude/worktrees/posts-phase1`), migration 20270111100000. Decisions locked 2026-12-01; prototypes in `prototypes/posts/`.
 **Started:** 2026-12-01
 **Priority:** High (Patrick asked for the plan and prototypes the same day)
 **Supersedes:** the "events are never articles" rule from Event→News promotion (D-079..D-084). It also absorbs the
@@ -411,6 +411,11 @@ Written before the implementation steps by design. Test names follow `{Persona}_
    the same ship**: `lib/news-feed.ts`, `/news/submit`, `admin/news/articles/actions.ts`,
    `admin-record-search.ts:79`, `sitemap.ts`, `news/media-manager/actions.ts`. `/news/<slug>` 301s. The home page
    keeps today's ordering until Phase 5. `articles` stays read-only through the soak.
+   Built: `lib/news-posts` maps an undated post to the old Article view model (the news editor, feed and /posts
+   keep their screens until Phase 4); `articles`/`article_categories` are read-only by trigger (only the two
+   FK-cascade changes pass); a census fails on any source read of them. The one multi-category story
+   (rummage-sale) kept Fundraiser. `/news` → `/posts` (the index moved), `/news/<slug>` → its post via
+   `post_redirects`, old admin article ids → their post. The editor's category is a single choice.
 5. **Phase 4, admin:** the Posts list and the dateless workbench with "Add a date / signup / agenda"; the proposal
    flow writes posts. Retire Admin › News.
 6. **Phase 5, home page:** the unified order and age-off rules.

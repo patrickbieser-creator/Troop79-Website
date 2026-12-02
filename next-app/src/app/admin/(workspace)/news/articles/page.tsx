@@ -31,6 +31,8 @@ import { FrontPageOrder, type FrontPageItem } from './front-page-order';
 import { loadPromotedEntries } from '@/lib/home-feed';
 import styles from './articles.module.css';
 import { fmtDate } from '@/lib/format-date';
+import { NEWS_POST_COLUMNS, RECOGNITION_CATEGORY, articleFromPost, newsPosts, publicNews, type NewsPostRow } from '@/lib/news-posts';
+import { centralToday } from '@/lib/dates';
 
 const PAGE_SIZE = 25;
 
@@ -48,7 +50,7 @@ interface SearchParams {
 
 const SORT_TO_COLUMN: Record<SortKey, string> = {
   title: 'title',
-  type: 'type',
+  type: 'category',
   status: 'status',
   author: 'author_name',
   date: 'published_at'
@@ -77,17 +79,16 @@ export interface ArticleRowVM extends Article {
 async function loadArticles(parsed: ReturnType<typeof parseSearch>) {
   const supabase = createAdminClient();
 
-  let q = supabase
-    .from('articles')
-    .select('*, article_categories(category_label)', { count: 'exact' });
+  // Posts Phase 3: stories are undated posts (lib/news-posts).
+  let q = newsPosts(supabase, NEWS_POST_COLUMNS, { count: 'exact' });
 
   // Exclusive, not additive: the Archived tab shows archived posts only.
   q = parsed.archived ? q.not('archived_at', 'is', null) : q.is('archived_at', null);
-  if (parsed.type) q = q.eq('type', parsed.type);
+  if (parsed.type) q = parsed.type === 'recognition' ? q.eq('category', RECOGNITION_CATEGORY) : q.neq('category', RECOGNITION_CATEGORY);
   if (parsed.status) q = q.eq('status', parsed.status);
   if (parsed.q) {
     const pat = `%${parsed.q}%`;
-    q = q.or(`title.ilike.${pat},excerpt.ilike.${pat}`);
+    q = q.or(`title.ilike.${pat},description.ilike.${pat}`);
   }
   q = q.order(SORT_TO_COLUMN[parsed.sort], { ascending: parsed.dir === 'asc', nullsFirst: false });
 
@@ -97,12 +98,10 @@ async function loadArticles(parsed: ReturnType<typeof parseSearch>) {
   const { data, count, error } = await q;
   if (error) return { rows: [] as ArticleRowVM[], total: 0 };
 
-  // Categories from the ONE taxonomy (2026-08-21) — still surfaced as
-  // `tagNames` so the row view-model and table don't churn.
-  type RawRow = Article & { article_categories: { category_label: string }[] };
-  const rows: ArticleRowVM[] = ((data ?? []) as RawRow[]).map((r) => ({
-    ...r,
-    tagNames: (r.article_categories ?? []).map((ac) => ac.category_label)
+  // One category per post (decision 3) — still surfaced as `tagNames` so the row view-model and table don't churn.
+  const rows: ArticleRowVM[] = ((data ?? []) as unknown as NewsPostRow[]).map((r) => ({
+    ...articleFromPost(r),
+    tagNames: [r.category]
   }));
   return { rows, total: count ?? 0 };
 }
@@ -124,9 +123,7 @@ async function loadArticles(parsed: ReturnType<typeof parseSearch>) {
  */
 async function countPending(): Promise<number> {
   const supabase = createAdminClient();
-  const { count } = await supabase
-    .from('articles')
-    .select('id', { count: 'exact', head: true })
+  const { count } = await newsPosts(supabase, 'id', { count: 'exact', head: true })
     .eq('status', 'pending')
     .is('archived_at', null);
   return count ?? 0;
@@ -136,13 +133,13 @@ async function loadTabCounts(parsed: ReturnType<typeof parseSearch>) {
   const supabase = createAdminClient();
 
   const build = (archived: boolean) => {
-    let q = supabase.from('articles').select('id', { count: 'exact', head: true });
+    let q = newsPosts(supabase, 'id', { count: 'exact', head: true });
     q = archived ? q.not('archived_at', 'is', null) : q.is('archived_at', null);
-    if (parsed.type) q = q.eq('type', parsed.type);
+    if (parsed.type) q = parsed.type === 'recognition' ? q.eq('category', RECOGNITION_CATEGORY) : q.neq('category', RECOGNITION_CATEGORY);
     if (parsed.status) q = q.eq('status', parsed.status);
     if (parsed.q) {
       const pat = `%${parsed.q}%`;
-      q = q.or(`title.ilike.${pat},excerpt.ilike.${pat}`);
+      q = q.or(`title.ilike.${pat},description.ilike.${pat}`);
     }
     return q;
   };
@@ -274,9 +271,7 @@ type FrontPageCandidate = FrontPageItem & { featured: boolean; order: number | n
 async function loadFrontPage(): Promise<{ ordered: FrontPageItem[]; available: FrontPageItem[] }> {
   const supabase = createAdminClient();
   const [{ data: arts }, promoted] = await Promise.all([
-    supabase
-      .from('articles_public')
-      .select('id, title, featured, featured_order, published_at')
+    publicNews(supabase, 'id, title, featured, featured_order, published_at', centralToday())
       .order('published_at', { ascending: false })
       .limit(40),
     loadPromotedEntries()

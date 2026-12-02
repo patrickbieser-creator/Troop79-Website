@@ -23,7 +23,8 @@ import { revalidatePath } from 'next/cache';
 import { createAdminClient } from '@/lib/supabase/server';
 import { getIdentitySessionIfValid } from '@/lib/family-access';
 import { isEpochCurrent } from '@/lib/identity-session';
-import { slugify } from '@/lib/slugify';
+import { centralToday } from '@/lib/dates';
+import { DEFAULT_NEWS_CATEGORY } from '@/lib/news-posts';
 
 export interface SubmitResult {
   ok: boolean;
@@ -44,19 +45,6 @@ async function requireVerifiedPerson() {
   return session;
 }
 
-async function uniquePendingSlug(
-  supabase: ReturnType<typeof createAdminClient>,
-  title: string
-): Promise<string> {
-  const base = slugify(title) || 'story';
-  for (let n = 0; n < 50; n++) {
-    const candidate = n === 0 ? base : `${base}-${n + 1}`;
-    const { data } = await supabase.from('articles').select('id').eq('slug', candidate).maybeSingle();
-    if (!data) return candidate;
-  }
-  return `${base}-${Date.now()}`;
-}
-
 export async function submitStoryAction(formData: FormData): Promise<SubmitResult> {
   let session;
   try {
@@ -73,12 +61,16 @@ export async function submitStoryAction(formData: FormData): Promise<SubmitResul
   if (body.length > MAX_BODY) return { ok: false, error: 'That story is too long to submit here — send it to a leader instead.' };
 
   const supabase = createAdminClient();
-  const { error } = await supabase.from('articles').insert({
-    slug: await uniquePendingSlug(supabase, title),
+  // A proposal is a story-only post (Plans/Posts.md decision 4): undated, off the calendar, in the default News
+  // category. The database gives it its slug (unique across posts, articles and reserved words).
+  const { error } = await supabase.from('calendar_entries').insert({
+    entry_date: centralToday(),
+    is_dated: false,
+    on_calendar: false,
+    category: DEFAULT_NEWS_CATEGORY,
     title,
-    type: 'news',
-    body,
-    excerpt: null,
+    details_md: body,
+    description: null,
     // A literal, never formData. See the header.
     status: 'pending',
     featured: false,

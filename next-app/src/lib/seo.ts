@@ -318,7 +318,7 @@ export function articleJsonLd(
     headline: article.title,
     description: excerptPlainText(article.excerpt) ?? undefined,
     datePublished: article.published_at ?? undefined,
-    mainEntityOfPage: absoluteUrl(origin, `/news/${article.slug}`),
+    mainEntityOfPage: absoluteUrl(origin, postPath(article.slug)),
     image: article.image_url ?? (fallbackImage || undefined),
     author: article.author_name
       ? { '@type': 'Person', name: article.author_name }
@@ -360,7 +360,7 @@ export const STATIC_SITEMAP_PATHS: readonly string[] = [
   '/',
   '/join',
   '/about',
-  '/news',
+  '/posts',
   '/events',
   '/photos',
   '/library',
@@ -387,7 +387,6 @@ export const NEVER_SITEMAPPED: readonly string[] = [
 
 export interface SitemapInput {
   origin: string;
-  articles: { slug: string; updated_at?: string | null }[];
   events: { slug: string; updated_at?: string | null }[];
   categories: { slug: string }[];
   meritBadges: { id: string }[];
@@ -425,14 +424,11 @@ export function buildSitemap(input: SitemapInput): SitemapEntry[] {
 
   for (const path of STATIC_SITEMAP_PATHS) {
     push(path, {
-      changeFrequency: path === '/' || path === '/news' || path === '/events' ? 'daily' : 'weekly',
+      changeFrequency: path === '/' || path === '/posts' || path === '/events' ? 'daily' : 'weekly',
       priority: path === '/' ? 1 : path === '/join' ? 0.9 : 0.7
     });
   }
 
-  for (const a of input.articles) {
-    push(`/news/${a.slug}`, { lastModified: a.updated_at ?? undefined, changeFrequency: 'monthly', priority: 0.6 });
-  }
   for (const e of input.events) {
     push(postPath(e.slug), { lastModified: e.updated_at ?? undefined, changeFrequency: 'weekly', priority: 0.6 });
   }

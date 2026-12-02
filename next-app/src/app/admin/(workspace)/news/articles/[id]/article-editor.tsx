@@ -20,6 +20,7 @@ import { DiscardButton, SaveButton, SaveFeedback, useDraftSnapshot, useSavePhase
 import { Button } from '../../../../_components/button';
 import { PublicPageLink } from '../../../../_components/public-page-link';
 import { FormSection } from '../../../../_components/form-panel';
+import { postPath } from '@/lib/post-paths';
 
 /** A category from the ONE taxonomy (calendar_categories) — the same list
  *  events and photo albums pick from (Patrick, 2026-08-21). */
@@ -92,13 +93,10 @@ export function ArticleEditor({ article, selectedCategories, heroMedia, allCateg
   const bodyRef = useRef<MarkdownEditorHandle>(null);
   const blockTools = useMarkdownBlockTools(bodyRef);
 
+  // One category per post (Plans/Posts.md decision 3): picking one replaces the last. Picking the chosen one again
+  // clears it, and an empty choice saves as Scout News (lib/news-posts newsCategory).
   function toggleCategory(label: string) {
-    setCategories((prev) => {
-      const next = new Set(prev);
-      if (next.has(label)) next.delete(label);
-      else next.add(label);
-      return next;
-    });
+    setCategories((prev) => (prev.has(label) ? new Set<string>() : new Set([label])));
   }
 
   function buildFormData(): FormData {
@@ -149,7 +147,7 @@ export function ArticleEditor({ article, selectedCategories, heroMedia, allCateg
         title={isNew ? 'New Post' : `Edit: ${article.title}`}
         sub="Write in markdown on the left; see exactly how it will look on the right."
       >
-        {!isNew && article && <PublicPageLink href={`/news/${article.slug}`} draft={!published} />}
+        {!isNew && article && <PublicPageLink href={postPath(article.slug)} draft={!published} />}
       </PageTitle>
 
       <div className={styles.editorShell}>
@@ -338,9 +336,9 @@ export function ArticleEditor({ article, selectedCategories, heroMedia, allCateg
           </div>
           </FormSection>
 
-          <FormSection num={4} title="Categories">
+          <FormSection num={4} title="Category">
           <div className={styles.field}>
-            <label className="adminLabel">Categories</label>
+            <label className="adminLabel">Category</label>
             {/* The ONE taxonomy (2026-08-21): the same Calendar Categories
                 events and albums use — manage the list under Lookups & Admin.
                 The first picked is the card chip on the home page. */}
@@ -350,13 +348,14 @@ export function ArticleEditor({ article, selectedCategories, heroMedia, allCateg
                   key={c.label}
                   type="button"
                   className={`${styles.tagChip} ${categories.has(c.label) ? styles.tagChipSelected : ''}`}
+                  aria-pressed={categories.has(c.label)}
                   onClick={() => toggleCategory(c.label)}
                 >
                   {c.label}
                 </button>
               ))}
             </div>
-            <div className={styles.hint}>Same list as Calendar Categories; the first one picked is the card label.</div>
+            <div className={styles.hint}>One per post, from the Calendar Categories list. None picked means Scout News.</div>
           </div>
           </FormSection>
 

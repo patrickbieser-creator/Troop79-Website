@@ -212,7 +212,7 @@ const SITE_KEEP: Record<string, string[]> = {
   '_components/site-nav.module.css': ['.mastheadPlace'],
   // Calendar date blocks: the month is a glyph ("OCT"), not a label.
   '(public)/category/tags.module.css': ['.eMonth'],
-  '(public)/news/[slug]/article-detail.module.css': ['.eMonth'],
+  '(public)/posts/[slug]/article-detail.module.css': ['.eMonth'],
   '_components/news-cards.module.css': ['.eMonth'],
   // Photo album print stickers and spines mirror the printed album labels.
   '(public)/photos/photos.module.css': ['.printSticker', '.printDate', '.spineMon'],

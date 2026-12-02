@@ -30,14 +30,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const origin = siteUrl();
   const supabase = createAdminClient();
 
-  const [settings, articles, events, categories, meritBadges, ranks, scouts] = await Promise.all([
+  const [settings, events, categories, meritBadges, ranks, scouts] = await Promise.all([
     loadSeoSettings(supabase),
+    // Every PUBLISHED post with a public page: events (on the calendar or not) and stories, but not an archived story
+    // (its page is the archive's, as the old articles_public view had it).
     fetchAllRows<{ slug: string; updated_at: string | null }>((from, to) =>
-      supabase.from('articles_public').select('slug, updated_at').order('slug').range(from, to)
-    ),
-    // Every PUBLISHED post, including on_calendar=false and undated ones: each has its /posts/<slug> page.
-    fetchAllRows<{ slug: string; updated_at: string | null }>((from, to) =>
-      supabase.from('calendar_entries').select('slug, updated_at').eq('status', 'published').order('id').range(from, to)
+      supabase.from('calendar_entries').select('slug, updated_at').eq('status', 'published').or('is_dated.eq.true,archived_at.is.null').order('id').range(from, to)
     ),
     fetchAllRows<{ slug: string }>((from, to) =>
       supabase.from('calendar_categories').select('slug').order('slug').range(from, to)
@@ -51,7 +49,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const input: SitemapInput = {
     origin,
-    articles: articles ?? [],
     events: events ?? [],
     categories: (categories ?? []).filter((c) => !!c.slug),
     meritBadges: meritBadges ?? [],

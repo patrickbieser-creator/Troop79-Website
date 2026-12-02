@@ -37,7 +37,7 @@ export default async function CategoryPage({
     <>
       <div className={styles.sectionHeader}>
         <span className={styles.sectionLabel}>Category: {category.label}</span>
-        <Link href="/news" className={local.backLink}>
+        <Link href="/posts" className={local.backLink}>
           ← All news &amp; events
         </Link>
       </div>
@@ -74,7 +74,7 @@ export default async function CategoryPage({
             <SectionDivider label="News" />
             <div className={`${styles.storyGrid} ${local.gridGapTop}`}>
               {rows.map((a) => (
-                <Link key={a.id} href={`/news/${a.slug}`} className={styles.storyCard}>
+                <Link key={a.id} href={postPath(a.slug)} className={styles.storyCard}>
                   {a.heroMedia && (
                     <div className={styles.storyCardImg}>
                       {/* eslint-disable-next-line @next/next/no-img-element */}

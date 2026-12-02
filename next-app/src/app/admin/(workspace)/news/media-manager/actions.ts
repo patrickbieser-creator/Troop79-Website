@@ -5,6 +5,8 @@ import { requireCapability } from '@/lib/require-capability';
 import { recordAudit } from '@/lib/audit';
 import { createAdminClient } from '@/lib/supabase/server';
 import type { Media } from '@/lib/supabase/types';
+import { newsPosts, RECOGNITION_CATEGORY } from '@/lib/news-posts';
+import { revalidatePostPages } from '@/lib/revalidate-posts';
 
 function revalidateNews() {
   revalidatePath('/admin/news/articles');
@@ -53,18 +55,21 @@ async function findMediaUsage(
   media: Pick<Media, 'id' | 'cdn_url'>
 ): Promise<MediaUsage[]> {
   const [heroRes, bodyRes] = await Promise.all([
-    supabase.from('articles').select('id, slug, title, type, status').eq('hero_media_id', media.id),
-    supabase.from('articles').select('id, slug, title, type, status').ilike('body', `%${media.cdn_url}%`)
+    // Stories are undated posts (Posts, Phase 3); the usage list keeps its article-shaped rows.
+    newsPosts(supabase, 'id, slug, title, category, status').eq('hero_media_id', media.id),
+    newsPosts(supabase, 'id, slug, title, category, status').ilike('details_md', `%${media.cdn_url}%`)
   ]);
+  type UseRow = { id: number; slug: string; title: string; category: string; status: MediaUsage['status'] };
+  const asUsage = (r: UseRow) => ({ id: r.id, slug: r.slug, title: r.title, status: r.status, type: (r.category === RECOGNITION_CATEGORY ? 'recognition' : 'news') as MediaUsage['type'] });
 
   const byId = new Map<number, MediaUsage>();
-  for (const row of heroRes.data ?? []) {
-    byId.set(row.id, { ...row, roles: ['hero'] });
+  for (const row of (heroRes.data ?? []) as unknown as UseRow[]) {
+    byId.set(row.id, { ...asUsage(row), roles: ['hero'] });
   }
-  for (const row of bodyRes.data ?? []) {
+  for (const row of (bodyRes.data ?? []) as unknown as UseRow[]) {
     const existing = byId.get(row.id);
     if (existing) existing.roles.push('body');
-    else byId.set(row.id, { ...row, roles: ['body'] });
+    else byId.set(row.id, { ...asUsage(row), roles: ['body'] });
   }
   return Array.from(byId.values());
 }
@@ -104,7 +109,8 @@ export async function updateMediaMetadata(
   const usage = await findMediaUsage(supabase, data as Media);
   if (usage.length > 0) {
     revalidateNews();
-    for (const article of usage) revalidatePath(`/news/${article.slug}`);
+    // Every post page (Posts, Phase 3): the stories using this photo live at /posts/<slug>.
+    revalidatePostPages();
   }
   await recordAudit({
     area: 'news',

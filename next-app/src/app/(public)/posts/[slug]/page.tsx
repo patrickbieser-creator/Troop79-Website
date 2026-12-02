@@ -26,7 +26,8 @@ import { PaymentMethodsList } from './payment-options';
 import { payToFrom } from '@/lib/event-pay/options';
 import { cardCheckoutLive } from '@/lib/wreaths/stripe-client';
 import styles from './event-detail.module.css';
-import { loadPostIdBySlug } from '@/lib/post-lookup';
+import { loadPostBySlug } from '@/lib/post-lookup';
+import { loadStoryForVisitor, storyMetadata, StoryView } from './story-view';
 import { postPath } from '@/lib/post-paths';
 
 /*
@@ -62,7 +63,10 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const numeric = await loadPostIdBySlug(slug);
+  const post = await loadPostBySlug(slug);
+  // A post with no date is a story (Phase 3): the old news article page.
+  if (post && !post.isDated) return storyMetadata(await loadStoryForVisitor(slug));
+  const numeric = post?.id ?? null;
   const detail = numeric ? await loadEventDetail(numeric) : null;
   if (!detail) return { title: 'Event — Scout Troop 79' };
   return {
@@ -132,7 +136,13 @@ export default async function EventDetailPage({
   }>;
 }) {
   const { slug } = await params;
-  const numeric = await loadPostIdBySlug(slug);
+  const post = await loadPostBySlug(slug);
+  if (post && !post.isDated) {
+    const story = await loadStoryForVisitor(slug);
+    if (!story.article) notFound();
+    return <StoryView story={{ ...story, article: story.article }} />;
+  }
+  const numeric = post?.id ?? null;
   if (!numeric) notFound();
 
   const [sp, categories] = await Promise.all([searchParams, loadCalendarCategories()]);

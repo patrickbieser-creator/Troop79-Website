@@ -39,7 +39,7 @@ export function TagFilter({ tags, currentSlug }: { tags: NewsCategory[]; current
         defaultValue={currentSlug ?? ''}
         onChange={(e) => {
           const slug = e.target.value;
-          router.push(slug ? `/category/${slug}` : '/news');
+          router.push(slug ? `/category/${slug}` : '/posts');
         }}
       >
         <option value="">All categories</option>
