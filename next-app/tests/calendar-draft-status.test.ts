@@ -112,7 +112,8 @@ describe('calendar draft status', () => {
     const libs = ['src/lib/calendar.ts', 'src/lib/home-feed.ts', 'src/lib/event-signup.ts'];
     for (const lib of libs) {
       const src = readFileSync(lib, 'utf8');
-      const reads = (src.match(/\.from\('calendar_entries'\)/g) ?? []).length;
+      // A read is a raw .from('calendar_entries') or a datedEntries() list read (lib/dated-entries, Posts Phase 1).
+      const reads = (src.match(/\.from\('calendar_entries'\)|\bdatedEntries\(/g) ?? []).length;
       const filters = (src.match(/\.eq\('status', 'published'\)/g) ?? []).length;
       expect(filters, `${lib}: ${reads} calendar_entries read(s), ${filters} status filter(s)`).toBe(
         reads

@@ -386,7 +386,19 @@ export interface CalendarEntry {
    *  INDEPENDENT of on_calendar, which is a month-grid display filter — a
    *  published entry with on_calendar=false is the normal news-shaped case
    *  (20260816170000). */
-  status: 'draft' | 'published';
+  /** 'pending' = a proposal from a family or scout (Posts, Phase 1). Always undated. */
+  status: 'pending' | 'draft' | 'published';
+  /** Posts (Plans/Posts.md): false = a story with no date yet. entry_date then holds its publish date, and it has no
+   *  end date, times, calendar placement, signup, agenda, attendance or money. List reads use lib/dated-entries. */
+  is_dated: boolean;
+  /** Its web address under /posts/. Filled by the database on insert; fixed once published. */
+  slug: string;
+  show_hero: boolean;
+  author_role: 'leader' | 'scout' | null;
+  /** Stamped by the database the first time the post is published. */
+  published_at: string | null;
+  archived_at: string | null;
+  archived_by: string | null;
   show_on_homepage: boolean;
   featured: boolean;
   /** Position in the home page's curated order (2026-08-21); null = unordered. */

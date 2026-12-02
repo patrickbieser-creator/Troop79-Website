@@ -10,6 +10,7 @@ export type { CalendarEntryRow } from './entry-form';
 import type { CalendarEntryRow } from './entry-form';
 import { CalendarEditor } from './calendar-editor';
 import { PageTitle } from '../_components/page-title';
+import { datedEntries } from '@/lib/dated-entries';
 import {
   createCalendarEntry,
   updateCalendarEntry,
@@ -49,7 +50,7 @@ async function loadData(windowStart: string | null) {
   // logged; `?past=all` (the page component) passes null to lift it. Every
   // upcoming entry's date is always >= today >= windowStart, so this only
   // ever trims OLD past entries, never the Upcoming tab.
-  let entriesQuery = supabase.from('calendar_entries').select(LIST_COLUMNS).order('entry_date', { ascending: true });
+  let entriesQuery = datedEntries(supabase, LIST_COLUMNS).order('entry_date', { ascending: true });
   if (windowStart) entriesQuery = entriesQuery.gte('entry_date', windowStart);
 
   const [{ data, error }, { data: agendas, error: agendaError }, { data: signups, error: signupError }, { data: countRows, error: countError }] =

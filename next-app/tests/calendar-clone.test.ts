@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { adminClient } from './helpers/admin-client';
+import { CLONE_DROPPED_ENTRY_COLUMNS } from '../src/lib/clone-entry-columns';
 
 /**
  * Deep clone — the primary way calendar entries get created (Patrick,
@@ -99,9 +100,7 @@ describe('cloning a calendar entry', () => {
       .single();
 
     const copy = { ...source } as Record<string, unknown>;
-    delete copy.id;
-    delete copy.created_at;
-    delete copy.updated_at;
+    for (const k of CLONE_DROPPED_ENTRY_COLUMNS) delete copy[k];
 
     const { data: created, error } = await admin
       .from('calendar_entries')

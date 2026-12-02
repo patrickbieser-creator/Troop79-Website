@@ -7,6 +7,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { loadPeopleNames } from '@/lib/meeting-board';
 import { boardName } from '@/lib/meeting-board-shared';
 import { buildAttendanceReview, meetingIsOver, type AttendanceReview } from '@/lib/meeting-live-shared';
+import { datedEntries } from '@/lib/dated-entries';
 
 /** The system household that holds meeting visitors (guest people). */
 export const VISITORS_KEY = 'meeting-visitors';
@@ -116,9 +117,7 @@ export async function loadAttendancePrompt(sb: SupabaseClient, now: { date: stri
   if (catErr) throw new Error(catErr.message);
   const labels = ((cats ?? []) as { label: string }[]).map((c) => c.label);
   if (!labels.length) return null;
-  const { data, error } = await sb
-    .from('calendar_entries')
-    .select('id, entry_date, end_date, end_time')
+  const { data, error } = await datedEntries(sb, 'id, entry_date, end_date, end_time')
     .in('category', labels)
     .eq('status', 'published')
     .lte('entry_date', now.date)

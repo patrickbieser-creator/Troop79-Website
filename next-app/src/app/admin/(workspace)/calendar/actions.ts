@@ -6,6 +6,7 @@ import { createAdminClient } from '@/lib/supabase/server';
 import { mustList, mustMaybe } from '@/lib/db';
 import { loadCalendarCategories } from '@/lib/calendar';
 import { recordAudit } from '@/lib/audit';
+import { CLONE_DROPPED_ENTRY_COLUMNS } from '@/lib/clone-entry-columns';
 import {
   calendarEntryDependents,
   planCalendarEntryMerge,
@@ -162,7 +163,8 @@ export async function cloneCalendarEntry(
   const { data: created, error: entryErr } = await supabase
     .from('calendar_entries')
     .insert({
-      ...stripRow(source as Record<string, unknown>),
+      // A clone is a new post: its own slug, no publish or archive stamps (lib/clone-entry-columns).
+      ...stripRow(source as Record<string, unknown>, ...CLONE_DROPPED_ENTRY_COLUMNS),
       // The copy belongs to whoever made it, not to whoever wrote the original
       // — the clone is a new entry that someone chose to create today.
       author_name: session.label,

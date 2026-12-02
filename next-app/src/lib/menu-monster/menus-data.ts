@@ -8,6 +8,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { fetchAllRows } from '@/lib/supabase/paginate';
 import type { Outing } from './menu-view';
+import { datedEntries } from '@/lib/dated-entries';
 
 /** The calendar categories a menu can be tied to: the overnight kinds. */
 export const OUTING_CATEGORIES = ['Campout / Overnight', 'Summer Camp', 'High Adventure'] as const;
@@ -39,9 +40,7 @@ const toOuting = (r: EntryRow): Outing => ({
  * published filter. Ordered by date.
  */
 export async function loadOutingsWith(sb: SupabaseClient, today: string, linkedIds: readonly number[] = []): Promise<Outing[]> {
-  const { data: upcoming, error } = await sb
-    .from('calendar_entries')
-    .select(COLS)
+  const { data: upcoming, error } = await datedEntries(sb, COLS)
     .eq('status', 'published')
     .eq('on_calendar', true)
     .in('category', [...OUTING_CATEGORIES])

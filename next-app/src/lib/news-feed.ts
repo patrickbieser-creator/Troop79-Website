@@ -1,6 +1,7 @@
 import { createAdminClient } from '@/lib/supabase/server';
 import { mustList } from '@/lib/db';
 import type { Article, Media } from '@/lib/supabase/types';
+import { datedEntries } from '@/lib/dated-entries';
 
 const PAGE_SIZE = 10;
 
@@ -109,9 +110,7 @@ export async function loadCategoryCloud(): Promise<CategoryCloudEntry[]> {
   const [cats, arts, evs, res] = await Promise.all([
     supabase.from('calendar_categories').select('label, slug, color, sort_order, behavior').order('sort_order'),
     supabase.from('article_categories').select('category_label, articles_public!inner(id)'),
-    supabase
-      .from('calendar_entries')
-      .select('category')
+    datedEntries(supabase, 'category')
       .eq('status', 'published')
       .gte('entry_date', today),
     supabase.from('library_resources').select('category_label').eq('status', 'published').not('category_label', 'is', null)
@@ -201,17 +200,13 @@ export async function loadCategoryPage(slug: string, page: number) {
 
   const [linksRes, upcomingRes, pastRes, resourcesRes] = await Promise.all([
     supabase.from('article_categories').select('article_id').eq('category_label', cat.label),
-    supabase
-      .from('calendar_entries')
-      .select('id, title, entry_date, end_date, location, category')
+    datedEntries(supabase, 'id, title, entry_date, end_date, location, category')
       .eq('status', 'published')
       .eq('category', cat.label)
       .gte('entry_date', today)
       .order('entry_date', { ascending: true })
       .limit(10),
-    supabase
-      .from('calendar_entries')
-      .select('id, title, entry_date, end_date, location, category')
+    datedEntries(supabase, 'id, title, entry_date, end_date, location, category')
       .eq('status', 'published')
       .eq('category', cat.label)
       .lt('entry_date', today)

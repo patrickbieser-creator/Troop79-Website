@@ -4,6 +4,7 @@ import { mustList } from '@/lib/db';
 import type { CalendarEntry } from '@/lib/supabase/types';
 import type { CalendarCategoryRow } from '@/lib/calendar-categories';
 import { isAutoArchivedOn } from '@/lib/feed-logic';
+import { datedEntries } from '@/lib/dated-entries';
 
 export { formatCalendarDateParts, formatTimeOfDay } from '@/lib/calendar-shared';
 
@@ -82,9 +83,7 @@ export async function loadCalendarEntries(): Promise<{
 }> {
   const supabase = createAdminClient();
   const [entriesRes, signupIds] = await Promise.all([
-    supabase
-      .from('calendar_entries')
-      .select('*')
+    datedEntries(supabase, '*')
       // Two INDEPENDENT axes, both required (20260816170000):
       //   status      — is this live at all?
       //   on_calendar — should it appear on the month grid?
@@ -110,9 +109,7 @@ export async function loadCalendarEntries(): Promise<{
 /** Every entry, past and future — feeds the .ics subscription route. */
 export async function loadAllCalendarEntries(): Promise<CalendarEntryPublic[]> {
   const supabase = createAdminClient();
-  const res = await supabase
-    .from('calendar_entries')
-    .select('*')
+  const res = await datedEntries(supabase, '*')
     // The .ics feed is a PUBLIC subscription URL — a draft leaking here would
     // land in someone's phone calendar and never be noticed.
     .eq('status', 'published')

@@ -11,6 +11,7 @@ import { loadUpcomingMeetings, type BoardMeeting } from '@/lib/meeting-board';
 import { loadMissingBsaIds } from '@/lib/missing-bsa-ids';
 import type { Feature } from '../_components/feature-registry';
 import { AREA_LABELS } from '../_components/area-menu';
+import { datedEntries } from '@/lib/dated-entries';
 
 const cents = (n: number | string | null | undefined) => Math.round(Number(n ?? 0) * 100);
 
@@ -36,9 +37,7 @@ export async function loadThisWeek(sb: SupabaseClient, today: string = centralTo
     loadUpcomingMeetings(sb, 4, today)
       .then((ms) => ms.find((m) => !m.closed) ?? null)
       .catch(() => null),
-    sb
-      .from('calendar_entries')
-      .select('id, entry_date, title')
+    datedEntries(sb, 'id, entry_date, title')
       .eq('status', 'published')
       .gte('entry_date', today)
       .order('entry_date')

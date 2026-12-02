@@ -87,4 +87,23 @@ describe('cloneCalendarEntry', () => {
       }
     });
   });
+
+  // Posts Phase 1: a clone is a new post. It gets its own web address and is never born archived.
+  it('Leader_CloneGetsItsOwnSlug_AndIsNotArchived', async () => {
+    await admin.from('calendar_entries').update({ archived_at: '2027-11-01T12:00:00Z', archived_by: 'ZZVitest' }).eq('id', sourceId);
+    const fd = new FormData();
+    fd.set('source_id', String(sourceId));
+    fd.set('entry_date', '2027-10-17');
+    const res = await cloneCalendarEntry(fd);
+    if (res.id) entryIds.push(res.id);
+
+    const { data } = await admin.from('calendar_entries').select('id, slug, archived_at').in('id', [sourceId, res.id ?? -1]);
+    const src = data?.find((r) => r.id === sourceId);
+    const copy = data?.find((r) => r.id === res.id);
+    expect({ error: res.error, ownSlug: !!copy && copy.slug !== src?.slug, archived: copy?.archived_at ?? null }).toEqual({
+      error: undefined,
+      ownSlug: true,
+      archived: null
+    });
+  });
 });

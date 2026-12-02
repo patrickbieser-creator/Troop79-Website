@@ -27,6 +27,7 @@ import { typedInIdsIn, typedInPayload, type NewIngredient } from './scout-ingred
 import { loadPatrolNamesWith } from './menus-data';
 import { buildSnapshot, type MenuSnapshot } from './menu-snapshot';
 import type { Catalog, RestrictionKey } from './types';
+import { datedEntries } from '@/lib/dated-entries';
 
 /** A row on My menus. */
 export interface MenuSummary {
@@ -275,9 +276,7 @@ export async function listSharedMenusWith(
     entryIds = (data ?? []).map((r) => r.id as number);
     if (entryIds.length === 0) return [];
   } else {
-    const { data, error } = await sb
-      .from('calendar_entries')
-      .select('id')
+    const { data, error } = await datedEntries(sb, 'id')
       .eq('status', 'published')
       .or(`end_date.gte.${cutoff},and(end_date.is.null,entry_date.gte.${cutoff})`);
     if (error) throw new Error(`shelf outings: ${error.message}`);

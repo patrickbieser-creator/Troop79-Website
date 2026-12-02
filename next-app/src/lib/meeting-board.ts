@@ -17,6 +17,7 @@ import { fetchAllRows } from '@/lib/supabase/paginate';
 import { loadAdvancementCatalog, type AdvancementCatalog } from '@/lib/advancement-catalog';
 import { buildPickList, isPickFinished, rankOfKey, rankTrees, trayPicks, type FocusPickIn, type PickListView, type ScoutBoardView } from '@/lib/meeting-board-picklist';
 import { focusPicks, focusWordsMore, loadFocusTopics } from '@/lib/meeting-focus-db';
+import { datedEntries } from '@/lib/dated-entries';
 import {
   boardName,
   carryForward,
@@ -76,9 +77,7 @@ export async function loadUpcomingMeetings(sb: SupabaseClient, limit: number, to
     labels = ((cats ?? []) as { label: string }[]).map((c) => c.label);
   }
   if (!labels.length) return [];
-  const { data, error } = await sb
-    .from('calendar_entries')
-    .select(ENTRY_COLS)
+  const { data, error } = await datedEntries(sb, ENTRY_COLS)
     .in('category', labels)
     .eq('status', 'published')
     .gte('entry_date', today)
@@ -94,9 +93,7 @@ export async function loadUpcomingMeetings(sb: SupabaseClient, limit: number, to
  *  the caller filters on `closed`, as with loadUpcomingMeetings. */
 export async function loadPastMeetingRows(sb: SupabaseClient, today: string, labels: readonly string[], limit: number): Promise<BoardMeeting[]> {
   if (!labels.length) return [];
-  const { data, error } = await sb
-    .from('calendar_entries')
-    .select(ENTRY_COLS)
+  const { data, error } = await datedEntries(sb, ENTRY_COLS)
     .in('category', [...labels])
     .eq('status', 'published')
     .lt('entry_date', today)

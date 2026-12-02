@@ -1,7 +1,7 @@
 # Posts: News, Events and Meetings as One Thing That Grows
 
-**Status:** Planned. Decisions locked 2026-12-01; tech-lead APPROVE-WITH-CHANGES (folded in); prototypes in `prototypes/posts/`.
-Nothing is built.
+**Status:** Phase 1 built on branch `feat/posts-phase1` (worktree `.claude/worktrees/posts-phase1`), waiting for "ship"
+(D-404). Decisions locked 2026-12-01; prototypes in `prototypes/posts/`.
 **Started:** 2026-12-01
 **Priority:** High (Patrick asked for the plan and prototypes the same day)
 **Supersedes:** the "events are never articles" rule from Event→News promotion (D-079..D-084). It also absorbs the
@@ -313,7 +313,10 @@ Written before the implementation steps by design. Test names follow `{Persona}_
 - **routes:** `/news/<slug>` and `/events/<id>` 301 to `/posts/<slug>`; `/posts/<slug>` renders each template.
 - **delete:** `Leader_CannotDeletePost_WhenItHasSignupsOrLedgerRows`, and retire keeps history readable.
 - **tech-lead additions (2026-12-01):**
-  - every RPC and trigger that reads `entry_date` refuses an undated post (fails closed);
+  - an undated entry cannot own a dependent row (signup, agenda, attendance, ledger, card payment, money,
+    reimbursement, menu, health reminder) and can't use the meeting category. That is how every RPC and trigger that
+    reads `entry_date` fails closed: `entry_date` is never NULL, so per-RPC guards would be dead code (tech-lead,
+    2026-12-01). No SQL function scans `calendar_entries` by date range (checked 2026-12-01);
   - the census test passes: no raw calendar read outside the dated filter;
   - redirects keep the query string and the `/signup` path;
   - signup-confirmation email, preview and Stripe return URLs point at `/posts/<slug>`;
@@ -338,12 +341,17 @@ Written before the implementation steps by design. Test names follow `{Persona}_
     fail OPEN silently.
   - **Adding a date** sets `is_dated = true` and replaces `entry_date` with the event date. Removing it (allowed only
     while no signup, agenda or attendance exists) goes back to the publish date.
-  - **CHECK:** when `is_dated = false`, then `end_date`, `start_time` and `end_time` are null and `on_calendar` is
-    false. A trigger refuses an `event_signups` or `meetings` row for an undated post.
+  - **CHECK:** when `is_dated = false`, then `end_date`, `start_time`, `end_time` and `bucket_id` are null and
+    `on_calendar` is false. Triggers refuse, for an undated post: the meeting category; a signup, agenda,
+    attendance, ledger, card payment, money, reimbursement, menu or health-reminder row; and un-dating while any of
+    those exist. **Money needs a dated post** (troop79-specialist): a fundraiser that takes money gets a date. A
+    category can't become the meeting category while undated posts use it.
   - **One shared dated filter:** every calendar surface (month grid, ICS, sidebar, planner, roll call, meeting board,
-    invites, admin Upcoming/Past) reads through a helper (`datedEntries()`) or the `calendar_entries_dated` view, so
-    a missed call site can't leak a dateless post. A census test fails on a raw `from('calendar_entries')` read
-    outside an allowlist.
+    invites, admin Upcoming/Past) reads through `datedEntries()` (`lib/dated-entries.ts`), so a missed call site
+    can't leak a dateless post. No view: a `select *` view freezes its column list (tech-lead). The census test
+    (`tests/dated-entries-census.test.ts`) fails on a raw `from('calendar_entries')` outside a per-file allowlist
+    that gives each file's reason. Deliberately unfiltered: sitemap, admin search, home feed, the attendance audit and
+    the bucket-delete count.
 - **Story fields converge on the entry's names.** `details_md` (body), `description` (summary), `hero_media_id`.
   Add the article-only fields entries lack: `slug` (unique), `show_hero`, `author_role`, `published_at`, `pending`
   status, `archived_at`/`archived_by`. `type = recognition` becomes a category ("Recognition").
@@ -360,9 +368,16 @@ Written before the implementation steps by design. Test names follow `{Persona}_
   - og tags and JSON-LD for both shapes (`lib/seo.ts`);
   - media-in-use checks cover `hero_media_id`;
   - the `/category/[slug]` route and the Bugle link field.
-- **Slugs:** generated from the title for every existing entry (`winter-camp-2027`). The year is appended for
-  recurring titles, and `-2`, `-3` on collision against article slugs. A slug is fixed once published, and a
-  rename doesn't change it (the redirect map covers deliberate changes).
+- **Slugs** (built in Phase 1): filled by a database trigger on every insert path, the first free candidate of:
+  meeting category → `title-YYYY-MM-DD` (`troop-meeting-2026-12-06`); a title already ending in a year → the title;
+  otherwise title, title-year, title-date (`winter-camp`, `winter-camp-2027`, a monthly
+  `troop-committee-meeting-2027-03-11`); then `-2`, `-3`. Taken = another entry, an article slug, or a reserved
+  `/posts/` word (`submit`, `new`, `edit`…). Accents folded, apostrophes dropped, cut at 50 characters on a word.
+  The backfill runs in (entry_date, id) order and gives every instance of a recurring title its year (or its date,
+  when it recurs within a year). A slug is fixed once `published_at` is set (DB trigger); a deliberate rename is a
+  later RPC with a redirect.
+- **published_at** (Phase 1): stamped by the database on first publish. Backfill for existing published entries:
+  `least(created_at, entry_date noon Central)`, since the historical rows were imported after the fact.
 - **Routes:** `/posts/[slug]` replaces `/events/[id]` and `/news/[slug]`, and both old routes become permanent
   redirects through the map. `/events/<id>/signup` → `/posts/<slug>/signup` too, **keeping the query string**
   (`?household=`, `?saved=1`, `?welcome=1`). Drafts 404 on the post page, as at `lib/event-signup.ts:428`.
