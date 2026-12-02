@@ -19,7 +19,7 @@ import { siteUrl } from '@/lib/site-url';
 import { loadSiteText, reminderEmailCopy, paymentReminderEmailCopy } from '@/lib/site-text';
 import { fmtDateTime } from '@/lib/format-date';
 import { postPath } from '@/lib/post-paths';
-import { questionEditProblem } from '@/lib/signup-question-edit';
+import { cleanChoices, questionEditProblem } from '@/lib/signup-question-edit';
 import {
   backfillEventPrices,
   slotClaimants,
@@ -358,7 +358,7 @@ export async function addQuestion(
 ): Promise<Result> {
   await requireCapability('posts.write');
   if (!q.prompt.trim()) return { ok: false, error: 'Give the question a prompt.' };
-  if (q.input_type === 'choice' && q.choices.length === 0) {
+  if (q.input_type === 'choice' && cleanChoices(q.choices).length === 0) {
     return { ok: false, error: 'A choice question needs at least one option.' };
   }
   const supabase = createAdminClient();
@@ -368,7 +368,7 @@ export async function addQuestion(
     prompt: q.prompt.trim(),
     input_type: q.input_type,
     // The DB CHECK requires choices exactly when the type is 'choice'.
-    choices: q.input_type === 'choice' ? q.choices : null,
+    choices: q.input_type === 'choice' ? cleanChoices(q.choices) : null,
     applies_to: q.applies_to,
     required: leaderOnly ? false : q.required,
     leader_only: leaderOnly,
@@ -405,10 +405,10 @@ export async function updateQuestion(
     | { prompt: string; input_type: 'text' | 'number' | 'choice'; choices: string[] | null; leader_only: boolean; print_allowed: boolean }
     | null;
   if (!before) return { ok: false, error: 'That question is not on this signup.' };
-  const choices = q.input_type === 'choice' ? q.choices.map((c) => c.trim()).filter(Boolean) : [];
+  const choices = q.input_type === 'choice' ? cleanChoices(q.choices) : [];
   const after = { prompt: q.prompt, input_type: q.input_type, choices, leader_only: q.leader_only };
   const answers = (await questionAnswers(supabase, questionId)).map((a) => a.value);
-  const problem = questionEditProblem({ ...before, choices: before.choices ?? [] }, after, answers);
+  const problem = questionEditProblem({ ...before, choices: cleanChoices(before.choices ?? []) }, after, answers.map((a) => a.trim()));
   if (problem) return { ok: false, error: problem };
   const { error } = await supabase
     .from('signup_questions')

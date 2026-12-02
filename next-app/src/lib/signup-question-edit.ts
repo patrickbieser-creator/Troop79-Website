@@ -34,3 +34,8 @@ export function questionEditProblem(before: QuestionShape, after: QuestionShape,
   }
   return null;
 }
+
+/** A choice list as stored: trimmed, blanks dropped, duplicates removed (first one kept). */
+export function cleanChoices(choices: readonly string[]): string[] {
+  return [...new Set(choices.map((c) => c.trim()).filter(Boolean))];
+}

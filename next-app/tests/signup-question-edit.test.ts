@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { questionEditProblem, type QuestionShape } from '../src/lib/signup-question-edit';
+import { cleanChoices, questionEditProblem, type QuestionShape } from '../src/lib/signup-question-edit';
 
 /**
  * Editing a signup question (Posts decision 20's standards fix: questions could only be removed). A question that
@@ -38,5 +38,11 @@ describe('questionEditProblem', () => {
 
   it('Leader_CannotMoveAnAnsweredQuestion_BetweenFamiliesAndLeaders', () => {
     expect(questionEditProblem(shoe, { ...shoe, leader_only: true }, ['S'])).toMatch(/leader-only/);
+  });
+});
+
+describe('cleanChoices', () => {
+  it('Choices_AreTrimmedDedupedAndBlankless', () => {
+    expect(cleanChoices([' S', 'M', '', 'M ', 'L'])).toEqual(['S', 'M', 'L']);
   });
 });
