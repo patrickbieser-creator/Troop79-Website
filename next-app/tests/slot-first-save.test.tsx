@@ -61,13 +61,11 @@ function renderBoard(
       existingClaims={existingClaims}
       submitAction={vi.fn()}
       cancelAction={vi.fn()}
-      gateAction={vi.fn()}
       signOutAction={vi.fn()}
       hasExisting={existingClaims.length > 0}
       gateState="ready"
       signedInAs="Dana Bieser"
       canSwitchHousehold={false}
-      gateConfigured
     />
   );
 }

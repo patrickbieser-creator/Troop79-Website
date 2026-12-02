@@ -503,7 +503,6 @@
 .boardLede { font-size: 13.5px; line-height: 1.55; color: var(--text-body); margin-bottom: 16px; }
 .jobCue { font-size: var(--fs-xs); font-weight: 700; color: var(--navy); border: 1px solid var(--navy); border-radius: 3px; padding: 2px 8px; white-space: nowrap; }
 .slotTrigger:hover .jobCue { background: var(--navy); color: var(--warm-white); }
-.inlineGate { margin-top: 4px; }
 .boardStatus { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; background: var(--cream); border: none; border-radius: 4px; padding: 8px 12px; margin-bottom: 14px; font-size: 13px; color: var(--text-body); }
 .boardStatusActions { display: flex; gap: 14px; align-items: center; }
 .linkBtnQuiet { font-family: var(--font-ui); font-size: 12.5px; color: var(--text-meta); line-height: 1.5; }

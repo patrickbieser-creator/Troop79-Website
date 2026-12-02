@@ -156,7 +156,7 @@ export default async function EventSignupPage({
     />
   ) : null;
 
-  const { detail, audience, gatedIn, households, household, existing, existingClaims, gateState, slotFirst, locked, verdict, signedInAs, canSwitchHousehold } = ctx;
+  const { detail, audience, gatedIn, households, household, existing, existingClaims, slotFirst, locked, verdict, signedInAs, canSwitchHousehold } = ctx;
   const { entry, signup, prices, slots, questions, headcount } = detail;
 
   // The one-time passkey offer moved to the public layout (2026-08-27) — it
@@ -470,13 +470,12 @@ export default async function EventSignupPage({
                 hasExisting={existing.length > 0}
                 submitAction={submitSignupAction}
                 cancelAction={cancelSignupAction}
-                gateAction={familyGateAction}
                 signOutAction={logOutEverywhereAction}
-                gateState={gateState}
+                // This branch is past the page's troop-password gate, so the
+                // board has no anonymous state (see GateState).
+                gateState={household ? 'ready' : 'no-household'}
                 signedInAs={signedInAs}
                 canSwitchHousehold={canSwitchHousehold}
-                gateError={sp.gate}
-                gateConfigured={familyGateConfigured()}
               />
             </section>
           ) : (

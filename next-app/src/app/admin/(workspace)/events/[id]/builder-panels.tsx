@@ -969,6 +969,16 @@ export function BuilderPanels({
           </table>
         )}
 
+        {/* A refused Edit or Remove reports here while the Add-a-job card is
+            closed; with the card open it reports inside the card instead, next
+            to the Add button. Rendering it only inside the card made a refused
+            row edit look like nothing happened (2026-12-01). */}
+        {!addJobOpen && slotError && (
+          <p className={styles.err} role="alert">
+            {slotError}
+          </p>
+        )}
+
         {addJobOpen && (
         <form
           className={styles.addCard}

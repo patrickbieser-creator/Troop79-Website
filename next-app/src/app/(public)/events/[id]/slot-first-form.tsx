@@ -11,7 +11,6 @@ import type { Household } from '@/lib/households';
 import { formatTimeOfDay } from '@/lib/calendar-shared';
 import styles from './event-detail.module.css';
 import { SignupStatusBar } from './signup-status-bar';
-import { Notice } from '@/app/_components/notice';
 
 import { fmtDay } from '@/lib/format-date';
 
@@ -29,13 +28,12 @@ const EMPTY_CLAIMS: string[] = [];
  * again. Now there is a single list, and the gate comes to the job you
  * clicked instead of making you hunt for it.
  *
- * Three interaction states, all anchored at the row you clicked:
- *   anon         → inline "sign in with the troop password" panel
+ * Two interaction states, both anchored at the row you clicked:
  *   no-household → inline "find your family" search
  *   ready        → the member picker
- *
- * When not ready there is no outer <form>, so the inline gate can be its own
- * form (nested forms are invalid HTML and silently break submission).
+ * (No anonymous state: the signup page's troop-password gate always comes
+ * first, so the old inline password panel here was unreachable and was
+ * removed 2026-12-01.)
  */
 
 interface Person {
@@ -56,7 +54,9 @@ export interface ExistingClaim {
   comment?: string | null;
 }
 
-export type GateState = 'anon' | 'no-household' | 'ready';
+/** The board renders only after the signup page's troop-password gate, so
+ *  there is no anonymous state here: the page gate always comes first. */
+export type GateState = 'no-household' | 'ready';
 
 interface Match {
   household: Household;
@@ -77,10 +77,6 @@ const isEligible = (p: Person, s: SignupSlot) =>
 interface SlotRowShared {
   gateState: GateState;
   canSwitchHousehold: boolean;
-  gateConfigured: boolean;
-  gateError?: string;
-  gateAction: (fd: FormData) => void;
-  eventId: number;
   household: Household | null;
   people: Person[];
   query: string;
@@ -140,10 +136,6 @@ const SlotRow = memo(function SlotRow({
     const {
       gateState,
       canSwitchHousehold,
-      gateConfigured,
-      gateError,
-      gateAction,
-      eventId,
       household,
       people,
       query,
@@ -151,46 +143,6 @@ const SlotRow = memo(function SlotRow({
       onQueryChange,
       onGoToHousehold
     } = shared;
-
-    if (gateState === 'anon') {
-      return (
-        <div className={styles.memberPick}>
-          <p className={styles.pickPrompt}>Sign in to claim “{sl.label}”</p>
-          {!gateConfigured ? (
-            <p className={styles.gateLede}>
-              The family signup gate isn’t configured on this server yet.
-            </p>
-          ) : (
-            <form action={gateAction} className={styles.inlineGate}>
-              <input type="hidden" name="next" value={`/events/${eventId}`} />
-              <p className={styles.gateLede}>
-                One shared password for the whole troop — it’s in the Bugle each week, or ask any
-                leader. You’ll only enter it once on this device.
-              </p>
-              <div className={styles.gateRow}>
-                <input
-                  name="password"
-                  type="password"
-                  autoComplete="off"
-                  className={styles.gateInput}
-                  placeholder="Troop password"
-                  aria-label="Troop password"
-                />
-                <button type="submit" className={styles.gateBtn}>
-                  Sign in
-                </button>
-              </div>
-              {gateError === 'bad-password' && (
-                <Notice tone="error" className={styles.noticeGapTop}>That password didn’t match. Try again.</Notice>
-              )}
-              {gateError === 'missing' && (
-                <Notice tone="error" className={styles.noticeGapTop}>Please enter the troop password.</Notice>
-              )}
-            </form>
-          )}
-        </div>
-      );
-    }
 
     if (gateState === 'no-household' && !canSwitchHousehold) {
       return (
@@ -403,14 +355,11 @@ export default function SlotFirstForm({
   existingClaims,
   submitAction,
   cancelAction,
-  gateAction,
   signOutAction,
   hasExisting,
   gateState,
   signedInAs,
   canSwitchHousehold,
-  gateError,
-  gateConfigured,
   renderProbe
 }: {
   eventId: number;
@@ -432,7 +381,6 @@ export default function SlotFirstForm({
   existingClaims: ExistingClaim[];
   submitAction: (fd: FormData) => void;
   cancelAction: (fd: FormData) => void;
-  gateAction: (fd: FormData) => void;
   signOutAction: (fd: FormData) => void;
   hasExisting: boolean;
   gateState: GateState;
@@ -441,8 +389,6 @@ export default function SlotFirstForm({
   /** Household scope (2026-08-27): only a superuser sees the find-a-family
    *  search and "Change household"; a family is pinned to its own. */
   canSwitchHousehold: boolean;
-  gateError?: string;
-  gateConfigured: boolean;
   /** Test-only render-count probe (tests/slot-first-form-row-memo.test.tsx)
    *  — never passed in production, never touches markup. */
   renderProbe?: (slotKey: string) => void;
@@ -685,10 +631,6 @@ export default function SlotFirstForm({
     () => ({
       gateState,
       canSwitchHousehold,
-      gateConfigured,
-      gateError,
-      gateAction,
-      eventId,
       household,
       people,
       query,
@@ -696,16 +638,14 @@ export default function SlotFirstForm({
       onQueryChange: handleQueryChange,
       onGoToHousehold: goToHousehold
     }),
-    [gateState, canSwitchHousehold, gateConfigured, gateError, gateAction, eventId, household, people, query, matches, handleQueryChange, goToHousehold]
+    [gateState, canSwitchHousehold, household, people, query, matches, handleQueryChange, goToHousehold]
   );
   const gateCue =
-    gateState === 'anon'
-      ? 'Sign in to claim'
-      : gateState === 'no-household'
-        ? canSwitchHousehold
-          ? 'Choose the family'
-          : 'Ask a leader'
-        : 'Sign up';
+    gateState === 'no-household'
+      ? canSwitchHousehold
+        ? 'Choose the family'
+        : 'Ask a leader'
+      : 'Sign up';
 
   const jobList = (
     <>
@@ -747,9 +687,8 @@ export default function SlotFirstForm({
     </>
   );
 
-  // Not signed in / no family yet: the board stands alone, and each row can
-  // carry its own gate form. No outer <form> to nest inside.
-  // `asForm` matters: when the board stands alone (anon / no household) this
+  // No family yet: the board stands alone, with no outer <form> to nest inside.
+  // `asForm` matters: when the board stands alone (no household) this
   // is its own <form>. Inside the submit form it must NOT be — nested forms
   // are invalid HTML and React reports a hydration error.
   // One bar for both forms (Verified Signup, 2026-08-26) — says WHO is signed
@@ -772,11 +711,7 @@ export default function SlotFirstForm({
       <div className={styles.jobBoard}>
         {gateState === 'no-household' && statusBar(true)}
         <p className={styles.boardLede}>
-          {gateState === 'anon'
-            ? 'Pick a job below to sign in and claim it.'
-            : canSwitchHousehold
-              ? 'Pick a job below, then choose the family.'
-              : 'Pick a job below.'}
+          {canSwitchHousehold ? 'Pick a job below, then choose the family.' : 'Pick a job below.'}
         </p>
         {jobList}
       </div>

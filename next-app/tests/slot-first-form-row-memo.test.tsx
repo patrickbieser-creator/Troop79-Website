@@ -71,13 +71,11 @@ function renderTracked() {
       ]}
       submitAction={vi.fn()}
       cancelAction={vi.fn()}
-      gateAction={vi.fn()}
       signOutAction={vi.fn()}
       hasExisting
       gateState="ready"
       signedInAs="Dana Bieser"
       canSwitchHousehold={false}
-      gateConfigured
       renderProbe={probe}
     />
   );
