@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Posts Prototype</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Lora:ital,wght@0,400;0,600;1,400&family=Open+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="posts.css">
+<style>
+  .hub { max-width:960px; margin:0 auto; padding:28px 24px 64px; }
+  .hub h1 { font-family:var(--font-display); font-size:34px; color:var(--navy); margin:0 0 6px; }
+  .hub .lead { font-size:17px; line-height:1.7; margin:0 0 20px; }
+  .hub h2 { font-family:var(--font-ui); font-size:12px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--forest); border-left:3px solid var(--forest); padding-left:8px; margin:30px 0 12px; }
+  .spine { list-style:none; margin:0; padding:0; border-left:2px solid var(--border-mid); }
+  .spine li { position:relative; padding:0 0 16px 22px; }
+  .spine li::before { content:''; position:absolute; left:-7px; top:5px; width:12px; height:12px; border-radius:50%; background:var(--cream); border:2px solid var(--forest); }
+  .spine .when { font-family:var(--font-ui); font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--text-meta); }
+  .spine h3 { font-family:var(--font-display); font-size:19px; margin:2px 0 4px; color:var(--text-head); }
+  .spine p { margin:0 0 6px; font-size:15px; line-height:1.6; }
+  .go { font-family:var(--font-ui); font-size:12px; display:flex; flex-wrap:wrap; gap:4px 16px; }
+  .go a { color:var(--forest); font-weight:700; border-bottom:1px solid var(--forest); }
+  .pages { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; }
+  .pages a { display:block; background:var(--warm-white); border:1px solid var(--border-light); border-top:3px solid var(--border-mid); border-radius:2px; padding:12px 14px; }
+  .pages a:hover { border-top-color:var(--forest); box-shadow:var(--shadow-hover); }
+  .pages b { display:block; font-family:var(--font-display); font-size:17px; color:var(--text-head); margin-bottom:4px; }
+  .pages span { font-family:var(--font-ui); font-size:12px; color:var(--text-meta); line-height:1.5; }
+  .parity td:nth-child(2) { width:42%; }
+  .tally { font-family:var(--font-ui); font-size:13px; margin:0 0 4px; }
+</style>
+</head>
+<body class="pub">
+<div class="pc"><div class="pc-inner"><span class="pc-tag">Prototype</span><span>Posts, round 2. Plan: <code>Plans/Posts.md</code> (decisions 1–18). Yellow dashed areas on every page are prototype chrome, not product UI.</span></div></div>
+
+<main class="hub">
+  <h1>Posts</h1>
+  <p class="lead">A post starts as a title and a story. Adding a date lets it go on the calendar. From there it can open a signup, take an agenda and record attendance. When it is over, the recap is a deliberate fork: the planning post is archived with its history, and the recap is a new post. Every feature of today's news editor, calendar workbench and meeting agenda carries over; the <a href="#parity" style="color:var(--forest);font-weight:700">parity checklist</a> below links each one to where it is shown.</p>
+
+  <div class="pages">
+    <a href="admin-new-post.html"><b>Post editor</b><span>The workbench tab bar; the Post tab is the news editor (markdown, preview, media picker) plus Date &amp; place and Placement.</span></a>
+    <a href="admin-posts-list.html"><b>Posts list</b><span>Six tabs, A/S/R/O pills, Going, sorting, search, "N proposed", Front page order.</span></a>
+    <a href="post-page.html"><b>Public post page</b><span>HAT through every stage, the recap, a meeting and a campout with an agenda.</span></a>
+    <a href="post-signup.html"><b>Signup page</b><span>/posts/&lt;slug&gt;/signup: both family forms, every sign-in state, guests, payment.</span></a>
+    <a href="home.html"><b>Home page</b><span>Headline queue unchanged; "In Other News"; Troop Calendar and categories.</span></a>
+  </div>
+
+  <h2>The spine: the HAT trip, start to finish</h2>
+  <ol class="spine">
+    <li><span class="when">Oct 14, 2026 · News</span><h3>A leader writes the planning story</h3><p>"New post": title and story first, category News, no date. Placed In Other News.</p><p class="go"><a href="admin-new-post.html?stage=story">Editor</a><a href="post-page.html?stage=news">Public page</a></p></li>
+    <li><span class="when">Nov 3, 2026 · Upcoming</span><h3>Dates are set: Jul 17–24, 2027</h3><p>"+ Add a date" on the same post. The facts grid appears; "Troop calendar" is offered; it stays on the home page.</p><p class="go"><a href="admin-new-post.html?stage=dated">Editor</a><a href="post-page.html?stage=dated">Public page</a></p></li>
+    <li><span class="when">Jan 10, 2027 · Signups open</span><h3>Signup opens</h3><p>The Signup tab is today's builder. Roster, Money and Snapshot light up.</p><p class="go"><a href="admin-new-post.html?stage=signup&amp;tab=signup">Editor</a><a href="post-page.html?stage=signup">Public page</a></p></li>
+    <li><span class="when">Jun 2, 2027 · Signups open</span><h3>The itinerary goes on as an agenda</h3><p>Agenda only, no planner (decision 17).</p><p class="go"><a href="admin-new-post.html?stage=agenda&amp;tab=agenda">Editor</a><a href="post-page.html?stage=agenda">Public page</a></p></li>
+    <li><span class="when">Jul 26, 2027 · Past</span><h3>The trip is over</h3><p>Roll Call holds attendance. "Write the recap…" asks before anything changes.</p><p class="go"><a href="admin-new-post.html?stage=past">Editor</a><a href="post-page.html?stage=past">Public page</a></p></li>
+    <li><span class="when">Aug 3, 2027 · Archived + Recap</span><h3>The fork</h3><p>The planning post is archived with its signups, money, attendance and address. The recap is a new post, <code>hat-2027-recap</code>, linked both ways.</p><p class="go"><a href="admin-new-post.html?stage=archived">Archived editor</a><a href="admin-new-post.html?stage=recap">Recap editor</a><a href="post-page.html?stage=archived">Archived page</a><a href="post-page.html?stage=recap">Recap page</a></p></li>
+  </ol>
+
+  <h2 id="not-replicated">Signup: what the prototype does not replicate, and why</h2>
+  <ul style="font-family:var(--font-ui);font-size:14px;line-height:1.6">
+    <li><b>Server behavior.</b> Saves, dry runs, backfill counts and validation run on prototype data. The messages are copied from <code>events/actions.ts</code>; the numbers are invented.</li>
+    <li><b>The message editor's real renderer.</b> The Customize preview fills merge fields with sample values and shows paragraphs, not the real email HTML (<code>renderMarkdownEmail</code>).</li>
+    <li><b>The one-time code email, the WebAuthn passkey ceremony and Stripe checkout.</b> The buttons that start them are shown ("Email me a code", "Sign in with a passkey" with its "Waiting for your device…" state, "Pay $X by card"); what happens after the click is unchanged and lives elsewhere.</li>
+    <li><b>Analytics events</b> (<code>event_signup_view / start / complete</code>): nothing visible to show.</li>
+    <li><b>Copied faithfully, though they break current rules or read oddly</b> (worth fixing in the build):
+      <ul>
+        <li>The Jobs "When" column prints raw ISO dates.</li>
+        <li>The price and job edit Saves use the legacy blocked shape, where the reason is only a tooltip.</li>
+        <li>A refused job edit puts its reason in <code>slotError</code>, which only shows inside the "Add a job" card, so with that card closed the leader sees nothing.</li>
+        <li>Questions and assignment sets have no edit row, only Remove.</li>
+        <li>The slot-first board's own pre-sign-in state (an inline troop-password gate on each job) can't be reached from the signup page, which shows its page-level gate first. Removed from the live app in v1.276.2, and from the prototype.</li>
+      </ul></li>
+  </ul>
+
+  <h2 id="parity">Parity checklist (Plans/Posts.md, Feature parity inventory)</h2>
+  <p class="tally" id="tally"></p>
+  <div id="parityTables"></div>
+</main>
+
+<script src="posts.js"></script>
+<script>
+(function () {
+  var E = 'admin-new-post.html?stage=', P = 'post-page.html?stage=', L = 'admin-posts-list.html', H = 'home.html';
+  /* [feature, link or null, where / note] — null link means unchanged; the note says where it lives. */
+  var GROUPS = [
+    ['Editor: story and content', [
+      ['Split-pane markdown editor, live preview, always on (stacks below 900 px)', E + 'story', 'Post tab'],
+      ['Preview identical to the public page', E + 'recap', 'Post tab preview = post-page body renderer'],
+      ['Insert toolbar: Image (caption, link none/full/URL), Gallery, Gallery Link (URL, caption, cover), Video, Table', E + 'story', 'Post tab › Story'],
+      ['Click a preview block to edit that markdown span', E + 'recap', 'Hover a gallery, video or image › Edit'],
+      ['Markdown cheat sheet (collapsible)', E + 'story', 'Under the story textarea'],
+      ['Media picker: newest 60, search, alt text required, drag-drop upload resized in browser, keep-original', E + 'story', 'Insert Image / Choose hero image'],
+      ['Hero image + Remove; "Show at the top of the post" (hidden hero still feeds card and og:image)', E + 'dated', 'Post tab › Story'],
+      ['One Summary in inline markdown', E + 'dated', 'Post tab › Story'],
+      ['Web address follows the title until publish, then frozen; manual change warns', E + 'story', 'Type a title; compare with Dated'],
+      ['Published-on date with backdating', E + 'dated', 'Post tab › Story'],
+      ['Byline + Leader/Scout, blank keeps current', E + 'meeting', 'Byline by a scout'],
+      ['One category (decision 3)', E + 'story', 'Category select'],
+      ['Draft / Published / Pending; Save draft · Publish · Discard; dirty-gated; leave guard; Saving… → Done', E + 'story', 'EditBar'],
+      ['"View public page" / "Preview (unpublished)"', E + 'recap', 'Title line; draft banner + noindex unchanged on the server'],
+      ['Audit row on every action; author stamped on create', null, 'unchanged — server actions'],
+      ['Every save refreshes /, /posts, the post, /calendar.ics, admin lists, old path', null, 'unchanged — revalidate, with the new paths']]],
+    ['Placement and visibility', [
+      ['status (draft hides from feed, page and signup)', E + 'recap', 'Draft recap'],
+      ['on_calendar → "Troop calendar", dated posts only', E + 'dated', 'Post tab › Placement'],
+      ['Auto-archive date; manual Archive / Unarchive', E + 'archived', 'Placement › Archive on; More actions…'],
+      ['Featured / Promoted → Headline / In Other News / not on the home page', E + 'dated', 'Post tab › Placement'],
+      ['Promo start/end → Show from / until, defaults as placeholders, never silently cleared', E + 'dated', 'Post tab › Placement'],
+      ['Front page order (drag; first = headline)', L, 'Front page order panel'],
+      ['"N stories submitted" → "N proposed"; admin home inbox', L, 'Notice above the tabs; home inbox unchanged — admin home']]],
+    ['List screen', [
+      ['Tabs Drafts · Proposed · News · Upcoming · Past · Archived, counts follow the filter', L, ''],
+      ['URL-debounced search, category filter, sortable columns, 25 per page', L, 'Search writes ?q='],
+      ['A/S/R/O status pills, each linking to its layer', L, 'Status column'],
+      ['Going column', L, ''],
+      ['+ Add Event dialog → "New post" page', E + 'story', ''],
+      ['Clone (copies agenda, signup, prices, jobs, questions, resources; shifts dates; drops people)', E + 'past', 'More actions… › Clone…'],
+      ['Merge (preview, then confirm)', L, '⋯ › Merge…'],
+      ['Delete: agenda warning, dry run, second confirm; data → archive only', L, '⋯ on the Dec 6 meeting (Upcoming, Include meetings)'],
+      ['Admin record search', null, 'unchanged — admin-record-search.ts, retargeted to posts in Phase 3']]],
+    ['Layers', [
+      ['Signup › Enable a signup (category defaults, deadline 5 days before at 9 PM)', E + 'dated&tab=signup', 'Signup tab on a dated post with no signup'],
+      ['Signup › Blocks: attendance, drivers, permission slip, AHMR Part C, waitlist (save at once), hints, job-first note', E + 'agenda&tab=signup', 'Signup tab › Blocks'],
+      ['Signup › Guests: No guests / Count only / Named guests, per-mode hint, family prompt, count-mode price warning', E + 'agenda&tab=signup', 'Signup tab › Blocks › Guests'],
+      ['Signup › Settings: deadline, capacity, who it\'s for, open/closed, payment note, household question', E + 'agenda&tab=signup&sbtab=settings', 'Builder tab Settings'],
+      ['Signup › Bugle “Register Now” link with Copy', E + 'agenda&tab=signup&sbtab=settings', 'Settings, under the household question'],
+      ['Signup › Confirmation email: on/off, family receipt, leader notification, templates, Customize… dialog (merge fields, preview as a household, plain text), Reset to template, 5 leader addresses with checks, Save/Discard', E + 'agenda&tab=signup&sbtab=settings', 'Under Settings'],
+      ['Signup › Price tiers: add, inline edit (dirty-gated Save, label required), remove, price note, Apply to existing entries, count-mode warning', E + 'agenda&tab=signup&sbtab=prices', 'Builder tab Price tiers'],
+      ['Signup › Jobs: what families see it called, list with codes, task / no-attendance tags, off-event-date note, inline edit, Duplicate, two-step Remove with claimants, Add a job form (Enter adds); add and edit refuse a bad code, a duplicate code, a shift without times and (edit) Needed below the claimed count, with updateSlot’s messages', E + 'agenda&tab=signup&sbtab=jobs', 'Builder tab Jobs'],
+      ['Signup › Questions: list with tags, prints toggle for free-text leader columns, two-step Remove with answers, add row (types, options, who, required, leader only), leader-column presets', E + 'agenda&tab=signup&sbtab=questions', 'Builder tab Questions'],
+      ['Signup › Assignments: category presets, set rows (kind, groups, placed, capacity; Cars stay off this list and come from Drivers), families pick / families see it, Remove with placed-count warning, add a set', E + 'agenda&tab=signup&sbtab=assignments', 'Builder tab Assignments; every group set, Cars included, becomes a tab'],
+      ['Signup tab always offers Enable a signup on a dated post, even after the date; Money tab greyed until there are prices or payments', E + 'past&tab=signup', 'Remove the signup on Past, then look at the tabs'],
+      ['Signup › Remove signup from this event (dry run counts entries, then confirm)', E + 'agenda&tab=signup', 'Bottom of the Signup tab'],
+      ['Roster', E + 'signup&tab=roster', 'unchanged — A/rosters/[id]/ in the Roster tab'],
+      ['Money (band, ledger, person panel, expenses, milestones, bucket)', E + 'signup&tab=money', 'unchanged — A/rosters/[id]/money/'],
+      ['Snapshot / print', E + 'signup&tab=snapshot', 'unchanged — A/rosters/[id]/snapshot/'],
+      ['Agenda: logistics, sessions in pre-meeting/agenda, own status, plan tray → promote', E + 'meeting&tab=agenda', 'Agenda tab'],
+      ['Roll Call: Scouts/Webelos/Leaders/Adults/Inactive scouts/Guests tabs (pill = present), credit note, search across tabs, multi-column list, saves as you go, quantities when the unit is not each, Mark everyone who signed up, signup mismatch box', E + 'past&tab=rollcall', 'Roll Call tab'],
+      ['Resources (event links, carried by clone/merge)', P + 'dated', 'Public page; still no editor (gap noted in the plan)']]],
+    ['Public post page and surfaces', [
+      ['Category chip, headline, byline + date, hero, body, category links', P + 'recap', ''],
+      ['Facts grid When/Where/Signup/Cost, "No signup needed"', P + 'meeting', 'Shown whenever dated'],
+      ['Agenda block whenever the post has an agenda', P + 'campout', 'Campout with an agenda'],
+      ['Prev / next scoped to the category', P + 'meeting', 'Foot of a meeting'],
+      ['Resources, tiers + payment methods + milestones, job coverage bars, AHMR notice', P + 'signup', 'Outing menus: unchanged — menu link block'],
+      ['{{gallery}}, {{gallerylink}}, {{video}} and image figures', P + 'recap', ''],
+      ['Who went: adults full name, scouts "First L."', P + 'recap', ''],
+      ['Signup page at /posts/<slug>/signup', 'post-signup.html', 'The Sign up button on the post page goes here'],
+      ['Back to calendar returns to the exact view', P + 'dated', 'Foot link'],
+      ['Calendar list + month grid, filter, search, subscribe, calendar.ics', null, 'unchanged — /calendar (dated posts only)'],
+      ['/news index + archive, /category/[slug]', null, 'unchanged — becomes /posts; category page as is'],
+      ['Home: headline queue, In Other News, Troop Calendar sidebar, category cloud', H, ''],
+      ['"Propose a post" (sign-in, 120/20k limits, pending in code, byline from session)', E + 'famview', ''],
+      ['SEO: Article and Event JSON-LD, breadcrumbs, og:image, sitemap, signup noindex', null, 'unchanged — lib/seo.ts, both shapes'],
+      ['Emails: signup confirmation and reminders, links → /posts/<slug>', E + 'signup&tab=signup', 'Confirmation email panel']]],
+    ['Public signup page (/posts/<slug>/signup)', [
+      ['Troop password gate, wrong / missing password notices', 'post-signup.html?gate=password', ''],
+      ['Gate not configured: FAMILY_PASSWORD unset (page and job board) and ?gate=not-configured', 'post-signup.html?gate=password&gatecfg=no', ''],
+      ['Sign in to sign up; a scout signed in is asked for a parent', 'post-signup.html?gate=signin', ''],
+      ["Bugle-link sign-in, all three variants: one adult (“Continue as…”), a scout's address (one button per parent, or the no-parent-email message), a shared address (“Who’s signing in?”), plus the passkey button", 'post-signup.html?gate=hinted&passkey=yes', ''],
+      ['Status bar: signed in as, “— signing up the X household”, “— signing up Erik Lindqvist” for an adult with no troop scout, Sign out', 'post-signup.html?gate=ready&existing=saved', ''],
+      ['Leader picks a household, then Change household stays reachable', 'post-signup.html?gate=household', ''],
+      ['Household picker (scouts and adults, 2+ letters, household meta) and “no household on record”', 'post-signup.html?gate=household', ''],
+      ['Sign out of the family gate, only for a visitor who came in through the troop password', 'post-signup.html?gate=ready', ''],
+      ['Who it’s for: Scouts section hidden for adults-only or a household with no scouts; Adults section hidden for scouts-only', 'post-signup.html?gate=ready&audience=adults', ''],
+      ['Person-first RSVP per scout and adult; pressing the chosen answer again goes back to the one before, or clears it', 'post-signup.html?gate=ready', ''],
+      ['Price per person (auto when one tier applies, else a picker) and days for per-day prices, capped at 30', 'post-signup.html?gate=ready', ''],
+      ['Questions per person, shown only to their class (scouts / adults / both)', 'post-signup.html?gate=ready', ''],
+      ['Drive there / back and seats including you (capped at 99); ride status per leg; own leg times for Attending and Driver-only adults', 'post-signup.html?gate=ready', ''],
+      ['Groups families pick (Tents, full groups disabled), for an attending adult even when Drivers is off', 'post-signup.html?gate=ready&drivers=off', ''],
+      ['Add another parent or guardian, only for a stored household', 'post-signup.html?gate=ready', ''],
+      ['Named guests (on-record picks, “Use X again” fills the phone, class, phone, price) and counted guests; locked until someone attends', 'post-signup.html?gate=ready', ''],
+      ['Jobs on the family form, only when the signup has jobs', 'post-signup.html?gate=ready&jobs=off', ''],
+      ['Household total, only when there are prices; paid so far, still due; notes', 'post-signup.html?gate=ready&existing=saved', ''],
+      ['How will you pay?: card only when Stripe is live, scout account only with scouts in the household, Venmo/PayPal only when configured; card wording on Save and Pay by card only when live', 'post-signup.html?gate=ready&existing=saved&card=off', ''],
+      ['Health-form nudge, placements, AHMR Part C, capacity', 'post-signup.html?gate=ready&existing=saved', ''],
+      ['Submit family signup / Save changes / Saved, Cancel our whole signup, Saving… overlay and Done flash', 'post-signup.html?gate=ready&existing=saved', ''],
+      ['Card return: “Recording your card payment…”, then “This is taking longer than usual…” after 20 refreshes (about a minute); paid; card cancelled', 'post-signup.html?gate=ready&existing=saved&banner=cardrecording', ''],
+      ['Slot-first job board: days, fill bars, cues per sign-in state, claimant chips with ×, notes per claimed job, full-job note that clears after 5 s, recap', 'post-signup.html?form=slot&gate=ready&existing=saved', ''],
+      ['Slot-first guests follow the guest mode: named rows with “Guest — class” recap lines, counted guests, or none', 'post-signup.html?form=slot&gate=ready&existing=saved&guests=named', ''],
+      ['Slot-first family search with its own no-match wording', 'post-signup.html?form=slot&gate=household', ''],
+      ['Signups closed; no signup for this event', 'post-signup.html?gate=closed', '']]],
+    ['Meeting machinery (meeting-only by design)', [
+      ['Planner, board, emails, invites, family answers, attendance prompt', E + 'meeting&tab=agenda', 'Agenda tab links on a meeting; absent on a campout (decision 17)']]]
+  ];
+  var total = 0, shown = 0;
+  document.getElementById('parityTables').innerHTML = GROUPS.map(function (g) {
+    return '<table class="parity"><caption>' + g[0] + '</caption><thead><tr><th scope="col"><span class="sr-only">Status</span></th><th scope="col">Feature</th><th scope="col">Where</th></tr></thead><tbody>' +
+      g[1].map(function (r) { total++; if (r[1]) shown++;
+        return '<tr><td class="ok" aria-label="Covered">✓</td><td>' + PC.esc(r[0]) + '</td><td>' + (r[1] ? '<a href="' + r[1] + '">' + (r[2] ? PC.esc(r[2]) : 'Shown') + '</a>' : PC.esc(r[2])) + '</td></tr>';
+      }).join('') + '</tbody></table>';
+  }).join('');
+  document.getElementById('tally').textContent = total + ' rows: ' + shown + ' shown in a prototype, ' + (total - shown) + ' unchanged and named where they live.';
+})();
+</script>
+</body>
+</html>

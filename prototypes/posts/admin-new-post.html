@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Post Editor</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Lora:ital,wght@0,400;0,600;1,400&family=Open+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="posts.css">
+<style>
+  .field.bad .input, .field.bad .textarea { border-color:var(--admin-danger); outline:2px solid var(--admin-danger); outline-offset:-1px; }
+  .field .err { font-size:12px; color:var(--admin-danger-dark); margin-top:4px; font-weight:600; }
+  .problem { font-size:12px; color:var(--admin-danger-dark); font-weight:600; }
+  .flash { font-size:12px; color:var(--admin-forest-dark); font-weight:700; }
+  .eyebrow { font-size:11px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--admin-gray-500); }
+  .removebtn:disabled { color:var(--admin-gray-400); cursor:not-allowed; text-decoration:none; }
+  .why-off { font-size:11px; color:var(--admin-gray-500); margin-left:6px; }
+  .flag { border:1px solid var(--admin-gray-200); border-radius:3px; padding:1px 6px; font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--admin-gray-700); }
+  .formpanel .sec:last-child { padding-bottom:6px; }
+  .placement label.radiocard { padding:8px 12px; margin-bottom:6px; }
+  .mini td input[type=number] { width:56px; }
+</style>
+</head>
+<body class="adm" id="body">
+
+<!-- ═══ Prototype chrome — not product UI ═══ -->
+<div class="pc" role="region" aria-label="Prototype controls">
+  <div class="pc-inner">
+    <span class="pc-tag">Prototype</span>
+    <a href="index.html">&larr; Hub</a>
+    <span class="pc-grp"><span class="pc-lbl" id="lblStage">Stage (time travel)</span><span id="segStage" aria-labelledby="lblStage"></span></span>
+    <span class="pc-grp"><span class="pc-lbl">Today is</span><span class="pc-today" id="pcToday"></span></span>
+    <button type="button" class="btn sm" id="pcFill" hidden>Fill in the HAT story</button>
+    <p class="pc-note" id="pcNote"></p>
+  </div>
+</div>
+
+<div id="chrome"></div>
+<main class="page" id="page"></main>
+
+<script src="posts.js"></script>
+<script src="posts-blocks.js"></script>
+<script src="signup-builder.js"></script>
+<script>
+(function () {
+  'use strict';
+  var esc = PC.esc;
+
+  /* ── Content ─────────────────────────────────────────────────────── */
+  var HAT_TITLE = 'HAT 2027: Rocky Mountain National Park';
+  var HAT_SUMMARY = 'Eight days in the Colorado Rockies next July, for scouts 14 and up. [Interest meeting](/posts/troop-meeting-2026-11-15) after the Nov 15 meeting.';
+  var HAT_BODY = 'Next summer\'s high adventure trip is **Rocky Mountain National Park**: four nights backpacking in the Wild Basin area, a day on Trail Ridge Road, and two long days of driving each way.\n\n![Scouts looking at a trail map of Wild Basin](https://cdn.troop-79.com/2026/hat-interest-meeting.jpg "Planning the route at the October PLC.")\n\n## Who can go\n\nScouts who are 14 by July 1, 2027 and hold First Class. Adults need Youth Protection Training and a current Annual Health and Medical Record, parts A, B and C.\n\n## What it will cost\n\n| Who | Cost | Deposit |\n| --- | --- | --- |\n| Scout | $1,150 | $300 |\n| Adult | $950 | $300 |\n\nWreath sale credit counts toward it.\n\n## Getting ready\n\nShakedown hikes start in April. Come to the interest meeting after the November 15 troop meeting.';
+  var RECAP_BODY = 'Eleven scouts and four adults spent July 17 to 24 in Rocky Mountain National Park. We hiked **38 trail miles** in Wild Basin and camped two nights at Thunder Lake, about 10,600 feet.\n\n{{gallery: https://cdn.troop-79.com/2027/thunder-lake-camp.jpg::Tents above Thunder Lake at dawn | https://cdn.troop-79.com/2027/ouzel-falls.jpg::The crew in rain gear at Ouzel Falls | https://cdn.troop-79.com/2027/trail-ridge-elk.jpg::Elk crossing Trail Ridge Road | https://cdn.troop-79.com/2027/mount-alice-saddle.jpg::Two scouts at the Mount Alice saddle | https://cdn.troop-79.com/2027/shakedown-3.jpg::Full packs on the Ice Age Trail | https://cdn.troop-79.com/2027/bear-lake.jpg::Bear Lake | https://cdn.troop-79.com/2026/hat-interest-meeting.jpg::Planning night}}\n\n## Highlights\n\n- Ouzel Falls on day one, in the rain\n- Owen M. and Ethan K. led the summit attempt on Mount Alice; weather turned them back at the saddle\n- Every scout finished the trek\n\n{{video: https://www.youtube.com/watch?v=hat2027trek | Two minutes of Wild Basin, filmed by Caleb N.}}\n\n{{gallerylink: https://photos.app.goo.gl/hat2027 | All 412 photos from the trip, shared by the families. | https://cdn.troop-79.com/2027/thunder-lake-camp.jpg}}';
+  var MTG_BODY = 'Last meeting before the Christmas Party. Bring your Winter Camp permission slip and your patrol\'s menu draft.';
+  var PANTRY = 'The Hawk patrol asked if the troop could spend a Saturday morning at the St. Vincent de Paul pantry on Mitchell Street before Christmas. They need about 15 volunteers. December 12 or 19 would work for the pantry.';
+
+  var CATEGORIES = [
+    ['News', '#8b6914'], ['Troop Meeting', '#1e3a4a'], ['Campout / Overnight', '#3d5a3e'], ['Day Activity / Outing', '#4a6741'],
+    ['High Adventure', '#2d6a4f'], ['Summer Camp', '#527554'], ['Service Project', '#6a5d3a'], ['Fundraiser', '#8b6914'],
+    ['Advancement Event', '#2f6b7a'], ['Training', '#7a4a6a'], ['Recognition', '#5a3d6a'], ['Leadership / Planning', '#4c5c6a'],
+    ['Recruiting / Outreach', '#a04a3d'], ['Social', '#a04a3d']
+  ];
+  var SCOUTS = ['Ethan Kowalski', 'Owen Martinez', 'Liam Brennan', 'Noah Vang', 'Diego Okafor', 'Henry Schultz', 'Caleb Nguyen', 'Isaac Lindqvist', 'Marcus Bell', 'Samuel Reyes', 'Jonah Weber'];
+  var LEADERS = ['Dan Kowalski', 'Patrick Bieser', 'Tom Brennan'];
+  var ADULTS = ['Rachel Martinez'];
+  var INACTIVE = ['Theo Duran'];
+
+  var BASE = {
+    title: '', slug: '', slugTouched: false, summary: '', body: '', heroUrl: '', showHero: true,
+    byline: 'Patrick Bieser', role: 'leader', category: 'News', publishedOn: '',
+    hasDate: false, start: '', end: '', startTime: '', endTime: '', dayNote: '', location: '',
+    placement: 'other', pinned: false, showFrom: '', showUntil: '', onCalendar: true, archiveOn: '',
+    signup: false, agenda: false, att: '', recapOf: '', recapLink: ''
+  };
+  var KEYS = Object.keys(BASE);
+  function mk(o) { var d = JSON.parse(JSON.stringify(BASE)); for (var k in o) d[k] = o[k]; return d; }
+  function merge() { var o = {}; for (var i = 0; i < arguments.length; i++) for (var k in arguments[i]) o[k] = arguments[i][k]; return o; }
+  var HAT = { title: HAT_TITLE, slug: 'hat-2027-rocky-mountain', summary: HAT_SUMMARY, body: HAT_BODY, heroUrl: 'https://cdn.troop-79.com/2026/hat-interest-meeting.jpg', showHero: false,
+    byline: 'Dan Kowalski', role: 'leader', category: 'High Adventure', publishedOn: 'Oct 14, 2026', placement: 'other' };
+  var DATED = { hasDate: true, start: 'Jul 17, 2027', end: 'Jul 24, 2027', startTime: '5:00 AM', endTime: '9:00 PM', dayNote: 'Sat', location: 'Rocky Mountain National Park, Estes Park, CO' };
+  var WENT = SCOUTS.filter(function (n) { return n !== 'Jonah Weber'; }).concat(LEADERS, ADULTS).join('|');
+
+  var STAGES = {
+    story:   { label: 'New post', today: 'Oct 14, 2026', status: 'new', data: mk({}),
+               note: '"New post" asks for a title and a story. Category defaults to News; no date; the web address follows the title. Try the insert toolbar, or "Fill in the HAT story", then "+ Add a date" under Date & place.' },
+    dated:   { label: 'Dated', today: 'Nov 3, 2026', status: 'published', data: mk(merge(HAT, DATED)),
+               note: 'Same post with a date: the facts grid appears in the preview, "Troop calendar" appears under Placement, and the Agenda tab turns into "+ Add agenda" and the Signup tab opens "Enable a signup" (decision 20). The web address is frozen because it is published.' },
+    signup:  { label: 'Signups open', today: 'Jan 10, 2027', status: 'published', data: mk(merge(HAT, DATED, { signup: true })),
+               note: 'Signup added. Open the Signup tab: today’s builder, working: every block and setting, price tiers, jobs, questions, assignment sets, the confirmation email and the Bugle link. Roster, Snapshot, one tab per assignment set and (once there are prices) Money are live now.' },
+    agenda:  { label: 'Agenda added', today: 'Jun 2, 2027', status: 'published', data: mk(merge(HAT, DATED, { signup: true, agenda: true })),
+               note: 'An agenda on a High Adventure post: the agenda editor and the public block only. No planner, board or invites (decision 17).' },
+    past:    { label: 'Past', today: 'Jul 26, 2027', status: 'published', data: mk(merge(HAT, DATED, { signup: true, agenda: true, att: WENT })),
+               note: 'The last day has passed. "Write the recap…" is in the save bar; nothing changes until you choose in its dialog. Roll Call has the attendance.' },
+    archived:{ label: 'Archived promo', today: 'Aug 3, 2027', status: 'archived', data: mk(merge(HAT, DATED, { signup: true, agenda: true, att: WENT, recapLink: 'hat-2027-recap', placement: 'none' })),
+               note: 'After option (a): the planning post is archived. It keeps its date, signups, money, attendance and web address, and links to the recap. It is next year\'s template (More actions… › Clone).' },
+    recap:   { label: 'Recap (new post)', today: 'Aug 3, 2027', status: 'draft', data: mk({ title: 'HAT 2027: Eight Days in Rocky Mountain National Park', slug: 'hat-2027-recap', summary: 'Eleven scouts, four adults, 38 trail miles and two nights at Thunder Lake.', body: RECAP_BODY, heroUrl: 'https://cdn.troop-79.com/2027/thunder-lake-camp.jpg', showHero: true, byline: 'Dan Kowalski', category: 'High Adventure', recapOf: 'hat-2027-rocky-mountain', placement: 'headline' }),
+               note: 'The recap is a new post, copied from the promo: story, hero, category. No date, signup or agenda. Gallery, video and gallery-link tokens render in the preview; hover one and press Edit.' },
+    meeting: { label: 'Meeting', today: 'Dec 1, 2026', status: 'published', data: mk({ title: 'Troop Meeting', slug: 'troop-meeting-2026-12-06', summary: '', body: MTG_BODY, byline: 'Liam Brennan', role: 'scout', category: 'Troop Meeting', publishedOn: 'Dec 1, 2026', hasDate: true, start: 'Dec 6, 2026', startTime: '6:30 PM', endTime: '8:00 PM', location: 'Fellowship Hall', placement: 'none', agenda: true }),
+               note: 'A meeting-category post. Home page defaults to "Not on the home page" (decision 13). Its agenda keeps the planner, board and emails.' },
+    famview: { label: 'Proposed: family', today: 'Nov 18, 2026', status: 'proposed', family: true, data: mk({ title: 'Food Pantry Service Day at St. Vincent de Paul', body: PANTRY, byline: 'Maria Okafor' }),
+               note: 'A parent proposes a post from "Propose a post" (today\'s /news/submit rules: sign-in, 120-character title, 20k body, byline from the session). Story only.' },
+    propose: { label: 'Proposed: leader', today: 'Nov 19, 2026', status: 'proposed', data: mk({ title: 'Food Pantry Service Day at St. Vincent de Paul', slug: 'food-pantry-service-day', body: PANTRY, byline: 'Maria Okafor' }),
+               note: 'The leader sees the proposal with Approve, which publishes it straight away as News (decision 11). Date & place and the layer tabs stay greyed until then.' }
+  };
+
+  /* ── State ───────────────────────────────────────────────────────── */
+  var st = {};
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function load(key, notice) {
+    var s = STAGES[key];
+    st = { key: key, today: s.today, status: s.status, family: !!s.family, saved: clone(s.data), draft: clone(s.data), tab: 'post',
+           tried: false, flash: '', notice: notice || '', prompt: null, signupSub: 'settings' };
+    document.getElementById('pcToday').textContent = s.today;
+    document.getElementById('pcNote').textContent = s.note;
+    document.getElementById('pcFill').hidden = key !== 'story';
+    document.getElementById('chrome').innerHTML = st.family ? PC.publicChrome('', 'Wednesday, November 18, 2026') : PC.adminChrome('Posts');
+    document.getElementById('body').className = st.family ? 'pub' : 'adm';
+    /* The Signup tab's builder state (signup-builder.js), one per stage: none before a signup exists. */
+    SB.seed(key, !st.saved.signup ? 'none' : (key === 'agenda' || key === 'past' || key === 'archived') ? 'people' : 'empty');
+    render();
+  }
+
+  var t = function (s) { var d = Date.parse(s); return isNaN(d) ? null : d; };
+  function isPast(d) { var e = t(d.end || d.start); return d.hasDate && e != null && e < t(st.today); }
+  function families() { return st.saved.signup && t(st.today) >= t('Jan 12, 2027') ? 11 : 0; }
+  function hasData() { return families() > 0 || !!st.saved.att; }
+  function isMeeting(d) { return (d || st.draft).category === 'Troop Meeting'; }
+  function slugify(s) { return s.toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60); }
+  function live() { return st.status === 'published' || st.status === 'archived'; }
+
+  function stageOf(d, status) {
+    if (status === 'proposed') return ['proposed', 'Proposed'];
+    if (status === 'new' || status === 'draft') return ['draft', 'Draft'];
+    if (status === 'archived') return ['past', 'Archived'];
+    if (!d.hasDate) return ['news', 'News'];
+    var now = t(st.today), s = t(d.start), e = t(d.end || d.start);
+    if (now < s) return d.signup ? ['open', 'Signups open'] : ['upcoming', 'Upcoming'];
+    if (now <= e) return ['upcoming', 'Happening'];
+    return ['past', 'Past'];
+  }
+  function dirtyCount() { return KEYS.filter(function (k) { return st.draft[k] !== st.saved[k]; }).length; }
+  function problems() {
+    var p = [];
+    if (!st.draft.title.trim()) p.push({ k: 'title', msg: 'add a title' });
+    if (st.draft.hasDate && !t(st.draft.start)) p.push({ k: 'start', msg: 'add a start date' });
+    return p;
+  }
+  function catColor(c) { return (CATEGORIES.filter(function (x) { return x[0] === c; })[0] || [0, '#6d7580'])[1]; }
+  function addDays(s, n) { var d = new Date(t(s)); d.setDate(d.getDate() + n); return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); }
+
+  /* ── Small builders ──────────────────────────────────────────────── */
+  function bad(k) { return st.tried && problems().some(function (p) { return p.k === k; }); }
+  function field(k, label, inner, opt, hint) {
+    return '<div class="field' + (bad(k) ? ' bad' : '') + '"><label class="label" for="f-' + k + '">' + label + (opt ? ' <span class="opt">optional</span>' : '') + '</label>' + inner +
+      (bad(k) ? '<div class="err" id="e-' + k + '">' + (k === 'title' ? 'A post needs a title.' : 'Type a date, like Jul 17, 2027.') + '</div>' : '') + (hint ? '<div class="hint">' + hint + '</div>' : '') + '</div>';
+  }
+  function input(k, ph, extra) {
+    return '<input class="input" id="f-' + k + '" data-k="' + k + '" value="' + esc(st.draft[k]) + '"' + (ph ? ' placeholder="' + esc(ph) + '"' : '') + (bad(k) ? ' aria-invalid="true" aria-describedby="e-' + k + '"' : '') + (extra || '') + '>';
+  }
+  function check(k, label, extra) {
+    return '<label class="check"><input type="checkbox" data-k="' + k + '"' + (st.draft[k] ? ' checked' : '') + '><span>' + label + (extra ? ' <span class="muted">' + extra + '</span>' : '') + '</span></label>';
+  }
+
+  /* ── Render ──────────────────────────────────────────────────────── */
+  function render() {
+    if (st.family) return renderFamily();
+    var d = st.draft, sv = st.saved, stg = stageOf(sv, st.status), html = '';
+    html += '<nav class="backnav" aria-label="Back"><a href="admin-posts-list.html?open=' + (st.key === 'meeting' ? 'mtg1206' : 'hat') + '">&larr; Back to Posts</a></nav>';
+    html += '<div class="page-title"><div>' + (st.status === 'new' ? '' : '<span class="eyebrow">Editing</span>') +
+      '<h1>' + esc(sv.title || 'New post') + '</h1><p class="sub"><span class="chip ' + stg[0] + '">' + stg[1] + '</span>' +
+      (st.status !== 'new' ? '<span class="catdot" style="--c:' + catColor(sv.category) + '">' + esc(sv.category) + '</span>' : '') +
+      (sv.hasDate ? '<span>' + esc(sv.start) + (sv.end ? ' – ' + esc(sv.end) : '') + '</span>' : '') +
+      (sv.hasDate && !sv.onCalendar ? '<span class="flag">Off calendar</span>' : '') +
+      (live() && sv.placement === 'headline' ? '<span class="flag">Headline</span>' : '') +
+      (live() && sv.placement === 'other' ? '<span class="flag">In Other News</span>' : '') +
+      (sv.recapOf ? '<span>Recap of <a href="?stage=archived">the planning post</a></span>' : '') +
+      (sv.recapLink ? '<span><a href="?stage=recap">Read the recap &rarr;</a></span>' : '') +
+      '</p></div>' +
+      (st.status === 'new' ? '' : '<a class="btn sm" href="post-page.html?stage=' + pubStage() + '">' + (live() ? 'View public page' : 'Preview (unpublished)') + '</a>') + '</div>';
+    if (st.notice) html += '<div class="notice ok" role="status">' + st.notice + '</div>';
+    if (st.status === 'proposed') html += '<div class="notice warn">Proposed by <strong>Maria Okafor</strong> (parent of Diego O.) on Nov 18. Approve publishes it as News.</div>';
+    if (st.status === 'archived') html += '<div class="notice">Archived Aug 3, 2027. Hidden from lists and the home page; <code>/posts/' + esc(sv.slug) + '</code> still works and keeps its signups, money and attendance.</div>';
+    html += editBar() + tabs() + '<div id="tabpanel" role="tabpanel" aria-labelledby="tab-' + st.tab + '">' + panel() + '</div>';
+    var page = document.getElementById('page');
+    page.className = 'page';
+    page.innerHTML = html;
+    wire();
+  }
+
+  function pubStage() {
+    if (st.key === 'meeting') return 'meeting';
+    if (st.key === 'archived') return 'archived';
+    if (st.saved.recapOf) return 'recap';
+    var s = stageOf(st.saved, st.status)[0];
+    if (s === 'past') return 'past';
+    if (!st.saved.hasDate) return 'news';
+    return st.saved.agenda ? 'agenda' : st.saved.signup ? 'signup' : 'dated';
+  }
+
+  /* The workbench tab bar (calendar/[id]/workbench.tsx): Entry → "Post". Unused tabs are greyed, never hidden. */
+  function tabs() {
+    var d = st.saved, dated = d.hasDate, pending = st.status === 'proposed' || st.status === 'new';
+    var noDate = 'Add a date first';
+    function tab(key, label, off, why, add) {
+      return '<button type="button" role="tab" class="wbtab' + (add ? ' add' : '') + '" id="tab-' + key + '" data-tab="' + key + '" aria-selected="' + (st.tab === key) + '"' +
+        (off ? ' aria-disabled="true" title="' + esc(why) + '"' : '') + (add ? ' data-addlayer="' + add + '"' : '') + '>' + label + '</button>';
+    }
+    var past = isPast(d);
+    return '<div class="wbtabs" role="tablist" aria-label="Post layers">' +
+      tab('post', 'Post') +
+      (d.agenda ? tab('agenda', 'Agenda') : tab('agenda', dated && !pending && !past ? '+ Add agenda' : 'Agenda', !dated || pending || past, past ? 'The date has passed' : noDate, dated && !pending && !past ? 'agenda' : '')) +
+      (d.signup ? tab('signup', 'Signup') : tab('signup', 'Signup', !dated || pending, noDate, dated && !pending ? 'signup' : '')) +  /* workbench.tsx:205 — always on once dated, even after the date */
+      tab('roster', 'Roster', !d.signup, 'Needs a signup') +
+      (SB.tabSets(st.key).length && d.signup ? SB.tabSets(st.key).map(function (x) { return tab('set-' + x.id, x.label); }).join('') : tab('assign', 'Assignments', true, d.signup ? 'No assignment sets yet — add one under Signup › Assignments' : 'Needs a signup')) +
+      tab('money', 'Money', !d.signup || !SB.hasMoney(st.key), d.signup ? 'No prices or payments yet' : 'Needs a signup') +  /* workbench.tsx:210 */
+      tab('snapshot', 'Snapshot', !d.signup, 'Needs a signup') +
+      tab('rollcall', 'Roll Call', !dated || pending, noDate) + '</div>';
+  }
+
+  function panel() {
+    switch (st.tab) {
+      case 'agenda': return agendaTab();
+      case 'signup': return signupTab();
+      case 'rollcall': return rollCallTab();
+      case 'roster': return unchangedTab('Roster', 'Tiles, job coverage, confirmations and Resend, slip and paid ticks, jobs per person, rides, add a person or guest, cancel / restore / delete, CSV, donors, no-response list, email non-responders; the rides / patrol / tent board.', 'A/rosters/[id]/', '11 families · 15 people · 2 slips missing · 3 rides short');
+      case (st.tab.indexOf('set-') === 0 ? st.tab : '#'): return unchangedTab((SB.tabSets(st.key).filter(function (x) { return 'set-' + x.id === st.tab; })[0] || { label: 'Assignments' }).label, 'The Rides &amp; assignments board for this set: drag people between groups, rename and size groups, print. One tab per set, as today.', 'A/rosters/[id]/assignments', 'Opens the board for this set');
+      case 'assign': return unchangedTab('Assignments', 'Assignment sets (patrols, tents, vans): drag people between groups; each set is its own tab today and stays one.', 'A/events/[id] › Assignments', '2 sets: Vans (3 groups), Tents (6 groups)');
+      case 'money': return unchangedTab('Money', 'Band, ledger, per-person panel (owed / custom / not paying, payment, refund, credit, void), expenses, deposit milestones, email those behind, and the bucket control.', 'A/rosters/[id]/money/', '$15,450 of $16,450 paid · 1 family behind · bucket: HAT 2027');
+      case 'snapshot': return unchangedTab('Snapshot', 'The print sheet, patrol or A–Z. Never medical.', 'A/rosters/[id]/snapshot/', 'Print view: 15 people, 3 vans');
+      default: return postTab();
+    }
+  }
+  function unchangedTab(name, what, where, sum) {
+    return '<div class="panel"><h3>' + name + ' <span class="aside">' + sum + '</span></h3><p style="margin:0 0 10px">' + what + '</p>' +
+      '<div class="unchanged">Unchanged. This tab renders today\'s screen as-is (<code>' + where + '</code>), under the post\'s tab bar.</div></div>';
+  }
+
+  /* ── Post tab: form column + live preview of the public post ─────── */
+  function postTab() {
+    var d = st.draft, n = 0, proposed = st.status === 'proposed', past = isPast(d);
+    var h = '<div class="editorShell"><form class="formpanel" id="form" novalidate onsubmit="return false">';
+    /* 1. Story */
+    h += '<section class="sec" aria-labelledby="h-story"><span class="sec-num" aria-hidden="true">' + (++n) + '</span><div class="sec-head"><h2 id="h-story">Story</h2></div>' +
+      field('title', 'Title', '<input class="input title" id="f-title" data-k="title" value="' + esc(d.title) + '"' + (bad('title') ? ' aria-invalid="true" aria-describedby="e-title"' : '') + '>') +
+      '<div class="field"><label class="label" for="f-body">Story</label>' +
+        '<div class="mdtoolbar" role="toolbar" aria-label="Insert"><button type="button" class="insertBtn" data-ins="image">Insert Image</button><button type="button" class="insertBtn" data-ins="gallery">Insert Gallery</button><button type="button" class="insertBtn" data-ins="gallerylink">Insert Gallery Link</button><button type="button" class="insertBtn" data-ins="video">Insert Video</button><button type="button" class="insertBtn" data-ins="table">Insert Table</button></div>' +
+        promptHtml() +
+        '<textarea class="textarea" id="f-body" data-k="body" rows="16" aria-label="Story markdown source" placeholder="Write the story in markdown…">' + esc(d.body) + '</textarea>' +
+        '<details class="cheat"><summary>Markdown cheat sheet</summary><div class="cheat-grid"><code>## Heading</code><span>Section heading</span><code>**bold**</code><span>Bold text</span><code>*italic*</code><span>Italic text</span><code>[text](url)</code><span>Link</span><code>- item</code><span>Bulleted list</span><code>| a | b |</code><span>Table (use the Insert Table button)</span></div></details>' +
+      '</div>' +
+      field('summary', 'Summary', '<textarea class="textarea short" id="f-summary" data-k="summary" rows="2" placeholder="1–2 sentences for the home page card and search results.">' + esc(d.summary) + '</textarea>', false,
+        'Markdown works for a link, <code>[text](https://…)</code>: clickable in the headline slot; cards show just the words; search results get plain text.') +
+      '<div class="field"><span class="label">Hero image</span>' + (d.heroUrl ? '<div class="heroBox ' + PB.ph(d.heroUrl) + '" role="img" aria-label="Hero image"></div>' : '') +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" data-hero="pick">' + (d.heroUrl ? 'Change hero image' : 'Choose hero image') + '</button>' + (d.heroUrl ? '<button type="button" class="btn sm" data-hero="remove">Remove</button>' : '') + '</div>' +
+        (d.heroUrl ? '<div style="margin-top:8px">' + check('showHero', 'Show at the top of the post') + '<div class="hint">Still the card thumbnail and the social preview image when hidden here.</div></div>' : '') + '</div>' +
+      '<div class="row two">' +
+        field('category', 'Category', '<select class="select" id="f-category" data-k="category"' + (proposed ? ' disabled' : '') + '>' + CATEGORIES.map(function (c) { return '<option' + (c[0] === d.category ? ' selected' : '') + '>' + c[0] + '</option>'; }).join('') + '</select>', false, 'Picks the page template and the signup defaults.') +
+        field('role', 'Written by a', '<select class="select" id="f-role" data-k="role"><option value="leader"' + (d.role === 'leader' ? ' selected' : '') + '>Leader</option><option value="scout"' + (d.role === 'scout' ? ' selected' : '') + '>Scout</option></select>') +
+      '</div>' +
+      '<div class="row two">' + field('byline', 'Byline', input('byline', 'Who wrote it'), false, 'Defaults to you. Leave it blank to keep the current byline.') +
+        field('publishedOn', 'Published on', input('publishedOn', 'The day it is published'), false, live() ? 'Change it to backdate; feeds sort by this date.' : 'Leave blank to stamp the publish day; set it to backdate.') + '</div>' +
+      field('slug', 'Web address', '<div class="slugrow"><span>/posts/</span><input class="input" id="f-slug" data-k="slug" value="' + esc(d.slug) + '" placeholder="made-from-the-title"></div>', false,
+        live() ? '<strong>Live at /posts/' + esc(st.saved.slug) + '.</strong> Editing the title no longer moves it. Change this only if you mean to; links already shared go through a redirect.' : 'Made from the title until the post is published, then it stays put.') +
+      '</section>';
+
+    /* 2. Date & place */
+    if (!proposed) {
+      h += '<section class="sec" aria-labelledby="h-date"><span class="sec-num" aria-hidden="true">' + (++n) + '</span><div class="sec-head"><h2 id="h-date">Date &amp; place</h2>';
+      if (d.hasDate) {
+        var lock = st.saved.signup || st.saved.agenda || !!st.saved.att;
+        h += '<span><button type="button" class="quiet removebtn" data-remove="hasDate"' + (lock ? ' disabled aria-describedby="why-date"' : '') + '>Remove date</button>' + (lock ? '<span class="why-off" id="why-date">Remove signup, agenda and attendance first</span>' : '') + '</span></div>' +
+          '<div class="row two">' + field('start', 'Date', input('start', 'e.g. Jul 17, 2027')) + field('end', 'End date', input('end', 'Multi-day only'), true) + '</div>' +
+          '<div class="row three">' + field('startTime', 'Start time', input('startTime'), true) + field('endTime', 'End time', input('endTime'), true) + field('dayNote', 'Day note', input('dayNote', 'Sat'), true) + '</div>' +
+          field('location', 'Location', input('location'), true);
+      } else {
+        h += '</div><div class="addrow" style="padding:0"><button type="button" class="quiet" data-add="hasDate">+ Add a date</button></div>';
+      }
+      h += '</section>';
+    }
+
+    /* 3. Placement (decision 7) */
+    var untilPh = d.recapOf ? '60 days after publishing' : d.hasDate ? 'The last day (' + (d.end || d.start || 'event date') + ')' : '30 days after publishing' + (t(d.publishedOn) ? ' (' + addDays(d.publishedOn, 30) + ')' : '');
+    h += '<section class="sec placement" aria-labelledby="h-place"><span class="sec-num" aria-hidden="true">' + (++n) + '</span><div class="sec-head"><h2 id="h-place">Placement</h2></div>' +
+      '<fieldset style="border:0;padding:0;margin:0 0 10px"><legend class="label">Home page</legend>' +
+        [['headline', 'Headline', 'Joins the headline queue in Front page order; the first live one shows.'], ['other', 'In Other News', 'A card below the headline.'], ['none', 'Not on the home page', isMeeting(d) ? 'The default for meetings.' : '']].map(function (o) {
+          return '<label class="radiocard"><input type="radio" name="placement" data-k="placement" value="' + o[0] + '"' + (d.placement === o[0] ? ' checked' : '') + '>' + o[1] + (o[2] ? '<small>' + o[2] + '</small>' : '') + '</label>';
+        }).join('') + '</fieldset>' +
+      (d.placement === 'other' ? '<div style="margin:0 0 10px">' + check('pinned', 'Pin to the top of In Other News') + '</div>' : '') +
+      (d.placement !== 'none' ? '<div class="row two">' + field('showFrom', 'Show from', input('showFrom', 'When published'), true) + field('showUntil', 'Show until', input('showUntil', untilPh), true) + '</div>' : '') +
+      (d.hasDate ? '<div style="margin:0 0 10px">' + check('onCalendar', 'Troop calendar', 'month grid, sidebar and the .ics feed. Untick for outside opportunities: they keep their page, never the calendar.') + '</div>' : '') +
+      field('archiveOn', 'Archive on', input('archiveOn'), true, 'Hidden from lists after this date; the link still works.') +
+      '</section>';
+    h += '</form>';
+    h += '<div class="previewPane" id="preview" aria-live="polite">' + previewHtml() + '</div></div>';
+    return h;
+  }
+
+  /* The preview is the public post (post-page.html), built from the draft. */
+  function previewHtml() {
+    var d = st.draft;
+    var facts = d.hasDate ? '<div class="facts"><div><b>When</b>' + esc(d.start || '—') + (d.end ? ' – ' + esc(d.end) : '') + (d.startTime ? '<br>' + esc(d.startTime) : '') + '</div><div><b>Where</b>' + esc(d.location || '—') + '</div>' +
+      '<div><b>Signup</b>' + (d.signup ? 'Open until Feb 15' : 'No signup needed') + '</div><div><b>Cost</b>' + (d.signup ? '$1,150 scout<br>$950 adult' : 'Free') + '</div></div>' : '';
+    return '<div class="previewLabel"><span class="liveDot" aria-hidden="true"></span>Live Preview</div><div class="previewSurface">' +
+      '<span class="cat-tag ' + (d.category === 'News' ? 'cat-news' : d.category === 'Troop Meeting' ? 'cat-meeting' : 'cat-events') + '">' + esc(d.category) + '</span>' +
+      '<div class="p-title">' + esc(d.title || 'Untitled post') + '</div>' + (d.summary ? '<p class="p-dek">' + esc(d.summary).replace(/\[([^\]]+)\]\([^)]+\)/g, '$1') + '</p>' : '') +
+      '<p class="p-by">By ' + esc(d.byline || 'Patrick Bieser') + (d.role === 'scout' ? ', Scout' : '') + ' · ' + esc(d.publishedOn || 'Not published') + '</p>' +
+      (d.heroUrl && d.showHero ? '<div class="p-hero ' + PB.ph(d.heroUrl) + '" role="img" aria-label="Hero image"></div>' : '') + facts +
+      (d.body.trim() ? '<div class="md">' + PB.render(d.body, { edit: true }) + '</div>' : '<p class="previewEmpty">Nothing written yet — the preview fills in as you type.</p>') + '</div>';
+  }
+
+  /* Inline prompts under the toolbar (markdown-block-tools.tsx): image caption + link, gallery link, video. */
+  function promptHtml() {
+    var p = st.prompt; if (!p) return '';
+    var editing = p.range ? '<div class="hint2">Editing existing ' + ({ image: 'image', gallerylink: 'gallery link', video: 'video' })[p.type] + '</div>' : '';
+    var bar = '<div class="bar"><button type="button" class="btn sm" data-prompt="cancel">Cancel</button><button type="button" class="btn sm primary" data-prompt="ok">' + (p.range ? 'Save changes' : 'Insert') + '</button></div>';
+    if (p.type === 'image') return '<div class="inlinePrompt">' + editing + '<div style="display:flex;gap:10px"><span class="thumb ' + PB.ph(p.url) + '"></span><div style="flex:1">' +
+      '<label class="label" for="pCap">Caption <span class="opt">optional</span></label><input class="input" id="pCap" data-p="caption" value="' + esc(p.caption || '') + '">' +
+      '<fieldset style="border:0;padding:0;margin:8px 0 0"><legend class="label">Link to</legend><div class="radios">' +
+      [['none', 'None'], ['full', 'Full-size image (opens in a new tab)'], ['url', 'A web address']].map(function (o) { return '<label><input type="radio" name="pLink" data-p="link" value="' + o[0] + '"' + ((p.link || 'none') === o[0] ? ' checked' : '') + '>' + o[1] + '</label>'; }).join('') +
+      '</div></fieldset>' + (p.link === 'url' ? '<label class="label" for="pUrl" style="margin-top:6px">Link URL</label><input class="input" id="pUrl" data-p="href" value="' + esc(p.href || '') + '" placeholder="/posts/winter-camp-2027 or https://…">' : '') +
+      '</div></div>' + bar + '</div>';
+    if (p.type === 'gallerylink') return '<div class="inlinePrompt">' + editing + '<label class="label" for="pAlbum">Album URL</label><input class="input" id="pAlbum" data-p="url" value="' + esc(p.url || '') + '" placeholder="https://photos.app.goo.gl/...">' +
+      '<label class="label" for="pGlCap" style="margin-top:6px">Caption <span class="opt">optional</span></label><input class="input" id="pGlCap" data-p="caption" value="' + esc(p.caption || '') + '">' +
+      '<div style="margin-top:8px;display:flex;gap:8px;align-items:center">' + (p.cover ? '<span class="thumb ' + PB.ph(p.cover) + '"></span>' : '') + '<button type="button" class="btn sm" data-prompt="cover">' + (p.cover ? 'Change cover photo' : 'Choose cover photo (optional)') + '</button></div>' + bar + '</div>';
+    return '<div class="inlinePrompt">' + editing + '<label class="label" for="pVid">Video URL (YouTube or Vimeo)</label><input class="input" id="pVid" data-p="url" value="' + esc(p.url || '') + '" placeholder="https://www.youtube.com/watch?v=...">' +
+      '<label class="label" for="pVCap" style="margin-top:6px">Caption <span class="opt">optional</span></label><input class="input" id="pVCap" data-p="caption" value="' + esc(p.caption || '') + '">' + bar + '</div>';
+  }
+
+  /* ── Agenda tab (meetings/[id]/meeting-editor.tsx, summarised) ───── */
+  function agendaTab() {
+    var meeting = isMeeting(), d = st.saved;
+    var sessions = meeting ? [
+      ['Pre-meeting', '6:15 PM', 'Board of review: Noah V. (Star)', '', 'Mr. Brennan', '', ''],
+      ['Agenda', '6:30 PM', 'Opening, flag ceremony, announcements', '', 'Hawk patrol', '', ''],
+      ['Agenda', '6:45 PM', 'Square knot, two half hitches, taut-line hitch', 'Group 1', 'Ethan K.', 'Scout 4a, Tenderfoot 3c', 'Diego O., Marcus B. +4'],
+      ['Agenda', '6:45 PM', 'First aid for cuts, burns and blisters', 'Group 2', 'Owen M. · Mrs. Martinez (414) 555-0136', 'Second Class 6a–6c', '7 scouts'],
+      ['Agenda', '6:45 PM', 'Citizenship in the Community', 'Merit badge', 'Mr. Brennan', 'Req. 4', '5 scouts'],
+      ['Agenda', '7:50 PM', 'Scoutmaster minute and closing', '', 'Mr. Kowalski', '', '']
+    ] : [
+      ['Agenda', 'Sat, Jul 17', 'Depart the church lot 5:00 AM; overnight in North Platte, NE', '', 'Mr. Kowalski', '', ''],
+      ['Agenda', 'Sun, Jul 18', 'Arrive Estes Park; permit pickup; acclimatize at Moraine Park', '', 'Mr. Brennan', '', ''],
+      ['Agenda', 'Jul 19–22', 'Backcountry trek, Wild Basin; two nights at Thunder Lake', 'Crew A / B', 'Owen M., Ethan K.', '', '11 scouts'],
+      ['Agenda', 'Fri, Jul 23', 'Trail Ridge Road and Bear Lake loop', '', '', '', ''],
+      ['Agenda', 'Sat, Jul 24', 'Drive home; back about 9:00 PM', '', '', '', '']
+    ];
+    function sec(name) {
+      var rows = sessions.filter(function (s) { return s[0] === name; });
+      if (!rows.length) return '';
+      return '<h4 style="margin:12px 0 6px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--admin-gray-500)">' + name + '</h4><div class="tablewrap"><table class="mini"><thead><tr><th scope="col">Time</th><th scope="col">Session</th><th scope="col">Track</th><th scope="col">Leader / contact</th><th scope="col">Requirements</th><th scope="col">Scouts</th><th scope="col"><span class="sr-only">Reorder</span></th></tr></thead><tbody>' +
+        rows.map(function (s, i) { return '<tr><td style="white-space:nowrap">' + s[1] + '</td><td>' + esc(s[2]) + '</td><td>' + s[3] + '</td><td>' + esc(s[4]) + '</td><td>' + s[5] + '</td><td>' + s[6] + '</td><td style="white-space:nowrap"><button type="button" class="mv dots" style="width:24px;height:22px;font-size:11px" aria-label="Move up"' + (i ? '' : ' disabled') + '>↑</button><button type="button" class="dots" style="width:24px;height:22px;font-size:11px" aria-label="Move down"' + (i < rows.length - 1 ? '' : ' disabled') + '>↓</button></td></tr>'; }).join('') +
+        '</tbody></table></div><div class="addrow" style="padding:6px 0 0"><button type="button" class="quiet">+ Session</button></div>';
+    }
+    return '<div class="stack">' +
+      '<div class="panel"><h3>Agenda <span class="aside"><span class="seg" role="radiogroup" aria-label="Agenda status"><label><input type="radio" name="agst"' + (meeting ? ' checked' : '') + '><span>Draft</span></label><label><input type="radio" name="agst"' + (meeting ? '' : ' checked') + '><span>Published</span></label></span></span></h3>' +
+        '<div class="kv"><div><b>Time</b>' + (meeting ? '6:30–8:00 PM' : 'Jul 17, 5:00 AM – Jul 24, 9:00 PM') + '</div><div><b>Uniform</b>' + (meeting ? 'Class A' : 'Class B, then trail clothes') + '</div><div><b>Location</b>' + (meeting ? 'Fellowship Hall' : 'Wild Basin Trailhead') + '</div><div><b>Address</b>' + (meeting ? '2433 N 68th St, Milwaukee' : 'County Rd 84W, Allenspark, CO') + '</div>' +
+        (meeting ? '<div><b>Snack</b>Eagle patrol</div><div><b>Flag</b>Hawk patrol</div><div><b>Cleanup</b>Fox patrol</div><div><b>Duty roster</b>Hawk · Eagle · Fox</div>' : '<div><b>Duty roster</b>Crew A cooks odd days</div>') + '</div>' +
+        '<p class="hint" style="margin-top:8px">The agenda has its own Draft / Published status. Families see it on the post page only when published.</p></div>' +
+      '<div class="panel"><h3>Sessions <span class="aside">Time, title, description, track, leader, contact + phone, skill, merit badge, requirements, scouts</span></h3>' + sec('Pre-meeting') + sec('Agenda') + '</div>' +
+      (meeting
+        ? '<div class="panel"><h3>Plan tray <span class="aside">from the planner</span></h3><p style="margin:0 0 8px">3 suggestions waiting: Totin\' Chip (Group 1), Second Class 2a (Group 2), Cooking MB req. 3.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm">Promote all to the agenda</button><a class="btn sm" href="#">Open in planner</a><a class="btn sm" href="#">Board</a><a class="btn sm" href="#">Emails</a></div></div>'
+        : '<div class="unchanged">Agenda only (decision 17): no planner, meeting board, teacher invites, family answers or attendance prompt. Those stay with Troop Meeting posts, gated in code and in the database.</div>') +
+      '</div>';
+  }
+
+  /* ── Signup tab: the real builder (BuilderPanels + ConfirmationPanel), replicated in signup-builder.js ── */
+  function signupTab() {
+    if (st.saved.signup) SB.seed(st.key, 'empty');
+    var iso = function (s) { var d = new Date(t(s)); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+    SB.use({ key: st.key, category: st.saved.category, title: st.saved.title, slug: st.saved.slug,
+      dateLabel: st.saved.start + (st.saved.end ? ' – ' + st.saved.end : ''), location: st.saved.location,
+      startIso: iso(st.saved.start), endIso: st.saved.end ? iso(st.saved.end) : null,
+      rerender: function () { render(); },
+      onEnable: function () { st.saved.signup = st.draft.signup = true; render(); },
+      onRemove: function () { st.saved.signup = st.draft.signup = false; render(); } });
+    return SB.render();
+  }
+
+  /* ── Roll Call tab: a faithful copy of calendar/[id]/roll-call/roll-call.tsx ─────────
+     One tab per directory group (Scouts · Webelos · Leaders · Adults · Inactive scouts ·
+     Guests; a group nobody is in has no tab). Each tab's pill is the number marked PRESENT.
+     Search applies to the open tab and names the other tabs that hold a match. Names run
+     alphabetically DOWN multi-column lists; a present row turns green. Every check saves
+     as you go (no Save). Quantity appears beside a present row only when the category's
+     credit has a unit other than "each" (nights, miles, hours). The signed-up badge, the
+     "Mark everyone who signed up" button and the reconciliation box appear only when the
+     post has a signup. */
+  var RC_GROUPS = [
+    { key: 'active_scout', label: 'Scouts', people: SCOUTS.concat(['Ava Lindqvist', 'Grace Okafor', 'Maya Schultz', 'Zoe Vang']) },
+    { key: 'webelos', label: 'Webelos', people: ['Felix Ramos', 'June Becker'] },
+    { key: 'leader', label: 'Leaders', people: LEADERS },
+    { key: 'adult', label: 'Adults', people: ADULTS.concat(['Laura Okafor']) },
+    { key: 'inactive_scout', label: 'Inactive scouts', people: INACTIVE },
+    { key: 'guest', label: 'Guests', people: ['Ray Martinez (guest of Owen Martinez)'] }
+  ];
+  function rcCredit() {
+    return isMeeting()
+      ? { kind: 'meeting_attendance', unit: 'each', qty: 1, activity: false }
+      : { kind: 'camping_nights', unit: 'nights', qty: 7, activity: true };
+  }
+  function rcState() {
+    var key = st.saved.att + '|' + st.saved.category;
+    if (!st.rc || st.rc.key !== key) {
+      var present = {};
+      (st.saved.att ? st.saved.att.split('|') : []).forEach(function (n) { present[n] = null; });
+      st.rc = { key: key, present: present, q: '', tab: 'active_scout' };
+    }
+    return st.rc;
+  }
+  function rcSignedUp(name) {
+    // Prototype data: with a signup, everyone signed up except these (and guests are added by their host).
+    return !!st.saved.signup && ['Samuel Reyes', 'Jonah Weber', 'Theo Duran', 'Felix Ramos', 'June Becker'].indexOf(name) < 0 && name.indexOf('(guest') < 0;
+  }
+  function rollCallTab() {
+    var rc = rcState(), cr = rcCredit(), hasSignup = !!st.saved.signup;
+    var groups = RC_GROUPS.filter(function (g) { return g.people.length && (g.key !== 'guest' || hasSignup); })
+      .map(function (g) { return { key: g.key, label: g.label, people: g.people.slice().sort(function (a, b) { return a.localeCompare(b); }) }; });
+    if (!groups.some(function (g) { return g.key === rc.tab; })) rc.tab = groups[0].key;
+    var isHere = function (n) { return Object.prototype.hasOwnProperty.call(rc.present, n); };
+    var needle = rc.q.trim().toLowerCase();
+    var matches = function (n) { return !needle || n.toLowerCase().indexOf(needle) > -1; };
+
+    var note = (cr.kind ? 'Marking someone present grants ' + cr.qty + (cr.unit === 'each' ? '' : ' ' + cr.unit) + ' in the ledger.' : 'This category grants no ledger credit.') +
+      (cr.activity ? ' Counts as a troop activity toward Second Class 1a and First Class 1a.' : ' Does not count as a troop activity — this is a meeting.');
+
+    var all = []; groups.forEach(function (g) { all = all.concat(g.people); });
+    var missed = hasSignup ? all.filter(function (n) { return rcSignedUp(n) && !isHere(n); }) : [];
+    var unexpected = hasSignup ? all.filter(function (n) { return !rcSignedUp(n) && isHere(n); }) : [];
+
+    var html = '<div class="panel rc">' +
+      '<h3>Roll Call</h3>' +
+      '<p class="hint" style="margin:0 0 10px">Who was at this event. Seeded from the signup where there is one, and correctable by hand for anyone who told you verbally or turned up on the day. Every check saves as you go.</p>' +
+      '<div class="rc-summary"><span class="rc-note">' + note + '</span>' +
+      (hasSignup ? '<button type="button" class="btn sm rc-seed" id="rcSeed">+ Mark everyone who signed up</button>' : '') + '</div>';
+    if (hasSignup && (missed.length || unexpected.length)) {
+      html += '<div class="rc-mismatch">' +
+        (missed.length ? '<p><strong>' + missed.length + ' signed up but not marked present</strong> — ' + missed.map(esc).join(', ') + '. They may still owe for this event.</p>' : '') +
+        (unexpected.length ? '<p><strong>' + unexpected.length + ' present who never signed up</strong> — ' + unexpected.map(esc).join(', ') + '. Worth checking they were invoiced.</p>' : '') +
+        '</div>';
+    }
+    html += '<div class="rc-bar"><div class="subtabs" role="tablist" aria-label="Who to take roll for">' +
+      groups.map(function (g) {
+        var n = g.people.filter(isHere).length;
+        return '<button type="button" role="tab" class="subtab" data-rc="' + g.key + '" aria-selected="' + (rc.tab === g.key) + '">' + g.label + ' (' + n + ')</button>';
+      }).join('') + '</div>' +
+      '<input type="search" class="input rc-search" id="rcSearch" data-rcsearch placeholder="Find a name…" aria-label="Find a person" value="' + esc(rc.q) + '"></div>';
+    groups.forEach(function (g) {
+      if (g.key !== rc.tab) return;
+      var people = g.people.filter(matches);
+      var elsewhere = needle ? groups.filter(function (o) { return o.key !== g.key && o.people.some(matches); }) : [];
+      html += '<section role="tabpanel" aria-label="' + g.label + '"><h4 class="rc-head">' + g.label +
+        '<span class="rc-count">' + g.people.filter(isHere).length + ' / ' + g.people.length + ' present</span></h4>';
+      if (!people.length) {
+        html += '<p class="rc-empty">Nobody on this tab matches that search.' + (elsewhere.length ? ' Try ' + elsewhere.map(function (o) { return '<button type="button" class="btn quiet sm" data-rc="' + o.key + '">' + o.label + '</button>'; }).join(', ') + '.' : '') + '</p>';
+      }
+      html += '<ul class="rc-list">' + people.map(function (n) {
+        var on = isHere(n), qty = rc.present[n];
+        var showQty = on && cr.kind && cr.unit && cr.unit !== 'each';
+        return '<li class="' + (on ? 'rc-row on' : 'rc-row') + '"><label class="rc-name"><input type="checkbox" data-rcp="' + esc(n) + '"' + (on ? ' checked' : '') + '><span>' + esc(n) + '</span>' +
+          (rcSignedUp(n) ? '<span class="rc-badge">signed up</span>' : '') + '</label>' +
+          (showQty ? '<span class="rc-qty"><input type="number" min="0" step="1" data-rcq="' + esc(n) + '" value="' + (qty == null ? cr.qty : qty) + '" aria-label="' + cr.unit + ' for ' + esc(n) + '">' + cr.unit + '</span>' : '') +
+          '</li>';
+      }).join('') + '</ul></section>';
+    });
+    return html + '</div>';
+  }
+
+  /* ── EditBar ─────────────────────────────────────────────────────── */
+  function editBar() {
+    var dirty = dirtyCount(), isNew = st.status === 'new', empty = isNew && !st.draft.title && !st.draft.body;
+    var probs = st.tried ? problems() : [];
+    var saveDisabled = isNew ? empty : dirty === 0;
+    var draftish = isNew || st.status === 'draft';
+    var saveLabel = draftish ? 'Save draft' : (dirty ? 'Save changes' : 'Saved');
+    var status = probs.length ? '<span class="problem" role="alert">Can\'t save yet: ' + probs[0].msg + (probs.length > 1 ? ' (+' + (probs.length - 1) + ' more)' : '') + '</span>'
+      : st.flash ? '<span class="flash" role="status">' + st.flash + '</span>'
+      : dirty && !isNew ? '<span class="status dirty">' + dirty + ' unsaved change' + (dirty > 1 ? 's' : '') + ' — Save to keep ' + (dirty > 1 ? 'them' : 'it') + '</span>'
+      : isNew ? '<span class="status">Not saved yet</span>' : '<span class="status">All changes saved</span>';
+    var right = '';
+    if (draftish) right += '<button type="button" class="btn' + (dirty && !isNew ? '' : (empty ? '' : ' primary')) + '" id="publish"' + (empty ? ' disabled title="Nothing to publish yet"' : '') + '>Publish</button>';
+    if (st.status === 'proposed') right += '<button type="button" class="btn' + (dirty ? '' : ' primary') + '" id="approve">Approve</button>';
+    if (st.status === 'published' && isPast(st.saved)) right += '<button type="button" class="btn" id="recapBtn">Write the recap…</button>';
+    if (!isNew) right += '<div class="menu-wrap"><button type="button" class="btn" id="moreBtn" aria-haspopup="true" aria-expanded="false" aria-controls="moreMenu">More actions…</button>' + moreMenu() + '</div>';
+    return '<div class="editbar" role="region" aria-label="Save bar">' +
+      '<button type="button" class="btn' + (!saveDisabled && (dirty || isNew) ? ' primary' : '') + '" id="save"' + (saveDisabled ? ' disabled title="No changes to save yet"' : '') + '>' + saveLabel + '</button>' +
+      (isNew ? '' : '<button type="button" class="btn" id="discard"' + (dirty ? '' : ' disabled') + '>Discard changes</button>') +
+      status + '<span class="spacer"></span>' + right + '</div>';
+  }
+  function moreMenu() {
+    var data = hasData();
+    var i = '<li><button type="button" data-act="clone">Clone…</button></li>';
+    if (st.status === 'published') i += '<li><button type="button" data-act="unpub">Unpublish (back to draft)</button></li>';
+    if (st.status === 'proposed') i += '<li><button type="button" data-act="decline">Decline…</button></li>';
+    i += '<li><button type="button" data-act="merge">Merge…</button></li>';
+    i += st.status === 'archived' ? '<li><button type="button" data-act="unarchive">Unarchive</button></li>' : '<li><button type="button" data-act="archive">Archive</button></li>';
+    i += '<li><hr></li><li><button type="button" class="danger" data-act="delete"' + (data ? ' disabled' : '') + '>Delete…' + (data ? '<span class="menu-note">Has sign-ups, money or attendance: archive it instead</span>' : '') + '</button></li>';
+    return '<ul class="menu" id="moreMenu" role="menu" hidden>' + i + '</ul>';
+  }
+
+  /* ── Family view (Propose a post) ────────────────────────────────── */
+  function renderFamily() {
+    var d = st.draft, dirty = dirtyCount(), page = document.getElementById('page');
+    page.className = 'article-page';
+    page.innerHTML = '<div class="member-card"><h1>' + esc(st.saved.title) + '</h1><p class="muted" style="margin:0 0 14px;font-size:13px">Waiting for a leader &middot; sent Nov 18</p>' +
+      '<div class="field"><label class="label" for="f-title">Title</label><input class="input title" id="f-title" data-k="title" maxlength="120" value="' + esc(d.title) + '"></div>' +
+      '<div class="field"><label class="label" for="f-body">Story</label><textarea class="textarea" id="f-body" data-k="body" maxlength="20000" style="font-family:var(--font-ui);font-size:15px">' + esc(d.body) + '</textarea></div>' +
+      '<div class="field"><label class="label" for="f-photo">Photos <span class="opt">optional</span></label><input type="file" id="f-photo" accept="image/*" multiple></div>' +
+      '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button type="button" class="btn' + (dirty ? ' primary' : '') + '" id="save"' + (dirty ? '' : ' disabled title="No changes to save yet"') + '>' + (dirty ? 'Save changes' : 'Saved') + '</button>' +
+      '<button type="button" class="btn" id="discard"' + (dirty ? '' : ' disabled') + '>Discard changes</button>' + (st.flash ? '<span class="flash" role="status">' + st.flash + '</span>' : '') + '</div></div>' +
+      '<div class="pc-anno" style="max-width:720px;margin:16px auto 0"><h3>Prototype note</h3>No category, date, signup, agenda or placement controls for a proposer (decision 4). The server refuses them too.</div>';
+    wire();
+  }
+
+  /* ── Body editing helpers (MarkdownEditorHandle) ─────────────────── */
+  function insertAtCursor(tok) {
+    var el = document.getElementById('f-body'), v = st.draft.body;
+    var s = el ? el.selectionStart : v.length, e = el ? el.selectionEnd : v.length;
+    if (st.lastCaret != null && document.activeElement !== el) { s = e = st.lastCaret; }
+    var before = v.slice(0, s).replace(/\n*$/, ''), after = v.slice(e).replace(/^\n*/, '');
+    var bp = before ? before + '\n\n' : '', ap = after ? '\n\n' + after : '';
+    st.draft.body = bp + tok + ap;
+    st.lastCaret = bp.length + tok.length;
+  }
+  function replaceRange(a, b, tok) { st.draft.body = st.draft.body.slice(0, a) + tok + st.draft.body.slice(b); }
+  function put(tok) { if (st.prompt && st.prompt.range) replaceRange(st.prompt.range[0], st.prompt.range[1], tok); else insertAtCursor(tok); st.prompt = null; rerender(); }
+
+  function openEdit(type, a, b) {
+    var raw = st.draft.body.slice(a, b).trim(), range = [a, b];
+    if (type === 'image') {
+      var m = /^!\[([^\]]*)\]\((\S+)(?:\s+"([^"]*)")?\)$/.exec(raw);
+      st.prompt = { type: 'image', url: m[2], alt: m[1], caption: m[3] || '', link: 'none', range: range };
+    } else if (type === 'gallery') {
+      PB.picker({ mode: 'multi', onInsert: function (media) { replaceRange(a, b, '{{gallery: ' + media.map(function (x) { return x.url + '::' + x.alt; }).join(' | ') + '}}'); rerender(); } });
+      return;
+    } else {
+      var g = raw.replace(/^\{\{\s*\w+\s*:\s*|\}\}$/g, '').split('|').map(function (x) { return x.trim(); });
+      st.prompt = type === 'video' ? { type: 'video', url: g[0], caption: g[1] || '', range: range } : { type: 'gallerylink', url: g[0], caption: g[1] || '', cover: g[2] || '', range: range };
+    }
+    st.tab = 'post'; rerender();
+    var f = document.querySelector('.inlinePrompt input'); if (f) f.focus();
+  }
+
+  /* ── Events ──────────────────────────────────────────────────────── */
+  function wire() {
+    var page = document.getElementById('page');
+    page.oninput = page.onchange = function (e) {
+      var el = e.target, k = el.getAttribute('data-k'), pk = el.getAttribute('data-p');
+      if (el.hasAttribute('data-rcp')) { if (e.type !== 'change') return; var rn = el.getAttribute('data-rcp'); if (el.checked) rcState().present[rn] = null; else delete rcState().present[rn]; return rerender(); }
+      if (el.hasAttribute('data-rcq')) { if (e.type !== 'change') return; rcState().present[el.getAttribute('data-rcq')] = Number(el.value); return; }
+      if (el.hasAttribute('data-rcsearch')) { if (e.type !== 'input') return; rcState().q = el.value; return rerender(); }
+      if (pk && st.prompt) { st.prompt[pk] = el.value; if (pk === 'link') rerender(); return; }
+      if (!k) return;
+      var v = el.type === 'checkbox' ? el.checked : el.value;
+      if (st.draft[k] === v) return; // 'change' after 'input' — redrawing now would swap the clicked button away
+      st.draft[k] = v; st.flash = '';
+      if (k === 'body') st.lastCaret = el.selectionStart;
+      if (k === 'slug') st.draft.slugTouched = true;
+      /* The web address follows the title until first publish (news editor rule), then freezes. */
+      if (k === 'title' && !live() && !st.draft.slugTouched) { st.draft.slug = slugify(v); var sl = document.getElementById('f-slug'); if (sl) sl.value = st.draft.slug; }
+      if (k === 'category' && v === 'Troop Meeting' && !live()) st.draft.placement = 'none'; // decision 13
+      if (el.type === 'radio' || el.type === 'checkbox' || el.tagName === 'SELECT') return rerender();
+      partial();
+    };
+    page.onclick = function (e) {
+      var el = e.target.closest('button,[data-tab]'); if (!el) return;
+      if (el.hasAttribute('data-tab')) {
+        if (el.getAttribute('aria-disabled') === 'true') return;
+        var add = el.getAttribute('data-addlayer');
+        if (add === 'agenda') {
+          /* Adding a layer is an action, as today (enableSignupHere / addAgenda), not a draft edit. */
+          st.saved[add] = st.draft[add] = true;
+          st.notice = 'Agenda added as a draft.' + (isMeeting() ? '' : ' Agenda only: no planner for a non-meeting post.');
+        }
+        st.tab = el.getAttribute('data-tab'); render(); var tb = document.getElementById('tab-' + st.tab); if (tb) tb.focus(); return;
+      }
+      var ins = el.getAttribute('data-ins'), hero = el.getAttribute('data-hero'), pr = el.getAttribute('data-prompt'), act = el.getAttribute('data-act');
+      if (el.classList.contains('blockEditBtn')) return openEdit(el.getAttribute('data-edit-type'), +el.getAttribute('data-start'), +el.getAttribute('data-end'));
+      if (ins) {
+        var ta = document.getElementById('f-body'); if (ta && document.activeElement === ta) st.lastCaret = ta.selectionStart;
+        if (ins === 'table') { insertAtCursor('| Column | Column |\n| --- | --- |\n| Cell | Cell |'); return rerender(); }
+        if (ins === 'image') return PB.picker({ mode: 'single', onInsert: function (m) { st.prompt = { type: 'image', url: m[0].url, alt: m[0].alt, caption: '', link: 'none' }; rerender(); var c = document.getElementById('pCap'); if (c) c.focus(); } });
+        if (ins === 'gallery') return PB.picker({ mode: 'multi', onInsert: function (m) { insertAtCursor('{{gallery: ' + m.map(function (x) { return x.url + '::' + x.alt; }).join(' | ') + '}}'); rerender(); } });
+        st.prompt = ins === 'video' ? { type: 'video', url: '', caption: '' } : { type: 'gallerylink', url: '', caption: '', cover: '' };
+        rerender(); var f = document.querySelector('.inlinePrompt input'); if (f) f.focus(); return;
+      }
+      if (pr === 'cancel') { st.prompt = null; return rerender(); }
+      if (pr === 'cover') return PB.picker({ mode: 'single', onInsert: function (m) { st.prompt.cover = m[0].url; rerender(); } });
+      if (pr === 'ok') {
+        var p = st.prompt;
+        if (p.type === 'image') return put('![' + p.alt + '](' + p.url + (p.caption ? ' "' + p.caption.replace(/"/g, '\'') + '"' : '') + ')');
+        if (!p.url) { var u = document.querySelector('.inlinePrompt input'); u.setAttribute('aria-invalid', 'true'); u.style.outline = '2px solid var(--admin-danger)'; u.focus(); return; }
+        if (p.type === 'video') return put('{{video: ' + p.url + (p.caption ? ' | ' + p.caption : '') + '}}');
+        return put('{{gallerylink: ' + p.url + ' | ' + (p.caption || '') + (p.cover ? ' | ' + p.cover : '') + '}}');
+      }
+      if (hero === 'pick') return PB.picker({ mode: 'single', onInsert: function (m) { st.draft.heroUrl = m[0].url; rerender(); } });
+      if (hero === 'remove') { st.draft.heroUrl = ''; return rerender(); }
+      if (el.hasAttribute('data-sub')) { st.signupSub = el.getAttribute('data-sub'); return render(); }
+      if (el.hasAttribute('data-rc')) { rcState().tab = el.getAttribute('data-rc'); return render(); }
+      if (el.id === 'rcSeed') { var rs = rcState(); RC_GROUPS.forEach(function (g) { g.people.forEach(function (n) { if (rcSignedUp(n) && !Object.prototype.hasOwnProperty.call(rs.present, n)) rs.present[n] = null; }); }); return render(); }
+      if (el.getAttribute('data-add') === 'hasDate') { st.draft.hasDate = true; rerender(); var s0 = document.getElementById('f-start'); if (s0) s0.focus(); return; }
+      if (el.getAttribute('data-remove') === 'hasDate') { st.draft.hasDate = false; ['start', 'end', 'startTime', 'endTime', 'dayNote', 'location'].forEach(function (k) { st.draft[k] = ''; }); return rerender(); }
+      if (el.id === 'save') return save(false);
+      if (el.id === 'publish') return save(true);
+      if (el.id === 'discard') { st.draft = clone(st.saved); st.tried = false; st.flash = ''; st.prompt = null; return rerender(); }
+      if (el.id === 'approve') { st.status = 'published'; st.saved.publishedOn = st.draft.publishedOn = 'Nov 19, 2026'; st.notice = 'Approved and published as News. Date &amp; place is open now.'; return render(); }
+      if (el.id === 'recapBtn') return recapDialog();
+      if (act) return action(act);
+    };
+    var mb = document.getElementById('moreBtn');
+    if (mb) PC.menuButton(mb, document.getElementById('moreMenu'));
+  }
+
+  /* Typing: redraw only the bar and the preview so the caret stays put. */
+  function partial() {
+    var bar = document.querySelector('.editbar');
+    if (bar) { var tmp = document.createElement('div'); tmp.innerHTML = editBar(); bar.replaceWith(tmp.firstChild); var mb = document.getElementById('moreBtn'); if (mb) PC.menuButton(mb, document.getElementById('moreMenu')); }
+    var pv = document.getElementById('preview'); if (pv) pv.innerHTML = previewHtml();
+  }
+  function rerender() {
+    var a = document.activeElement, id = a && a.id, pos = a && a.selectionStart;
+    render();
+    var el = id && document.getElementById(id);
+    if (el) { el.focus(); try { if (pos != null) el.setSelectionRange(pos, pos); } catch (x) {} }
+  }
+
+  function save(publish) {
+    st.tried = true;
+    var p = st.family ? [] : problems();
+    if (p.length) { st.tab = 'post'; rerender(); var f = document.getElementById('f-' + p[0].k); if (f) f.focus(); return; }
+    st.tried = false;
+    if (publish) { st.status = 'published'; if (!st.draft.publishedOn) st.draft.publishedOn = st.today; st.notice = 'Published at /posts/' + esc(st.draft.slug) + '. The web address is fixed now.'; }
+    else if (st.status === 'new') st.status = 'draft';
+    st.saved = clone(st.draft);
+    st.flash = 'Done';
+    render();
+    setTimeout(function () { if (st.flash === 'Done') { st.flash = ''; partial(); } }, 1600);
+  }
+
+  /* ── Record actions ──────────────────────────────────────────────── */
+  function recapDialog() {
+    PC.dialog({ title: 'Write the recap for "' + st.saved.title + '"', ok: 'Continue', wide: true,
+      bodyHtml: '<p>Nothing changes until you choose.</p>' +
+        '<label class="radiocard"><input type="radio" name="rc" value="a" checked>Archive this promo and start a recap from a copy<span class="rec">Recommended</span><small>Opens a new draft, hat-2027-recap, with the story, hero and category copied and links both ways. This post keeps its date, signups, money, attendance and web address, ready to clone next year.</small></label>' +
+        '<label class="radiocard"><input type="radio" name="rc" value="b">Archive only<small>Archives this post. Write the recap yourself with New post.</small></label>',
+      onOk: function (dlg) { st.recapChoice = dlg.querySelector('input[name=rc]:checked').value; },
+      after: function () {
+        PC.setParam('stage', st.recapChoice === 'a' ? 'recap' : 'archived');
+        syncSeg();
+        load(st.recapChoice === 'a' ? 'recap' : 'archived', st.recapChoice === 'a' ? 'Recap started from a copy. "HAT 2027: Rocky Mountain National Park" is archived and keeps its signups, money and attendance.' : 'Archived. Its page, signups, money and attendance are kept.');
+      } });
+  }
+  function syncSeg() { var r = document.querySelector('#segStage input[value="' + PC.param('stage', 'story') + '"]'); if (r) r.checked = true; }
+
+  function action(act) {
+    var title = st.saved.title || 'this post';
+    if (act === 'clone') return PC.dialog({ title: 'Clone "' + title + '"', ok: 'Clone and open', wide: true,
+      bodyHtml: '<p><strong>Copied:</strong> story, category, hero image' + (st.saved.signup ? ', signup setup (prices, slots, jobs, questions, payment options, resources; the signup starts closed)' : '') + (st.saved.agenda ? ', agenda (as a draft)' : '') + '.</p>' +
+        '<p><strong>Never copied:</strong> people, sign-ups, money, attendance and the date.</p>' +
+        '<label class="label" for="cloneDate">Date for the copy <span class="opt">optional</span></label><input class="input" id="cloneDate" placeholder="e.g. Jul 16, 2028">' +
+        '<p class="hint">Dates that hang off the event (deadline, job dates) move with it. Leave blank for a draft with no date.</p>',
+      onOk: function (dlg) { st.cloneDate = dlg.querySelector('#cloneDate').value; },
+      after: function () {
+        var c = clone(st.saved), dt = st.cloneDate;
+        var nt = c.title.replace(/2027/, '2028'); c.title = nt === c.title ? nt + ' (copy)' : nt; c.slug = slugify(c.title); c.slugTouched = false; c.att = ''; c.recapLink = ''; c.publishedOn = ''; c.placement = 'none';
+        if (dt) { c.hasDate = true; c.start = dt; c.end = ''; } else { c.hasDate = false; c.start = c.end = c.startTime = c.endTime = c.dayNote = ''; c.signup = false; c.agenda = false; }
+        st.status = 'draft'; st.saved = clone(c); st.draft = clone(c); st.tab = 'post';
+        st.notice = 'Opened the copy as a draft. Nothing about people, money or attendance came across' + (dt ? '; dates shifted to ' + esc(dt) + '.' : '; it has no date.');
+        render();
+      } });
+    if (act === 'unpub') { st.status = 'draft'; st.notice = 'Back to draft. It is off the site, the calendar and the home page; its web address is kept.'; return render(); }
+    if (act === 'archive') { st.status = 'archived'; st.notice = 'Archived. Hidden from lists and the home page; the link still works.'; return render(); }
+    if (act === 'unarchive') { st.status = 'published'; st.notice = 'Unarchived.'; return render(); }
+    if (act === 'decline') return PC.dialog({ title: 'Decline this proposal?', danger: true, ok: 'Decline', bodyHtml: '<p>Maria Okafor gets an email saying it wasn\'t published. The proposal is deleted.</p>', after: function () { location.href = 'admin-posts-list.html?tab=proposed'; } });
+    if (act === 'merge') {
+      var step = 0;
+      return PC.dialog({ title: 'Merge "' + title + '" into another post', ok: 'Preview merge', wide: true,
+        bodyHtml: '<label class="label" for="mergeInto">Merge into</label><select class="select" id="mergeInto"><option value="">Merge into…</option><option>HAT 2027 Shakedown Hike #3 (Jun 19, 2027)</option><option>High Adventure Interest Meeting (Nov 15, 2026)</option></select><div id="mergeOut"></div>',
+        onOk: function (dlg) {
+          var sel = dlg.querySelector('#mergeInto');
+          if (!sel.value) { sel.focus(); return false; }
+          if (step === 0) {
+            step = 1;
+            dlg.querySelector('#mergeOut').innerHTML = '<p style="margin-top:10px">Moves to "' + esc(sel.value) + '": attendance for ' + (st.saved.att ? st.saved.att.split('|').length : 0) + ' people, their ledger credit, resources' + (st.saved.signup ? ', the signup' : '') + (st.saved.agenda ? ', the agenda' : '') + '. This post goes away and its address redirects.</p>';
+            dlg.querySelector('[data-x=ok]').textContent = 'Confirm merge';
+            return false;
+          }
+        }, after: function () { location.href = 'admin-posts-list.html?merged=1'; } });
+    }
+    if (act === 'delete') return deleteFlow(title);
+  }
+
+  /* Delete is the calendar's: a warning, a dry run that lists what is attached, then a second confirm. */
+  function deleteFlow(title) {
+    var step = 0;
+    PC.dialog({ title: 'Delete "' + title + '"?', danger: true, ok: 'Check and delete',
+      bodyHtml: '<p>It comes off the site' + (st.saved.hasDate ? ' and the calendar' : '') + ' and its web address stops working.</p>' + (st.saved.agenda ? '<p>This post has an agenda: the agenda and its sessions go with it.</p>' : ''),
+      onOk: function (dlg) {
+        if (step === 0) {
+          step = 1;
+          var found = isMeeting() ? ['3 teacher invites have been sent; their links will stop working.', 'No attendance or ledger credit.'] : ['No attendance, ledger credit or sign-ups point at this post.'];
+          dlg.querySelector('#dlgB').innerHTML = '<p><strong>Dry run:</strong></p><ul>' + found.map(function (f) { return '<li>' + f + '</li>'; }).join('') + '</ul><p>Delete anyway? This can\'t be undone.</p>';
+          dlg.querySelector('[data-x=ok]').textContent = 'Delete post';
+          return false;
+        }
+      }, after: function () { location.href = 'admin-posts-list.html?deleted=1'; } });
+  }
+
+  document.getElementById('pcFill').addEventListener('click', function () {
+    var d = st.draft; d.title = HAT_TITLE; d.slug = slugify(HAT_TITLE); d.summary = HAT_SUMMARY; d.body = HAT_BODY; d.byline = 'Dan Kowalski'; d.category = 'High Adventure'; d.heroUrl = HAT.heroUrl;
+    render();
+  });
+
+  var opts = Object.keys(STAGES).map(function (k) { return { value: k, label: STAGES[k].label }; });
+  var start = STAGES[PC.param('stage', 'story')] ? PC.param('stage', 'story') : 'story';
+  PC.seg(document.getElementById('segStage'), 'stage', opts, start, function (v) { PC.setParam('stage', v); load(v); });
+  window.addEventListener('beforeunload', function (e) { if (dirtyCount()) { e.preventDefault(); e.returnValue = ''; } });
+  load(start);
+  var tabParam = PC.param('tab', null); if (tabParam) { st.tab = tabParam; render(); }
+})();
+</script>
+</body>
+</html>

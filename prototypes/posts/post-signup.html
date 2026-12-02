@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Post Signup Page</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Lora:ital,wght@0,400;0,600;1,400&family=Open+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="posts.css">
+<style>
+/* Values from next-app/src/app/(public)/events/[id]/event-detail.module.css */
+.ps { max-width:760px; margin:0 auto; padding:18px 24px 60px; font-family:var(--font-ui); color:var(--text-body); }
+.ps a { color:var(--forest); font-weight:700; }
+.ps-crumb { font-size:12px; margin:0 0 10px; }
+.ps-title { font-family:var(--font-display); font-size:clamp(28px,6vw,38px); color:var(--text-head); margin:0 0 6px; }
+.ps-dek { font-size:14px; line-height:1.55; margin:0 0 16px; }
+.ps-ahmr { background:var(--status-warning-bg); border-left:3px solid var(--bark); padding:8px 12px; font-size:13px; margin:0 0 12px; }
+.ps-capacity { font-size:13px; color:var(--text-meta); margin:0 0 14px; }
+.ps-locked { background:var(--cream); padding:14px; border-radius:4px; font-size:14px; }
+.ps-gate { background:var(--cream); border-radius:4px; padding:16px; }
+.ps-gateLede { font-size:13.5px; line-height:1.55; margin:0 0 10px; }
+.ps-gateLabel { display:block; font-weight:700; font-size:13px; margin:0 0 6px; }
+.ps-gateRow { display:flex; gap:8px; flex-wrap:wrap; }
+.ps-input { font-family:var(--font-ui); font-size:16px; padding:8px 12px; border:1px solid var(--border-mid); border-radius:3px; background:var(--warm-white); color:var(--text-body); min-width:0; }
+.ps-gateRow .ps-input { flex:1 1 220px; }
+.ps-btn { background:var(--forest); color:#fff; border:0; border-radius:3px; padding:10px 18px; font-family:var(--font-ui); font-size:14px; font-weight:700; cursor:pointer; text-decoration:none; display:inline-block; }
+.ps-btn:hover:not(:disabled) { background:var(--forest-light); }
+.ps-btn:disabled { background:var(--border-mid); cursor:not-allowed; }
+.ps-link { background:none; border:0; padding:0; color:var(--navy); font-family:var(--font-ui); font-size:13px; font-weight:700; text-decoration:underline; cursor:pointer; }
+.ps-notice { border-radius:4px; padding:10px 12px; font-size:13.5px; margin:0 0 12px; line-height:1.5; }
+.ps-notice.ok { background:var(--status-success-bg); border-left:3px solid var(--forest); }
+.ps-notice.info { background:var(--status-info-bg); border-left:3px solid var(--navy); }
+.ps-notice.err { background:var(--status-danger-bg); border-left:3px solid var(--status-danger); color:var(--status-danger); }
+.ps-notice ul { margin:6px 0; padding-left:18px; }
+.ps-signIn { background:var(--cream); border-radius:4px; padding:20px 20px 16px; margin-bottom:16px; }
+.ps-signIn h2 { font-family:var(--font-display); font-size:22px; margin:0 0 8px; color:var(--text-head); }
+.ps-signIn p { font-size:14px; line-height:1.55; margin:0 0 12px; }
+.ps-trouble { font-size:12px !important; color:var(--text-meta); margin:12px 0 0 !important; }
+.ps-status { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; background:var(--cream); border-radius:4px; padding:8px 12px; margin-bottom:14px; font-size:13px; }
+.ps-status span:last-child { display:flex; gap:12px; }
+.ps-picker { margin-top:12px; }
+.ps-pickerHint { font-size:12.5px; color:var(--text-meta); margin-top:8px; line-height:1.5; }
+.ps-results { list-style:none; margin:12px 0 0; padding:0; box-shadow:var(--shadow-card); border-radius:4px; overflow:hidden; }
+.ps-results li + li { border-top:1px solid var(--border-light); }
+.ps-results button { display:flex; flex-direction:column; gap:2px; width:100%; text-align:left; padding:11px 14px; background:var(--warm-white); border:0; cursor:pointer; font-family:var(--font-ui); }
+.ps-results button:hover { background:var(--cream); }
+.ps-results b { font-size:14.5px; color:var(--text-head); }
+.ps-results small { font-size:12px; color:var(--text-meta); }
+.ps-results .none { padding:11px 14px; font-size:13px; background:var(--warm-white); }
+.ps-lede { font-size:13.5px; line-height:1.55; margin:0 0 18px; }
+.ps-dayHead { font-size:12px; font-weight:700; color:var(--navy); padding-bottom:6px; margin:0 0 10px; border-bottom:1px solid var(--rule); }
+.ps-person { box-shadow:var(--shadow-card); border-radius:4px; background:var(--warm-white); padding:12px 14px; margin-bottom:10px; }
+.ps-main { display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap; }
+.ps-name { font-size:14.5px; font-weight:700; color:var(--text-head); display:flex; flex-direction:column; gap:1px; }
+.ps-sub { font-size:12px; font-weight:400; color:var(--text-meta); }
+.ps-seg { display:inline-flex; flex-wrap:wrap; gap:2px; padding:3px; background:var(--cream); border-radius:999px; }
+.ps-segBtn { border:0; background:none; border-radius:999px; min-height:32px; padding:0 12px; font-family:var(--font-ui); font-size:13px; font-weight:600; color:var(--text-meta); cursor:pointer; }
+.ps-segBtn[aria-pressed="true"] { background:var(--warm-white); box-shadow:var(--shadow-card); }
+.ps-segBtn.yes[aria-pressed="true"] { color:var(--forest); }
+.ps-segBtn.no[aria-pressed="true"] { color:var(--status-danger); }
+.ps-segBtn.drv[aria-pressed="true"] { color:var(--navy); }
+.ps-extra { margin-top:11px; padding-top:11px; border-top:1px solid var(--rule); display:flex; flex-direction:column; gap:9px; }
+.ps-mini { display:block; font-size:13px; font-weight:600; color:var(--text-meta); margin:0 0 4px; }
+.ps-select { padding:6px 9px; border:1px solid var(--border-mid); border-radius:3px; background:var(--warm-white); font-family:var(--font-ui); font-size:16px; color:var(--text-body); max-width:100%; }
+.ps-daysRow { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.ps-math { font-size:12.5px; color:var(--text-meta); }
+.ps-stepper { display:inline-flex; align-items:center; border:1px solid var(--border-mid); border-radius:999px; overflow:hidden; background:var(--warm-white); }
+.ps-stepper button { width:36px; height:34px; border:0; background:none; font-size:18px; cursor:pointer; color:var(--navy); }
+.ps-stepper input { width:46px; text-align:center; border:0; font-size:16px; font-family:var(--font-ui); }
+.ps-chk { display:flex; align-items:center; gap:7px; font-size:13px; }
+.ps-drv { margin-top:10px; font-size:12.5px; line-height:1.5; background:var(--cream); border-left:3px solid var(--navy); padding:8px 11px; border-radius:0 3px 3px 0; }
+.ps-rideRow { display:flex; align-items:center; gap:10px 14px; flex-wrap:wrap; }
+.ps-rideRow .ps-mini { margin:0; flex-basis:100%; }
+.ps-rideField { display:flex; align-items:center; gap:6px; font-size:13px; flex-wrap:wrap; }
+.ps-rideField b { font-weight:700; }
+.ps-whenRow { display:flex; align-items:center; gap:8px 12px; flex-wrap:wrap; }
+.ps-whenProblem { flex-basis:100%; margin:0; font-size:13px; color:var(--status-danger); }
+.ps-qa { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; }
+.ps-qa label { display:block; }
+.ps-qa .ps-input, .ps-qa .ps-select { width:100%; }
+.ps-optional { font-weight:400; }
+.ps-block { margin:22px 0; }
+.ps-guestLocked { font-size:13px; color:var(--text-meta); font-style:italic; margin:0; }
+.ps-guestFields { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; margin-top:10px; }
+.ps-guestAdd, .ps-addAdultBtn { background:none; border:0; padding:0; font-family:var(--font-ui); font-size:13px; font-weight:700; color:var(--navy); text-decoration:underline; cursor:pointer; }
+.ps-chips { display:flex; flex-wrap:wrap; gap:8px; }
+.ps-chip { display:flex; flex-direction:column; align-items:flex-start; gap:1px; text-align:left; background:var(--cream); border:0; border-radius:4px; padding:7px 13px; cursor:pointer; font:inherit; }
+.ps-chip:hover:not(:disabled) { background:var(--warm-white); box-shadow:var(--shadow-card); }
+.ps-chip b { font-size:13.5px; color:var(--text-head); }
+.ps-chip small { font-size:12px; color:var(--text-meta); }
+.ps-chip[aria-pressed="true"] { background:var(--status-success-bg); }
+.ps-chip[aria-pressed="true"] b { color:var(--forest); }
+.ps-chip[aria-pressed="true"] b::before { content:'✓ '; }
+.ps-chip:disabled { opacity:.5; cursor:not-allowed; }
+.ps-pickPrompt { font-size:13px; font-weight:700; margin:0 0 8px; }
+.ps-match { font-size:13px; margin:8px 0 0; }
+.ps-addAdult { border:1px dashed var(--border-mid); border-radius:4px; padding:12px 14px; margin-bottom:18px; background:var(--cream); }
+.ps-addAdultRow { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:8px; align-items:center; }
+.ps-addAdultRow .ps-input { flex:1 1 160px; }
+.ps-slots { list-style:none; margin:0; padding:0; box-shadow:var(--shadow-card); border-radius:4px; background:var(--warm-white); }
+.ps-slots > li + li { border-top:1px solid var(--border-light); }
+.ps-slots > li.full { opacity:.75; }
+.ps-trigger { display:block; width:100%; text-align:left; padding:11px 14px; background:none; border:0; cursor:pointer; font:inherit; color:inherit; }
+.ps-trigger:hover:not(:disabled) { background:var(--cream); }
+.ps-trigger:disabled { cursor:default; }
+.ps-slotTop { display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; align-items:baseline; }
+.ps-slotWhen { display:block; font-size:12px; color:var(--text-meta); font-weight:400; }
+.ps-slotMeta { display:flex; gap:10px; align-items:center; flex-wrap:wrap; font-size:12.5px; color:var(--text-meta); }
+.ps-cue { font-size:12px; font-weight:700; color:var(--navy); border:1px solid var(--navy); border-radius:3px; padding:2px 8px; white-space:nowrap; }
+.ps-slotDesc { display:block; font-size:12.5px; color:var(--text-meta); margin-top:4px; }
+.ps-bar { display:block; height:4px; background:var(--border-light); border-radius:999px; margin-top:8px; overflow:hidden; }
+.ps-bar span { display:block; height:100%; background:var(--forest); }
+.ps-claimers { display:flex; flex-wrap:wrap; gap:6px; padding:0 14px 10px; }
+.ps-claimer { display:inline-flex; align-items:center; gap:5px; background:var(--status-success-bg); color:var(--forest); border:1px solid var(--forest); border-radius:999px; padding:3px 5px 3px 11px; font-size:12.5px; font-weight:700; }
+.ps-claimer button { border:0; background:none; color:var(--forest); font-size:15px; cursor:pointer; line-height:1; }
+.ps-memberPick { padding:4px 14px 12px; }
+.ps-noteRow { padding:0 14px 10px; }
+.ps-noteRow label { display:block; font-size:12.5px; font-weight:600; margin-bottom:4px; }
+.ps-noteRow input { width:100%; font-family:var(--font-ui); font-size:16px; padding:6px 10px; border:1px solid var(--border-mid); border-radius:3px; }
+.ps-fullNote { margin:0 14px 10px; font-size:13px; background:var(--status-warning-bg); padding:8px 10px; border-radius:3px; }
+.ps-recap { background:var(--cream); border-radius:4px; padding:14px; margin:22px 0; }
+.ps-recap .ps-dayHead { border-bottom:0; margin-bottom:8px; padding-bottom:0; }
+.ps-recapList { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px; font-size:13.5px; }
+.ps-recapJobs { display:block; font-size:12.5px; color:var(--text-meta); font-style:normal; }
+.ps-recapEmpty { font-size:13px; color:var(--text-meta); margin:0; }
+.ps-owed { display:flex; justify-content:space-between; gap:12px; align-items:baseline; }
+.ps-owedTotal { display:flex; justify-content:space-between; gap:12px; margin:10px 0 0; padding-top:9px; border-top:1px solid var(--border-mid); font-size:15px; font-weight:700; color:var(--text-head); }
+.ps-payStatus { display:flex; justify-content:space-between; gap:12px; font-size:13px; margin:4px 0 0; }
+.ps-pay { border:0; padding:0; margin:14px 0 0; display:flex; flex-direction:column; gap:6px; }
+.ps-pay legend { font-size:12px; font-weight:700; color:var(--navy); padding:0; margin-bottom:8px; }
+.ps-payOpt { background:var(--warm-white); border:1px solid var(--border-light); border-radius:4px; }
+.ps-payOpt.on { border-color:var(--navy); box-shadow:inset 3px 0 0 var(--navy); }
+.ps-payHead { display:flex; align-items:center; gap:12px; padding:12px; cursor:pointer; min-height:44px; }
+.ps-payHead input { width:18px; height:18px; accent-color:var(--navy); flex:none; }
+.ps-payName { flex:1; display:flex; flex-direction:column; font-size:14px; font-weight:700; }
+.ps-payName small { font-size:12px; font-weight:400; color:var(--text-meta); overflow-wrap:anywhere; }
+.ps-payAmt { font-size:13px; font-weight:700; white-space:nowrap; }
+.ps-payDetail { padding:0 12px 12px 42px; font-size:13px; line-height:1.5; }
+.ps-payDetail p { margin:0 0 6px; }
+.ps-payNote { font-size:13px; color:var(--text-meta); margin:10px 0 0; }
+.ps-actions { display:flex; gap:10px; flex-wrap:wrap; margin-top:4px; }
+.ps-overlay { position:fixed; inset:0; background:rgba(250,246,239,.85); display:flex; align-items:center; justify-content:center; z-index:400; font-size:16px; }
+.ps-flash { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:var(--forest); color:#fff; padding:10px 16px; border-radius:4px; font-size:14px; z-index:400; box-shadow:var(--shadow-hover); }
+@media (max-width:640px) { .ps { padding:14px 16px 48px; } .ps-payDetail { padding-left:12px; } }
+</style>
+</head>
+<body class="pub">
+
+<!-- ═══ Prototype chrome — not product UI ═══ -->
+<div class="pc" role="region" aria-label="Prototype controls">
+  <div class="pc-inner">
+    <span class="pc-tag">Prototype</span>
+    <a href="index.html">&larr; Hub</a>
+    <span class="pc-grp"><span class="pc-lbl" id="lblForm">Form</span><span id="segForm" aria-labelledby="lblForm"></span></span>
+    <span class="pc-grp"><span class="pc-lbl" id="lblGate">Who is here</span><span id="segGate" aria-labelledby="lblGate"></span></span>
+    <span class="pc-grp"><span class="pc-lbl" id="lblEx">Signup</span><span id="segEx" aria-labelledby="lblEx"></span></span>
+    <span class="pc-grp"><span class="pc-lbl" id="lblBan">Return banner</span><span id="segBan" aria-labelledby="lblBan"></span></span>
+    <button type="button" class="btn sm" id="pcLand" title="CardReturnRefresh re-reads the page every 3 s; once Stripe's webhook books the payment, nothing is due and the notice turns to paid">Step: the card payment lands</button>
+    <span class="pc-grp"><span class="pc-lbl">URL</span><code class="pc-today" id="pcUrl"></code></span>
+  </div>
+  <div class="pc-inner" style="padding-top:0">
+    <span class="pc-lbl">Event setup:</span>
+    <span class="pc-grp"><span class="pc-lbl" id="lblAud">Who it’s for</span><span id="segAud" aria-labelledby="lblAud"></span></span>
+    <span class="pc-grp"><span class="pc-lbl" id="lblGm">Guests</span><span id="segGm" aria-labelledby="lblGm"></span></span>
+    <span class="pc-grp"><span class="pc-lbl" id="lblPr">Prices</span><span id="segPr" aria-labelledby="lblPr"></span></span>
+    <span class="pc-grp"><span class="pc-lbl" id="lblJb">Jobs</span><span id="segJb" aria-labelledby="lblJb"></span></span>
+    <span class="pc-grp"><span class="pc-lbl" id="lblDr">Drivers</span><span id="segDr" aria-labelledby="lblDr"></span></span>
+    <span class="pc-grp"><span class="pc-lbl" id="lblCd">Card (Stripe)</span><span id="segCd" aria-labelledby="lblCd"></span></span>
+    <span class="pc-grp"><span class="pc-lbl" id="lblVp">Venmo &amp; PayPal</span><span id="segVp" aria-labelledby="lblVp"></span></span>
+    <span class="pc-grp"><span class="pc-lbl" id="lblGc">Troop password gate</span><span id="segGc" aria-labelledby="lblGc"></span></span>
+    <span class="pc-grp"><span class="pc-lbl" id="lblPk">Passkey on this device</span><span id="segPk" aria-labelledby="lblPk"></span></span>
+    <p class="pc-note">Replicates <code>(public)/events/[id]/signup/page.tsx</code> with <code>person-first-form.tsx</code>, <code>slot-first-form.tsx</code>, <code>guest-rows.tsx</code>, <code>payment-options.tsx</code>, <code>hinted-signin-panel.tsx</code>, <code>signup-panels.tsx</code>, <code>signup-status-bar.tsx</code>, <code>household-picker.tsx</code> and <code>save-feedback.tsx</code>, at its new address. Copy is verbatim. Nothing is sent anywhere.</p>
+  </div>
+</div>
+
+<div id="chrome"></div>
+<main class="ps" id="main"></main>
+
+<script src="posts.js"></script>
+<script>
+(function () {
+  'use strict';
+  var esc = PC.esc;
+  function money(n) { return '$' + (Math.round(n * 100) / 100).toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }); }
+  function payMoney(n) { return '$' + n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  /* lib/event-pay/options.ts cardTotalFor: the fee that leaves the troop whole after Stripe's 2.9% + 30¢. */
+  function cardTotalFor(due) { var total = Math.ceil(((due + 0.30) / (1 - 0.029)) * 100) / 100; return { fee: Math.round((total - due) * 100) / 100, total: total }; }
+
+  /* ── Constants copied from lib/ ──────────────────────────────────── */
+  var LEG_LABEL = { out: 'There', back: 'Back' };
+  var RIDE_STATUSES = ['needs_ride', 'self', 'meeting_there', 'not_traveling'];
+  var RIDE_STATUS_LABEL = { needs_ride: 'Needs a ride', self: 'Driving separately', meeting_there: 'Meeting there', not_traveling: 'Not traveling' };
+  var GUEST_CLASSES = ['webelos', 'cub_scout', 'youth_guest', 'adult_guest'];
+  var CLASS_LABEL = { adult: 'Adult', scout: 'Scout', junior_leader: 'Junior Leader', webelos: 'Webelos', cub_scout: 'Cub Scout', youth_guest: 'Youth Guest', adult_guest: 'Adult Guest' };
+  var PAY_CHOICES = ['venmo', 'paypal', 'check', 'cash', 'scout_account', 'card'];
+  var PAY_CHOICE_LABEL = { venmo: 'Venmo', paypal: 'PayPal', check: 'Check', cash: 'Cash', scout_account: 'Scout account', card: 'Credit or debit card' };
+  var SCOUT_ACCOUNT_FUNDING_NOTE = 'Scout accounts are funded by taking part in the Can Drive and the Wreath Sale.';
+  var TROUBLE = '<p class="ps-trouble">Trouble signing in? Text Patrick — or email <a href="#">troop79milwaukee@gmail.com</a>.</p>';
+
+  /* ── Event data ──────────────────────────────────────────────────── */
+  var HAT = {
+    slug: 'hat-2027-rocky-mountain', title: 'HAT 2027: Rocky Mountain National Park', dates: 'Sat, Jul 17 – Sat, Jul 24', times: '5:00 AM – 9:00 PM', location: 'Rocky Mountain National Park, Estes Park, CO',
+    signup: { needs_ahmr_c: true, capacity: 16, headcount: 9, waitlist_enabled: false, guest_prompt: null, notes_prompt: 'Allergies, medications or anything the trip leaders should know?', payment_instructions: '$300 deposit at signup; the balance is due May 1.', slots_title: null },
+    defaultGuests: 'named',
+    prices: [{ id: 1, label: 'Scout', amount: 1150, per: 'event', applies: 'scouts' }, { id: 2, label: 'Adult', amount: 950, per: 'event', applies: 'adults' }, { id: 3, label: 'Adult — partial trip', amount: 140, per: 'day', applies: 'adults' }],
+    questions: [
+      { id: 1, prompt: 'Shirt size', type: 'choice', choices: ['YS', 'YM', 'YL', 'S', 'M', 'L', 'XL'], required: true, who: 'both' },
+      { id: 2, prompt: 'Dietary needs', type: 'text', required: false, who: 'both' },
+      { id: 3, prompt: 'Swim level', type: 'choice', choices: ['Swimmer', 'Beginner', 'Non-swimmer'], required: true, who: 'scouts' },
+      { id: 4, prompt: 'Youth Protection Training current?', type: 'choice', choices: ['Yes', 'No'], required: true, who: 'adults' }
+    ],
+    slots: [{ id: 1, label: 'Van driver, leg 1', who: 'adults', needed: 3, filled: 2, desc: 'Milwaukee to North Platte, then on to Estes Park. Two drivers per van.' }, { id: 3, label: 'Gear shakedown', who: 'both', needed: 16, filled: 3, desc: 'Bring your full pack to the church Saturday morning; we weigh every pack.' }, { id: 4, label: 'Bear canister loan', who: 'both', needed: 2, filled: 1, desc: 'Lend a bear canister (BV500 or similar). It comes back after the trip.' }],
+    groupSets: [{ id: 3, label: 'Tents', groups: [{ id: 31, name: 'Tent 1', cap: 2, filled: 1 }, { id: 32, name: 'Tent 2', cap: 2, filled: 2 }, { id: 33, name: 'Tent 3', cap: 2, filled: 0 }] }]
+  };
+  var XMAS = {
+    slug: 'christmas-party-2026', title: 'Christmas Party', dates: 'Sun, Dec 20', times: '5:30 PM – 8:30 PM', location: 'Fellowship Hall, 2433 N 68th St, Milwaukee',
+    signup: { needs_ahmr_c: false, capacity: null, guest_prompt: null, slots_title: 'What can you bring?' },
+    defaultGuests: 'count',
+    slots: [
+      { id: 11, day: 'Sun, Dec 20', label: 'Setup crew', starts: '4:00 PM', ends: '5:30 PM', who: 'both', needed: 4, filled: 1, attend: true, desc: 'Tables, chairs and the tree. Come in work clothes.' },
+      { id: 12, day: 'Sun, Dec 20', label: 'Cleanup crew', starts: '8:00 PM', ends: '9:00 PM', who: 'both', needed: 4, filled: 4, attend: true, desc: '' },
+      { id: 13, day: 'Anytime before the event', label: 'Main dish', starts: null, who: 'both', needed: 6, filled: 2, attend: true, desc: 'Feeds 10. Label anything with nuts.' },
+      { id: 14, day: 'Anytime before the event', label: 'Dessert', starts: null, who: 'both', needed: 6, filled: 3, attend: true, desc: '' },
+      { id: 15, day: 'Anytime before the event', label: 'Paper goods', starts: null, who: 'adults', needed: 2, filled: 0, attend: false, desc: 'Plates, cups and napkins for 60.' }
+    ]
+  };
+  /* A stored household has a numeric key (pff:712 hasStoredHousehold); a standalone adult does not. */
+  var HOUSEHOLDS = [
+    { key: '41', label: 'Kowalski', scouts: [{ id: 's1', name: 'Ethan Kowalski', webelos: false, personId: 1 }, { id: 's2', name: 'Lucas Kowalski', webelos: false, personId: 2 }], adults: [{ key: 'a1', name: 'Dan Kowalski', rel: '', leader: true }, { key: 'a2', name: 'Karen Kowalski', rel: 'Mom', leader: false }] },
+    { key: '63', label: 'Martinez', scouts: [{ id: 's3', name: 'Owen Martinez', personId: 3 }], adults: [{ key: 'a3', name: 'Rachel Martinez', rel: 'Mom' }] },
+    { key: '52', label: 'Vang', scouts: [{ id: 's4', name: 'Noah Vang', personId: 4 }, { id: 's5', name: 'Kai Vang', webelos: true, personId: 5 }], adults: [{ key: 'a4', name: 'Mai Vang', rel: 'Mom' }] },
+    { key: 'adult:77', label: 'Erik Lindqvist', scouts: [], adults: [{ key: 'a5', name: 'Erik Lindqvist', rel: '', leader: false }] }
+  ];
+  var BALANCES = { 1: 212.5, 2: 40, 3: 18, 4: 0, 5: 0 };
+  var HOUSEHOLD_GUESTS = [{ personId: 501, name: 'Max Brennan', cls: 'youth_guest', phone: '' }, { personId: 502, name: 'Grace Lee', cls: 'adult_guest', phone: '(414) 555-0142' }];
+
+  /* ── Page state ──────────────────────────────────────────────────── */
+  var S = { form: PC.param('form', 'person'), gate: PC.param('gate', 'ready'), existing: PC.param('existing', 'new') === 'saved', banner: PC.param('banner', 'none'), gateError: null, query: '', saving: null, flash: '', hh: '41', leader: false,
+    audience: PC.param('audience', 'both'), guestMode: PC.param('guests', ''), prices: PC.param('prices', 'on') === 'on', jobs: PC.param('jobs', 'on') === 'on', drivers: PC.param('drivers', 'on') === 'on',
+    cardLive: PC.param('card', 'live') === 'live', vp: PC.param('vp', 'set'), gateConfigured: PC.param('gatecfg', 'yes') === 'yes', passkey: PC.param('passkey', 'no') === 'yes', cardTries: 0 };
+  if (S.gate === 'household') S.leader = true;
+  var D, savedKey, before = {};
+  function HH() { return HOUSEHOLDS.filter(function (h) { return h.key === S.hh; })[0]; }
+  function ev() { return S.form === 'person' ? HAT : XMAS; }
+  function guestMode() { return S.guestMode || ev().defaultGuests; }
+  function prices() { return S.prices ? HAT.prices : []; }
+  function slotsHAT() { return S.jobs ? HAT.slots : []; }
+  function payTo() { return { venmoHandle: S.vp !== 'unset' ? '@Troop79-Milwaukee' : '', venmoHint: 'last four 7979', venmoUrl: S.vp === 'set' ? 'https://venmo.com/u/Troop79-Milwaukee' : '', paypalEmail: S.vp !== 'unset' ? 'treasurer@troop-79.com' : '', checkPayableTo: 'Scouts BSA Troop 79', checkMailTo: '' }; }
+  function payScouts() { return HH().scouts.map(function (s) { return { personId: s.personId, name: s.name, balance: BALANCES[s.personId] || 0 }; }); }
+
+  function freshPerson(existing) {
+    /* pff:720-735 — every person starts at '' (not undefined), so re-pressing from nothing stores '' and clears */
+    var d = { scoutChoice: {}, adultChoice: {}, tier: {}, days: {}, answers: {}, rides: {}, whens: {}, picks: {}, drives: {}, claims: {}, openSlot: null, newAdults: [], guests: [], guestCount: { count: 0, note: '' }, notes: '', payMethod: null, payFrom: (payScouts()[0] || {}).personId || null };
+    HH().scouts.forEach(function (x) { d.scoutChoice[x.id] = ''; }); HH().adults.forEach(function (x) { d.adultChoice[x.key] = ''; });
+    if (existing && S.hh === '41') {
+      d.scoutChoice = { s1: 'yes', s2: 'no' }; d.adultChoice = { a1: 'full', a2: 'no' }; d.tier = { 'a:a1': 2 };
+      d.answers = { 's:s1': { 1: 'M', 3: 'Swimmer' }, 'a:a1': { 1: 'L', 4: 'Yes' } }; d.drives = { a1: { out: true, back: false, seats: 6 } }; d.rides = { 's:s1': { out: 'needs_ride', back: 'needs_ride' } };
+      d.picks = { 's:s1': { 3: 33 } }; d.claims = S.jobs ? { 3: ['s:s1'] } : {}; d.payMethod = 'venmo';
+    }
+    return d;
+  }
+  function freshSlot(existing) {
+    var d = { claims: {}, comments: {}, open: null, fullNote: null, guestCount: { count: 0, note: '' }, guests: [] };
+    if (existing && S.hh === '41') { d.claims = { 13: ['a:a2'] }; d.comments = { 13: 'Lasagna' }; if (guestMode() === 'count') d.guestCount = { count: 2, note: 'Grandma and Grandpa' }; if (guestMode() === 'named') d.guests = [{ personId: 501, name: 'Max Brennan', cls: 'youth_guest', phone: '', attending: true, priceId: null, days: null }]; }
+    return d;
+  }
+  function reset() { before = {}; D = S.form === 'person' ? freshPerson(S.existing) : freshSlot(S.existing); savedKey = key(); }
+  function key() { return JSON.stringify(D, function (k, v) { return k === 'openSlot' || k === 'open' || k === 'fullNote' ? undefined : v; }); }
+  function dirty() { return key() !== savedKey; }
+  var ready = function () { return S.gate === 'ready'; };
+
+  /* ── Person-first pieces ─────────────────────────────────────────── */
+  function tiersFor(cls) { var w = cls === 'scout' ? 'scouts' : 'adults'; return prices().filter(function (p) { return p.applies === w || p.applies === 'both'; }); }
+  function autoTier(tiers) { return tiers.length === 1 ? tiers[0] : null; }
+  function chosen(auto, id) { return auto || prices().filter(function (p) { return p.id === id; })[0] || null; }
+  function questionsFor(cls) { var w = cls === 'scout' ? 'scouts' : 'adults'; return HAT.questions.filter(function (q) { return q.who === 'both' || q.who === w; }); }  /* pff:932-939 */
+  function stepper(id, label, value, min, max, attr) {
+    return '<span class="ps-daysRow"><label class="ps-mini" for="' + id + '" style="margin:0">' + label + '</label><span class="ps-stepper" role="group" aria-label="' + label + '"><button type="button" ' + attr + ' data-step="-1" data-min="' + min + '" data-max="' + max + '" aria-label="One fewer"' + (value <= min ? ' disabled' : '') + '>−</button><input id="' + id + '" type="number" min="' + min + '" max="' + max + '" value="' + value + '" ' + attr + ' data-stepval data-min="' + min + '" data-max="' + max + '" aria-label="' + label + '"><button type="button" ' + attr + ' data-step="1" data-min="' + min + '" data-max="' + max + '" aria-label="One more"' + (value >= max ? ' disabled' : '') + '>+</button></span></span>';
+  }
+  function tierPicker(pk, tiers, tierId, days, label) {
+    if (!tiers.length) return '';
+    var auto = autoTier(tiers), active = chosen(auto, tierId), h = '';
+    if (!auto) h += '<div><label class="ps-mini" for="tier-' + pk + '">Price</label><select class="ps-select" id="tier-' + pk + '" data-tier="' + pk + '"' + (label ? ' aria-label="' + label + '"' : '') + '><option value="" disabled' + (tierId ? '' : ' selected') + '>Choose a price</option>' +
+      tiers.map(function (p) { return '<option value="' + p.id + '"' + (p.id === tierId ? ' selected' : '') + '>' + esc(p.label) + ' — ' + money(p.amount) + (p.per === 'day' ? '/day' : '') + '</option>'; }).join('') + '</select></div>';
+    if (active && active.per === 'day') h += '<div class="ps-daysRow">' + stepper('days-' + pk, 'Days attending', days || 1, 1, 30, 'data-days="' + pk + '"') + '<span class="ps-math">' + money(active.amount) + ' × ' + (days || 1) + ' = <strong>' + money(active.amount * (days || 1)) + '</strong></span></div>';
+    return h ? '<div class="ps-extra">' + h + '</div>' : '';
+  }
+  function questionFields(pk, cls) {
+    var qs = questionsFor(cls); if (!qs.length) return '';
+    return '<div class="ps-qa">' + qs.map(function (q) {
+      var v = (D.answers[pk] || {})[q.id] || '';
+      return '<label><span class="ps-mini">' + esc(q.prompt) + (!q.required ? '<span class="ps-optional"> (optional)</span>' : '') + '</span>' +
+        (q.type === 'choice' ? '<select class="ps-select" data-ans="' + pk + '|' + q.id + '"><option value=""' + (q.required ? ' disabled' : '') + (v ? '' : ' selected') + '>' + (q.required ? 'Choose one' : 'No answer') + '</option>' + q.choices.map(function (c) { return '<option' + (c === v ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select>'
+          : '<input class="ps-input" type="' + (q.type === 'number' ? 'number' : 'text') + '" data-ans="' + pk + '|' + q.id + '" value="' + esc(v) + '">') + '</label>';
+    }).join('') + '</div>';
+  }
+  function rideFields(pk, name, driven) {
+    var legs = ['out', 'back'].filter(function (l) { return !driven[l]; });
+    if (!S.drivers || !legs.length) return '';
+    return '<div class="ps-rideRow"><span class="ps-mini">Getting there &amp; back</span>' + legs.map(function (leg) {
+      var v = (D.rides[pk] || {})[leg] || 'needs_ride';
+      return '<label class="ps-rideField"><b>' + LEG_LABEL[leg] + '</b><select class="ps-select" data-ride="' + pk + '|' + leg + '" aria-label="' + esc(name) + ' — ' + LEG_LABEL[leg].toLowerCase() + '">' + RIDE_STATUSES.map(function (s) { return '<option value="' + s + '"' + (s === v ? ' selected' : '') + '>' + RIDE_STATUS_LABEL[s] + '</option>'; }).join('') + '</select></label>';
+    }).join('') + '</div>';
+  }
+  function legWhen(pk, name) {
+    if (!S.drivers) return '';
+    return '<div class="ps-rideRow">' + ['out', 'back'].map(function (leg) {
+      var w = (D.whens[pk] || {})[leg] || { on: false, date: '', time: '' }, incomplete = w.on && !(w.date && w.time);
+      return '<div class="ps-whenRow"><label class="ps-rideField"><b>' + LEG_LABEL[leg] + ' time</b><select class="ps-select" data-when="' + pk + '|' + leg + '|on" aria-label="' + esc(name) + ' — ' + LEG_LABEL[leg].toLowerCase() + ' time"><option value="group">With the group</option><option value="own"' + (w.on ? ' selected' : '') + '>' + (leg === 'out' ? 'Later' : 'Earlier') + '</option></select></label>' +
+        (w.on ? '<span class="ps-rideField"><input class="ps-input" type="text" placeholder="e.g. Jul 18, 2027" style="width:150px" data-when="' + pk + '|' + leg + '|date" value="' + esc(w.date) + '" aria-label="' + esc(name) + ' — ' + LEG_LABEL[leg].toLowerCase() + ' day"><input class="ps-input" type="time" data-when="' + pk + '|' + leg + '|time" value="' + esc(w.time) + '" aria-label="' + esc(name) + ' — ' + LEG_LABEL[leg].toLowerCase() + ' clock time"></span>' : '') +
+        (incomplete ? '<p class="ps-whenProblem" role="status">Pick a day and a time, or this leg saves as with the group.</p>' : '') + '</div>';
+    }).join('') + '</div>';
+  }
+  function pickFields(pk, name) {
+    return '<div class="ps-rideRow">' + HAT.groupSets.map(function (gs) {
+      var cur = (D.picks[pk] || {})[gs.id] || '';
+      return '<label class="ps-rideField"><b>' + esc(gs.label) + '</b><select class="ps-select" data-pick="' + pk + '|' + gs.id + '" aria-label="' + esc(name) + ' — ' + esc(gs.label) + '"><option value="">No preference — leaders will place me</option>' +
+        gs.groups.map(function (g) { var full = g.cap != null && g.filled >= g.cap && g.id !== cur; return '<option value="' + g.id + '"' + (full ? ' disabled' : '') + (g.id === cur ? ' selected' : '') + '>' + g.name + (g.cap != null ? ' (' + g.filled + '/' + g.cap + (full ? ' full' : '') + ')' : '') + '</option>'; }).join('') + '</select></label>';
+    }).join('') + '</div>';
+  }
+  function seg(attr, opts, cur) {
+    return '<span class="ps-seg">' + opts.map(function (o) { return '<button type="button" class="ps-segBtn ' + o[2] + '" ' + attr + ' data-val="' + o[0] + '" aria-pressed="' + (cur === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</span>';
+  }
+  function attendingPeople() {
+    var out = [], h = HH();
+    h.scouts.forEach(function (s) { if (D.scoutChoice[s.id] === 'yes') out.push({ key: 's:' + s.id, name: s.name, kind: 'scout' }); });
+    h.adults.forEach(function (a) { if (D.adultChoice[a.key] === 'full') out.push({ key: 'a:' + a.key, name: a.name, kind: 'adult' }); });
+    return out;
+  }
+  function lines() {
+    var out = [], h = HH();
+    h.scouts.forEach(function (s) {
+      if (D.scoutChoice[s.id] !== 'yes') return; var t = chosen(autoTier(tiersFor('scout')), D.tier['s:' + s.id]); if (!t) return;
+      var d = t.per === 'day' ? (D.days['s:' + s.id] || 1) : 1; out.push({ name: s.name, label: t.label, amount: t.amount * d, math: t.per === 'day' ? money(t.amount) + ' × ' + d + ' days' : null });
+    });
+    h.adults.forEach(function (a) {
+      var c = D.adultChoice[a.key];
+      if (c === 'driver_only') { out.push({ name: a.name, label: 'Driver only — not attending', amount: 0, math: null }); return; }
+      if (c !== 'full') return; var t = chosen(autoTier(tiersFor('adult')), D.tier['a:' + a.key]); if (!t) return;
+      var d = t.per === 'day' ? (D.days['a:' + a.key] || 1) : 1; out.push({ name: a.name, label: t.label, amount: t.amount * d, math: t.per === 'day' ? money(t.amount) + ' × ' + d + ' days' : null });
+    });
+    if (guestMode() === 'named' && attendingPeople().length) D.guests.forEach(function (g, i) {
+      if (!g.attending) return; var tiers = tiersFor(g.cls === 'adult_guest' ? 'adult' : 'scout'), t = chosen(autoTier(tiers), g.priceId); if (!t) return;
+      var d = t.per === 'day' ? (g.days || 1) : 1; out.push({ name: g.name.trim() || 'Guest ' + (i + 1), label: t.label, amount: t.amount * d, math: t.per === 'day' ? money(t.amount) + ' × ' + d + ' days' : null });
+    });
+    return out;
+  }
+
+  /* guest-rows.tsx — GuestRowsEditor (price only on the person-first form), GuestsLocked, GuestCountField */
+  function guestRows(allowPrice, prompt) {
+    var picked = D.guests.map(function (g) { return g.personId; }), unpicked = HOUSEHOLD_GUESTS.filter(function (p) { return picked.indexOf(p.personId) < 0; });
+    var h = '<div class="ps-block"><p class="ps-dayHead">Guests</p><p class="ps-gateLede">' + esc(prompt || 'Bringing anyone else? Friends, siblings, Webelos or Cub Scouts joining in — add each one by name so we can plan tents, food and leadership.') + ' An adult from your household is responsible for any youth guest you bring.</p>';
+    if (unpicked.length) h += '<div style="margin-bottom:10px"><p class="ps-pickPrompt">Guests you’ve brought before</p><div class="ps-chips">' + unpicked.map(function (p) { return '<button type="button" class="ps-chip" data-gagain="' + p.personId + '" aria-label="Add ' + esc(p.name) + ' again"><b>' + esc(p.name) + '</b><small>' + CLASS_LABEL[p.cls] + ' · add again</small></button>'; }).join('') + '</div></div>';
+    D.guests.forEach(function (g, i) {
+      var match = g.personId == null && g.name.trim() ? unpicked.filter(function (p) { return p.name.toLowerCase() === g.name.trim().toLowerCase(); })[0] : null;
+      h += '<div class="ps-person"><div class="ps-main"><span class="ps-name"><input class="ps-input" type="text" maxlength="80" placeholder="Guest’s name" aria-label="Guest name ' + (i + 1) + '" data-g="' + i + '|name" value="' + esc(g.name) + '"' + (g.personId != null ? ' readonly title="A guest on record — remove the row to start over"' : '') + '><span class="ps-sub">' + (g.personId != null ? 'Guest · on record' : 'Guest') + '</span></span>' +
+        '<span class="ps-seg"><button type="button" class="ps-segBtn yes" data-gatt="' + i + '" data-val="yes" aria-pressed="' + g.attending + '" aria-label="Guest ' + (i + 1) + ' attending">Attending</button><button type="button" class="ps-segBtn no" data-gatt="' + i + '" data-val="no" aria-pressed="' + !g.attending + '" aria-label="Guest ' + (i + 1) + ' can’t make it">Can’t make it</button></span></div>' +
+        '<div class="ps-guestFields"><label class="ps-rideField"><b>Who</b><select class="ps-select" data-g="' + i + '|cls" aria-label="Guest class ' + (i + 1) + '">' + GUEST_CLASSES.map(function (c) { return '<option value="' + c + '"' + (c === g.cls ? ' selected' : '') + '>' + CLASS_LABEL[c] + '</option>'; }).join('') + '</select></label>' +
+        (g.cls === 'adult_guest' ? '<input class="ps-input" type="tel" maxlength="40" autocomplete="off" placeholder="Phone (optional, for carpools)" aria-label="Guest phone ' + (i + 1) + '" data-g="' + i + '|phone" value="' + esc(g.phone) + '">' : '') +
+        '<button type="button" class="ps-link" data-gdel="' + i + '" aria-label="Remove guest ' + (i + 1) + '">Remove</button></div>' +
+        (g.attending && allowPrice ? tierPicker('g:' + i, tiersFor(g.cls === 'adult_guest' ? 'adult' : 'scout'), g.priceId, g.days, 'Price for guest ' + (i + 1)) : '') +
+        (match ? '<p class="ps-match">Looks like ' + esc(match.name) + ', who you’ve brought before. <button type="button" class="ps-link" data-guse="' + i + '|' + match.personId + '" aria-label="Use ' + esc(match.name) + ' again">Use ' + esc(match.name) + ' again</button></p>' : '') + '</div>';
+    });
+    return h + '<button type="button" class="ps-guestAdd" data-gadd>' + (D.guests.length ? '+ Add another guest' : '+ Add a guest') + '</button></div>';
+  }
+  function guestCount(prompt) {
+    return '<div class="ps-block"><p class="ps-dayHead">Bringing guests?</p><p class="ps-gateLede">' + esc(prompt || 'How many guests are you bringing? They’re counted for seating and food, not named.') + '</p>' +
+      '<div class="ps-gateRow">' + stepper('gcount', 'Guests', D.guestCount.count, 0, 200, 'data-gcount') + '<input class="ps-input" type="text" maxlength="200" placeholder="Who are they? (optional — grandparents, a neighbor…)" aria-label="Who are the guests? (optional)" data-gnote value="' + esc(D.guestCount.note) + '"></div></div>';
+  }
+  function guestsLocked(mode, why) { return '<div class="ps-block" aria-disabled="true"><p class="ps-dayHead">' + (mode === 'count' ? 'Bringing guests?' : 'Guests') + '</p><p class="ps-guestLocked">' + why + '</p></div>'; }
+
+  /* payment-options.tsx + lib/event-pay/options.ts offeredChoices */
+  function payOptions(due) {
+    var pt = payTo(), scouts = payScouts();
+    var choices = PAY_CHOICES.filter(function (c) { return c === 'venmo' ? !!pt.venmoHandle : c === 'paypal' ? !!pt.paypalEmail : c === 'scout_account' ? scouts.length > 0 : c === 'card' ? S.cardLive : true; });
+    var from = scouts.filter(function (s) { return s.personId === D.payFrom; })[0] || scouts[0] || null;
+    function sub(c) {
+      return { venmo: pt.venmoHandle, paypal: pt.paypalEmail, check: 'Payable to ' + pt.checkPayableTo, cash: 'At any meeting',
+        scout_account: scouts.map(function (s) { return s.name.split(' ')[0] + ': ' + payMoney(s.balance) + ' available'; }).join(' · '),
+        card: due > 0 ? 'Adds a ' + payMoney(cardTotalFor(due).fee) + ' card fee' : 'Adds a card fee of about 3%' }[c];
+    }
+    function howTo(c) {
+      var amt = payMoney(due);
+      if (c === 'venmo') return 'Send ' + amt + ' to ' + pt.venmoHandle + ' (' + pt.venmoHint + ').';
+      if (c === 'paypal') return 'Send ' + amt + ' to ' + pt.paypalEmail + '.';
+      if (c === 'check') return 'Make it out to ' + pt.checkPayableTo + '. Bring it to any meeting.';
+      if (c === 'cash') return 'Bring it to any meeting.';
+      if (c === 'card') { var t = cardTotalFor(due); return payMoney(t.total) + ' by card, Apple Pay or Google Pay on Stripe’s secure page. That includes a ' + payMoney(t.fee) + ' card fee.'; }
+      if (!from) return 'The treasurer takes it from the scout account.';
+      var first = from.name.split(' ')[0], covers = Math.min(from.balance, due), rem = Math.round((due - covers) * 100) / 100;
+      if (covers <= 0) return first + '’s account has $0. ' + SCOUT_ACCOUNT_FUNDING_NOTE + ' Please pick another way to pay.';
+      if (rem > 0) return first + '’s account covers ' + payMoney(covers) + ' of the ' + amt + '. Pay the other ' + payMoney(rem) + ' another way.';
+      return 'The treasurer takes ' + amt + ' from ' + first + '’s account. Nothing else to do.';
+    }
+    return '<fieldset class="ps-pay"><legend>How will you pay?</legend>' + choices.map(function (c) {
+      var on = D.payMethod === c, amount = c === 'card' && due > 0 ? cardTotalFor(due).total : due;
+      return '<div class="ps-payOpt' + (on ? ' on' : '') + '"><label class="ps-payHead"><input type="radio" name="payMethodChoice" value="' + c + '" data-pay' + (on ? ' checked' : '') + '><span class="ps-payName">' + PAY_CHOICE_LABEL[c] + '<small>' + esc(sub(c)) + '</small></span><span class="ps-payAmt">' + payMoney(amount) + '</span></label>' +
+        (on ? '<div class="ps-payDetail">' + (c === 'scout_account' && scouts.length > 1 ? '<p><label>From whose account? <select class="ps-select" data-payfrom>' + scouts.map(function (s) { return '<option value="' + s.personId + '"' + (s.personId === from.personId ? ' selected' : '') + '>' + esc(s.name) + ' (' + payMoney(s.balance) + ')</option>'; }).join('') + '</select></label></p>' : '') +
+          '<p>' + esc(howTo(c)) + '</p>' + (c === 'venmo' && pt.venmoUrl ? '<p><a href="' + pt.venmoUrl + '" target="_blank" rel="noopener noreferrer">Open Venmo</a></p>' : '')  /* payment-options.tsx:98 */ + (c === 'card' ? '<p>You go to the card page when you press the button below.</p>' : '') + '</div>' : '') + '</div>';
+    }).join('') + '</fieldset>';
+  }
+
+  function personForm() {
+    var sg = HAT.signup, h0 = HH(), att = attendingPeople(), host = att.length > 0, gm = guestMode(), h = '', pr = prices(), slots = slotsHAT();
+    h += '<p class="ps-lede">Mark each person, then submit once for the whole household. “Can’t make it” still helps — it tells the planners who <em>not</em> to wait for.</p>';
+    /* pff:1216 — no Scouts section for an adults-only signup, or a household with no scouts */
+    if (S.audience !== 'adults' && h0.scouts.length > 0) h += '<p class="ps-dayHead">Scouts</p>' + h0.scouts.map(function (s) {
+      var pk = 's:' + s.id, c = D.scoutChoice[s.id];
+      return '<div class="ps-person"><div class="ps-main"><span class="ps-name">' + esc(s.name) + (s.webelos ? '<span class="ps-sub">Webelos</span>' : '') + '</span>' + seg('data-sc="' + s.id + '"', [['yes', 'Attending', 'yes'], ['no', 'Can’t make it', 'no']], c) + '</div>' +
+        (c === 'yes' ? tierPicker(pk, tiersFor('scout'), D.tier[pk], D.days[pk]) + '<div class="ps-extra">' + questionFields(pk, 'scout') + rideFields(pk, s.name, { out: false, back: false }) + legWhen(pk, s.name) + pickFields(pk, s.name) + '</div>' : '') + '</div>';
+    }).join('');
+    /* pff:1249 — no Adults section for a scouts-only signup */
+    if (S.audience !== 'scouts') {
+      h += '<p class="ps-dayHead">Adults</p>' + h0.adults.map(function (a) {
+        var pk = 'a:' + a.key, c = D.adultChoice[a.key], dv = D.drives[a.key] || { out: false, back: false, seats: 4 };
+        var opts = [['full', 'Attending', 'yes']].concat(S.drivers ? [['driver_only', 'Driver only', 'drv']] : []).concat([['no', 'Can’t make it', 'no']]);
+        return '<div class="ps-person"><div class="ps-main"><span class="ps-name">' + esc(a.name) + '<span class="ps-sub">' + (a.rel || (a.leader ? 'Adult' : 'Parent')) + '</span></span>' + seg('data-ac="' + a.key + '"', opts, c) + '</div>' +
+          (c === 'driver_only' ? '<p class="ps-drv">Not attending — transportation only. Excluded from the headcount and the two-deep count, and <strong>never charged</strong>.</p>' : '') +
+          (c === 'full' ? tierPicker(pk, tiersFor('adult'), D.tier[pk], D.days[pk]) : '') +
+          (c === 'full' && questionsFor('adult').length ? '<div class="ps-extra">' + questionFields(pk, 'adult') + '</div>' : '') +
+          /* pff:612-658 — the drivers block, for Attending AND Driver only; own leg times inside it for both */
+          (S.drivers && (c === 'full' || c === 'driver_only') ? '<div class="ps-extra"><span class="ps-mini">Can you drive? Each leg counts separately.</span>' +
+            '<label class="ps-chk"><input type="checkbox" data-drive="' + a.key + '|out"' + (dv.out ? ' checked' : '') + '> Drive there</label><label class="ps-chk"><input type="checkbox" data-drive="' + a.key + '|back"' + (dv.back ? ' checked' : '') + '> Drive back</label>' +
+            (dv.out || dv.back ? '<div class="ps-daysRow">' + stepper('seats-' + a.key, 'Seats in your vehicle, including you', dv.seats, 1, 99, 'data-seats="' + a.key + '"') + '<span class="ps-math">' + Math.max(0, dv.seats - 1) + ' for riders</span></div>' : '') +
+            (c === 'full' ? rideFields(pk, a.name, dv) : '') + legWhen(pk, a.name) + '</div>' : '') +
+          /* pff:660 — group picks for an attending adult, outside the drivers block */
+          (c === 'full' ? '<div class="ps-extra">' + pickFields(pk, a.name) + '</div>' : '') + '</div>';
+      }).join('');
+      /* pff:1294 — only a stored household can take a new adult */
+      if (/^\d+$/.test(h0.key)) h += '<div class="ps-addAdult">' + D.newAdults.map(function (na, i) {
+        return '<div class="ps-addAdultRow"><input class="ps-input" placeholder="Adult\'s full name" data-na="' + i + '|name" value="' + esc(na.name) + '"><input class="ps-input" type="email" inputmode="email" autocomplete="off" placeholder="Email (optional)" data-na="' + i + '|email" value="' + esc(na.email) + '"><input class="ps-input" placeholder="Mom / Dad / Guardian" data-na="' + i + '|rel" value="' + esc(na.rel) + '"><button type="button" class="ps-link" data-nadel="' + i + '">Remove</button></div>';
+      }).join('') + '<button type="button" class="ps-addAdultBtn" data-naadd>+ Add another parent or guardian</button><p class="ps-pickerHint">Missing a parent or guardian from the list above? Add them here — we’ll save them to your scout’s record so you don’t have to type it again next time. (Friends, siblings and other guests go under Guests, below.)</p></div>';
+    }
+    if (gm !== 'none' && !host) h += guestsLocked(gm, 'Mark at least one person in your household as Attending first — guests come along with them.');
+    if (gm === 'named' && host) h += guestRows(true, sg.guest_prompt);
+    if (gm === 'count' && host) h += guestCount(sg.guest_prompt);
+    /* pff:1397 — the job list only when the signup has jobs */
+    if (slots.length) h += '<div class="ps-block"><p class="ps-dayHead">' + esc(sg.slots_title || 'What can you bring?') + '</p>' + (att.length ? '' : '<p class="ps-recapEmpty" style="margin-bottom:8px">Mark who’s attending above, then you can claim one of these.</p>') +
+      '<ul class="ps-slots">' + slots.map(function (sl) {
+        var mine = D.claims[sl.id] || [], filled = sl.filled + mine.length, full = sl.needed != null && filled >= sl.needed;
+        return '<li><button type="button" class="ps-trigger" data-pslot="' + sl.id + '" aria-expanded="' + (D.openSlot === sl.id) + '"' + (att.length ? '' : ' disabled') + '><span class="ps-slotTop"><strong>' + esc(sl.label) + '</strong><span class="ps-slotMeta"><span>' + (sl.needed == null ? filled + ' signed up' : full ? 'Covered (' + sl.needed + '/' + sl.needed + ')' : filled + ' of ' + sl.needed) + '</span>' + (att.length ? '<span class="ps-cue">' + (mine.length ? 'Change' : 'I can bring this') + '</span>' : '') + '</span></span>' + (sl.desc ? '<span class="ps-slotDesc">' + esc(sl.desc) + '</span>' : '') + '</button>' +
+          (mine.length ? '<div class="ps-claimers">' + mine.map(function (k) { var p = att.filter(function (x) { return x.key === k; })[0]; return '<span class="ps-claimer">' + esc((p ? p.name : k).split(' ')[0]) + '<button type="button" aria-label="Remove" data-pclaim="' + sl.id + '|' + k + '">×</button></span>'; }).join('') + '</div>' : '') +
+          (D.openSlot === sl.id ? '<div class="ps-memberPick"><p class="ps-pickPrompt">Who’s bringing it?</p><div class="ps-chips">' + att.map(function (p) {
+            var on = mine.indexOf(p.key) > -1, elig = sl.who === 'both' || sl.who === (p.kind === 'scout' ? 'scouts' : 'adults'), blocked = !elig || (full && !on);
+            return '<button type="button" class="ps-chip" data-pclaim="' + sl.id + '|' + p.key + '" aria-pressed="' + on + '"' + (blocked ? ' disabled' : '') + '><b>' + esc(p.name) + '</b><small>' + (!elig ? (sl.who === 'adults' ? 'Adults only' : 'Scouts only') : full && !on ? 'Already covered' : '') + '</small></button>';
+          }).join('') + '</div></div>' : '') + '</li>';
+      }).join('') + '</ul></div>';
+    if (sg.notes_prompt) h += '<div class="ps-block"><p class="ps-dayHead">Notes</p><label class="ps-gateLabel" style="font-weight:400">' + esc(sg.notes_prompt) + '<textarea class="ps-input" style="display:block;width:100%;margin-top:6px;font-family:var(--font-body)" rows="3" data-notes>' + esc(D.notes) + '</textarea></label></div>';
+    var L = lines(), total = L.reduce(function (n, l) { return n + l.amount; }, 0), paid = S.existing && S.hh === '41' && pr.length ? 300 : 0, due = Math.max(0, Math.round((total - paid) * 100) / 100);
+    /* pff:1527 — the household total only when the signup has prices */
+    if (pr.length) h += '<div class="ps-recap" aria-live="polite"><p class="ps-dayHead">Your household total</p>' + (!L.length ? '<p class="ps-recapEmpty">Mark someone “Yes” and the math shows up here.</p>' :
+      '<ul class="ps-recapList">' + L.map(function (l) { return '<li class="ps-owed"><span><strong>' + esc(l.name) + '</strong> — ' + esc(l.label) + (l.math ? '<em class="ps-recapJobs">' + l.math + '</em>' : '') + '</span><span>' + money(l.amount) + '</span></li>'; }).join('') + '</ul>' +
+      '<p class="ps-owedTotal"><span>Total owed</span><span>' + money(total) + '</span></p>' +
+      (paid > 0 ? '<p class="ps-payStatus"><span>Paid so far</span><span style="color:var(--forest)">' + money(paid) + '</span></p><p class="ps-payStatus"><span>Still due</span><span>' + money(due) + '</span></p>' : '') +
+      (due > 0 ? payOptions(due) : '') + (sg.payment_instructions ? '<p class="ps-payNote">' + esc(sg.payment_instructions) + '</p>' : '')) + '</div>';
+    var isDirty = dirty(), anyChoice = Object.keys(D.scoutChoice).filter(function (k) { return !!D.scoutChoice[k]; }).length + Object.keys(D.adultChoice).filter(function (k) { return D.adultChoice[k] === 'full' || D.adultChoice[k] === 'driver_only'; }).length > 0;  /* pff:1178 anyChoice = entries.length > 0 */
+    /* pff:1593 — the card wording only when the card is live */
+    var byCard = S.cardLive && D.payMethod === 'card' && due > 0 ? ' and pay ' + payMoney(cardTotalFor(due).total) + ' by card' : '';
+    var label = !S.existing ? (byCard ? 'Submit' + byCard : 'Submit family signup') : isDirty ? (byCard ? 'Save' + byCard : 'Save changes') : 'Saved';
+    h += '<div class="ps-actions"><button type="button" class="ps-btn" data-submit' + ((S.existing ? !isDirty : !anyChoice) ? ' disabled' : '') + (S.existing && !isDirty ? ' title="No changes to save yet"' : '') + '>' + label + '</button>' +
+      /* pff:1599 */ (S.cardLive && S.existing && !isDirty && D.payMethod === 'card' && due > 0 ? '<button type="button" class="ps-btn" data-paycard>Pay ' + payMoney(cardTotalFor(due).total) + ' by card</button>' : '') + '</div>';
+    if (S.existing) h += '<p style="margin-top:12px"><button type="button" class="ps-link" data-cancel>Cancel our whole signup</button></p>';
+    return h;
+  }
+
+  /* ── Slot-first (job board) ──────────────────────────────────────── */
+  function boardPeople() {
+    var h = HH();
+    return h.scouts.map(function (s) { return { key: 's:' + s.id, name: s.name, kind: 'scout', sub: 'Scout' }; })
+      .concat(h.adults.map(function (a) { return { key: 'a:' + a.key, name: a.name, kind: 'adult', sub: a.rel || (a.leader ? 'Adult' : 'Parent') }; }));
+  }
+  function slotEntries() {
+    return boardPeople().map(function (p) {
+      var jobs = Object.keys(D.claims).filter(function (sid) { return (D.claims[sid] || []).indexOf(p.key) > -1; }).map(function (sid) { return XMAS.slots.filter(function (s) { return s.id === +sid; })[0]; });
+      if (!jobs.length) return null;
+      return { key: p.key, name: p.name, jobs: jobs, contributor: jobs.every(function (j) { return !j.attend; }) };
+    }).filter(Boolean);
+  }
+  function householdMatches() {
+    var q = S.query.trim().toLowerCase(); if (q.length < 2) return null;
+    var m = [];
+    HOUSEHOLDS.forEach(function (h) { h.scouts.forEach(function (s) { m.push({ h: h, name: s.name, scout: true }); }); h.adults.forEach(function (a) { m.push({ h: h, name: a.name, scout: false }); }); });
+    return m.filter(function (p) { return (p.name + ' ' + p.h.label).toLowerCase().indexOf(q) > -1; }).slice(0, 8);
+  }
+  function householdPickerList() {
+    var m = householdMatches(); if (!m) return '';
+    var none = S.form === 'slot' ? 'Nobody by that name — check the spelling, or ask a leader to add you.' : 'No one by that name. Check the spelling, or ask a leader to add you to the roster.';
+    return '<ul class="ps-results">' + (m.length ? '' : '<li class="none">' + none + '</li>') + m.map(function (p) {
+      var meta = S.form === 'slot'
+        ? (p.h.scouts.length === 0 ? (p.scout ? 'Scout' : 'Adult — no scout in the troop') : p.h.scouts.length > 1 ? p.h.label + ' household · ' + p.h.scouts.length + ' scouts' : p.h.label + ' household')
+        : (p.h.scouts.length === 0 ? 'Signing up on your own' : p.scout && p.h.scouts.length > 1 ? p.h.label + ' household · ' + p.h.scouts.length + ' scouts' : p.h.label + ' household');
+      return '<li><button type="button" data-pickhh="' + p.h.key + '"><b>' + esc(p.name) + '</b><small>' + esc(meta) + '</small></button></li>';
+    }).join('') + '</ul>';
+  }
+  function slotForm() {
+    var gateState = S.gate === 'ready' ? 'ready' : S.gate === 'household' || S.gate === 'nohousehold' ? 'no-household' : 'anon';
+    var canSwitch = S.leader, people = boardPeople(), act = slotEntries(), sg = XMAS.signup, gm = guestMode();
+    var cue = gateState === 'anon' ? 'Sign in to claim' : gateState === 'no-household' ? (canSwitch ? 'Choose the family' : 'Ask a leader') : 'Sign up';
+    var days = []; XMAS.slots.forEach(function (s) { if (days.indexOf(s.day) < 0) days.push(s.day); });
+    var list = days.map(function (day) {
+      return '<p class="ps-dayHead">' + day + '</p><ul class="ps-slots" style="margin-bottom:16px">' + XMAS.slots.filter(function (s) { return s.day === day; }).map(function (sl) {
+        var mine = D.claims[sl.id] || [], filled = sl.filled + mine.length, full = sl.needed != null && filled >= sl.needed, locked = full && !mine.length && gateState === 'ready', pct = sl.needed ? Math.min(100, Math.round(filled / sl.needed * 100)) : 0, open = D.open === sl.id;
+        var panel = '';
+        if (open) {
+          if (gateState === 'anon') panel = '<div class="ps-memberPick"><p class="ps-pickPrompt">Sign in to claim “' + esc(sl.label) + '”</p>' + (!S.gateConfigured ? '<p class="ps-gateLede">The family signup gate isn’t configured on this server yet.</p>' :
+            '<p class="ps-gateLede">One shared password for the whole troop — it’s in the Bugle each week, or ask any leader. You’ll only enter it once on this device.</p><div class="ps-gateRow"><input class="ps-input" type="password" autocomplete="off" placeholder="Troop password" aria-label="Troop password" data-pw><button type="button" class="ps-btn" data-gatego>Sign in</button></div>' + gateErr()) + '</div>';
+          else if (gateState === 'no-household' && !canSwitch) panel = '<div class="ps-memberPick"><p class="ps-gateLede">There’s no household on record for you yet — ask a leader to add you to one, then come back to claim “' + esc(sl.label) + '”.</p></div>';
+          else if (gateState === 'no-household') panel = '<div class="ps-memberPick"><p class="ps-pickPrompt">Who’s signing up for “' + esc(sl.label) + '”?</p><input class="ps-input" type="search" style="width:100%" placeholder="Your name, or your scout’s name…" autocomplete="off" aria-label="Your name, or your scout’s name" data-q value="' + esc(S.query) + '">' + householdPickerList() + '</div>';
+          else panel = '<div class="ps-memberPick"><p class="ps-pickPrompt">Who from the ' + esc(HH().label) + ' family is doing this?</p><div class="ps-chips">' + people.map(function (p) {
+            var on = mine.indexOf(p.key) > -1, ok = sl.who === 'both' || sl.who === (p.kind === 'scout' ? 'scouts' : 'adults'), blocked = !ok || (full && !on);
+            return '<button type="button" class="ps-chip" data-sclaim="' + sl.id + '|' + p.key + '" aria-pressed="' + on + '"' + (blocked ? ' disabled' : '') + '><b>' + esc(p.name) + '</b><small>' + (!ok ? (sl.who === 'adults' ? 'Adults only' : 'Scouts only') : full && !on ? 'This job is full' : p.sub) + '</small></button>';
+          }).join('') + '</div></div>';
+        }
+        return '<li class="' + (locked ? 'full' : '') + '"><button type="button" class="ps-trigger" data-sslot="' + sl.id + '" data-locked="' + locked + '" aria-expanded="' + open + '"><span class="ps-slotTop"><span><strong>' + esc(sl.label) + '</strong><span class="ps-slotWhen">' + (sl.starts ? sl.starts + ' – ' + sl.ends : 'Untimed') + (!sl.attend ? ' · no attendance needed' : '') + '</span></span>' +
+          '<span class="ps-slotMeta"><span>' + (sl.who === 'both' ? 'Everyone' : sl.who === 'scouts' ? 'Scouts' : 'Adults') + '</span><span>' + (sl.needed == null ? filled + ' signed up' : full ? 'Full (' + sl.needed + '/' + sl.needed + ')' : filled + ' of ' + sl.needed + ' — ' + (sl.needed - filled) + ' more needed') + '</span><span class="ps-cue">' + cue + '</span></span></span>' +
+          (sl.desc ? '<span class="ps-slotDesc">' + esc(sl.desc) + '</span>' : '') + '<span class="ps-bar"><span style="width:' + pct + '%"></span></span></button>' +
+          (D.fullNote === sl.id ? '<p class="ps-fullNote" role="status"><strong>This job is full.</strong> All ' + sl.needed + ' spots are taken — pick another job, or ask a leader if you think there’s room.</p>' : '') +
+          (gateState === 'ready' && mine.length ? '<div class="ps-noteRow"><label for="note-' + sl.id + '">Anything the organizers should know? (optional)</label><input id="note-' + sl.id + '" type="text" maxlength="300" placeholder="e.g. I have a 6ft table · can only stay until noon" data-scomment="' + sl.id + '" value="' + esc(D.comments[sl.id] || '') + '"></div>' : '') +
+          /* sff:365-385 — first-name chips with × on every claimed job */
+          (mine.length ? '<div class="ps-claimers">' + mine.map(function (k) { var p = people.filter(function (x) { return x.key === k; })[0]; if (!p) return ''; return '<span class="ps-claimer">' + esc(p.name.split(' ')[0]) + '<button type="button" aria-label="Remove ' + esc(p.name) + '" data-sclaim="' + sl.id + '|' + k + '">×</button></span>'; }).join('') + '</div>' : '') +
+          panel + '</li>';
+      }).join('') + '</ul>';
+    }).join('');
+    if (gateState !== 'ready') {
+      return (gateState === 'no-household' ? statusBar(null) : '') + '<p class="ps-lede">' + (gateState === 'anon' ? 'Pick a job below to sign in and claim it.' : canSwitch ? 'Pick a job below, then choose the family.' : 'Pick a job below.') + '</p>' + list;
+    }
+    var h = statusBar(HH()) + '<p class="ps-lede">Pick a job and choose who’s doing it — one person or several. Claiming a job is your signup; there’s no separate RSVP.</p>' + list;
+    /* sff:805-816 — guests follow guest_mode */
+    if (gm !== 'none' && !act.length) h += guestsLocked(gm, 'Pick a job for at least one person in your household first — guests come along with them.');
+    if (gm === 'named' && act.length) h += guestRows(false, sg.guest_prompt);
+    if (gm === 'count' && act.length) h += guestCount(sg.guest_prompt);
+    var gc = gm === 'count' ? D.guestCount.count : 0;
+    var named = gm === 'named' ? D.guests.filter(function (g) { return g.name.trim() && g.attending; }) : [];
+    var needHelper = (named.length > 0 || gc > 0) && !act.length;
+    h += '<div class="ps-recap"><p class="ps-dayHead">Your household’s jobs' + (named.length > 0 || gc > 0 ? ' &amp; guests' : '') + '</p>' + (!act.length ? '<p class="ps-recapEmpty">No jobs claimed yet — pick one above and say who’s doing it.</p>' :
+      '<ul class="ps-recapList">' + act.map(function (e) { return '<li><strong>' + esc(e.name) + '</strong> <em>(' + (e.contributor ? 'Donating — not attending' : 'Helping') + ')</em><span class="ps-recapJobs">' + e.jobs.map(function (j) { return esc(j.label); }).join(' · ') + '</span></li>'; }).join('') + '</ul>') +
+      (gc > 0 ? '<ul class="ps-recapList" style="margin-top:8px"><li><strong>+' + gc + ' ' + (gc === 1 ? 'guest' : 'guests') + '</strong>' + (D.guestCount.note.trim() ? ' <em>(' + esc(D.guestCount.note.trim()) + ')</em>' : '') + '<span class="ps-recapJobs">' + (act.length ? 'Counted with your household — saved with Save changes.' : 'Guests are counted with whoever from your household is helping — pick a job for at least one person above.') + '</span></li></ul>' : '') +
+      (named.length ? '<ul class="ps-recapList" style="margin-top:8px">' + named.map(function (g) { return '<li><strong>' + esc(g.name.trim()) + '</strong> <em>(Guest — ' + CLASS_LABEL[g.cls] + ')</em><span class="ps-recapJobs">' + (needHelper ? 'Guests are saved with whoever from your household is helping — pick a job for at least one person above.' : 'Comes along with your household — saved with Save changes.') + '</span></li>'; }).join('') + '</ul>' : '') + '</div>';
+    var isDirty = dirty();
+    h += '<div class="ps-actions"><button type="button" class="ps-btn" data-submit' + ((needHelper || (S.existing ? !isDirty : !act.length)) ? ' disabled' : '') + ' title="' + (needHelper ? 'Pick a job for at least one person first — guests are saved with them' : S.existing && !isDirty ? 'No changes to save yet' : '') + '">' + (S.existing ? (isDirty ? 'Save changes' : 'Saved') : 'Submit family signup') + '</button></div>';
+    if (S.existing) h += '<p style="margin-top:12px"><button type="button" class="ps-link" data-cancel>Cancel our whole signup</button></p>';
+    return h;
+  }
+
+  /* ── Page frame (signup/page.tsx) ────────────────────────────────── */
+  function gateErr() {
+    return S.gateError === 'bad-password' ? '<div class="ps-notice err" style="margin-top:10px">That password didn’t match. Try again.</div>'
+      : S.gateError === 'missing' ? '<div class="ps-notice err" style="margin-top:10px">Please enter the troop password.</div>'
+      : S.banner === 'notconfigured' ? '<div class="ps-notice err" style="margin-top:10px">The family gate isn’t configured on this server.</div>' : '';
+  }
+  /* signup-status-bar.tsx */
+  function statusBar(hh) {
+    var who = S.leader ? 'Dan Kowalski' : (S.hh === 'adult:77' ? 'Erik Lindqvist' : HH().adults.filter(function (a) { return !a.leader; })[0] ? HH().adults.filter(function (a) { return !a.leader; })[0].name : HH().adults[0].name);
+    var tail = !hh ? ' — no family chosen yet' : hh.scouts.length === 0 ? ' — signing up ' + esc(hh.label) : ' — signing up the <strong>' + esc(hh.label) + '</strong> household';
+    return '<div class="ps-status"><span>Signed in as <strong>' + who + '</strong>' + tail + '</span><span>' +
+      (hh && S.leader ? '<a href="#" class="ps-link" data-changehh>Change household</a>' : '') + '<button type="button" class="ps-link" data-signout>Sign out</button></span></div>';
+  }
+  function passkeyBtn() { return S.passkey ? '<p style="margin:0 0 10px"><button type="button" class="ps-btn" data-passkey>' + (S.passkeyPending ? 'Waiting for your device…' : 'Sign in with a passkey') + '</button></p>' : ''; }
+  function notYou() { return '<p style="margin:10px 0 0"><button type="button" class="ps-link" data-gate="signin">Not you? Sign in as someone else</button></p>'; }
+  function signInPanel() {
+    return '<section class="ps-signIn" aria-labelledby="sits"><h2 id="sits">Sign in to sign up</h2><p>Signing a family up needs a parent’s sign-in, so the troop knows who said yes. Find your name and we’ll email you a one-time code — about a minute, and it keeps you signed in on this device for four months.</p><button type="button" class="ps-btn" data-signin>Sign in</button>' + TROUBLE + '</section>';
+  }
+  /* hinted-signin-panel.tsx — single adult, scout address (with or without a parent's email), shared address */
+  function hintedPanel() {
+    if (S.gate === 'hinted') return '<section class="ps-signIn" aria-labelledby="hint"><h2 id="hint">Continue as <strong>Karen Kowalski</strong>?</h2><p>Signing a family up needs a parent’s sign-in, so the troop knows who said yes. We’ll email a one-time code to <strong>k•••••@gmail.com</strong> — it keeps you signed in on this device for four months.</p>' + passkeyBtn() + '<button type="button" class="ps-btn" data-signin>Email me a code</button>' + notYou() + TROUBLE + '</section>';
+    if (S.gate === 'hinted-scout' || S.gate === 'hinted-scout-none') {
+      var parents = S.gate === 'hinted-scout' ? ['Karen Kowalski', 'Dan Kowalski'] : [];
+      return '<section class="ps-signIn" aria-labelledby="hint"><h2 id="hint">Sign in as a parent</h2><p>That address is <strong>Ethan Kowalski</strong>’s, and signing up for an event needs a parent or guardian to say yes.' +
+        (parents.length ? ' We can email a one-time code to:' : ' We don’t have an email on file for a parent in this household — ask a leader to add one, and they can sign your family up meanwhile.') + '</p>' +
+        (parents.length ? '<div class="ps-chips" style="flex-direction:column;align-items:flex-start">' + parents.map(function (p) { return '<button type="button" class="ps-btn" data-signin>Email ' + p + ' a code</button>'; }).join('') + '</div>' : '') + notYou() + TROUBLE + '</section>';
+    }
+    return '<section class="ps-signIn" aria-labelledby="hint"><h2 id="hint">Who’s signing in?</h2><p>That address is shared. Pick yourself and we’ll email a one-time code to <strong>k•••••@gmail.com</strong>. Signing a family up needs a parent, so a scout who picks their own name will be asked to hand this to one.</p>' + passkeyBtn() +
+      '<div class="ps-chips" style="flex-direction:column;align-items:flex-start"><button type="button" class="ps-btn" data-signin>Email Karen Kowalski a code</button><button type="button" class="ps-btn" data-gate="parent">Email Ethan Kowalski a code</button></div>' + notYou() + TROUBLE + '</section>';
+  }
+  function parentPanel() {
+    return '<section class="ps-signIn" aria-labelledby="aap"><h2 id="aap">Ask a parent to sign in</h2><p>You’re signed in as <strong>Ethan Kowalski</strong>. Signing up for an event needs a parent or guardian to say yes. Hand them this device, or send them the link — they sign in with their own name and the signup is theirs.</p><button type="button" class="ps-btn" data-signin>Parent sign-in</button>' + TROUBLE + '</section>';
+  }
+
+  function render() {
+    var e = ev(), sg = e.signup, h = '', hinted = /^hinted/.test(S.gate);
+    document.getElementById('pcUrl').textContent = '/posts/' + e.slug + '/signup';
+    h += '<p class="ps-crumb"><a href="post-page.html?stage=signup">← ' + esc(e.title) + '</a></p>';
+    if (S.gate === 'nosignup') return set(h + '<h1 class="ps-title">No signup for this event</h1><p class="ps-locked"><strong>' + esc(e.title) + '</strong> doesn’t use a signup — just come. The event page has the details.</p><p class="ps-crumb" style="margin-top:16px"><a href="#">← Back to the calendar</a></p>');
+    h += '<h1 class="ps-title">Sign up</h1><p class="ps-dek"><strong>' + esc(e.title) + '</strong><br>' + e.dates + (e.times ? ' · ' + e.times : '') + '<br>' + esc(e.location) + '</p>';
+    if (sg.needs_ahmr_c) h += '<p class="ps-ahmr"><strong>AHMR Part C required</strong> — this event runs 72+ hours. Parts A, B <em>and</em> C (physician-signed within 12 months) are due before departure.</p>';
+    if (sg.capacity != null) h += '<p class="ps-capacity">' + sg.headcount + ' of ' + sg.capacity + ' spots taken' + (sg.waitlist_enabled && sg.headcount >= sg.capacity ? ' — waitlist is open' : '') + '</p>';
+    if (S.gate === 'closed') h += '<p class="ps-locked"><strong>Signups are closed for this event.</strong> Contact the Scoutmaster if you need to make a change.</p>';
+    else if (S.gate === 'password') {
+      if (!S.gateConfigured) h += '<p class="ps-locked">The family signup gate isn’t configured on this server (<code>FAMILY_PASSWORD</code> is unset).</p>';
+      else h += '<form class="ps-gate" onsubmit="return false"><p class="ps-gateLede">One shared password for the whole troop — it’s printed in the Bugle each week, or ask any leader. You’ll only enter it once on this device. Then sign in with your name so the troop knows who said yes.</p>' +
+        '<label class="ps-gateLabel" for="family-password">Troop password</label><div class="ps-gateRow"><input id="family-password" class="ps-input" type="password" autocomplete="off" placeholder="Enter the troop password" data-pw><button type="submit" class="ps-btn" data-gatego>Continue</button></div>' + gateErr() +
+        '<p class="ps-pickerHint">Prototype: any password works except “wrong”.</p></form>';
+    } else if (hinted) h += hintedPanel();
+    else {
+      if (S.banner === 'saved') h += '<div class="ps-notice ok">✓ Your signup is saved. You can come back and change it until the deadline.</div>';
+      if (S.banner === 'signedout') h += '<div class="ps-notice ok">✓ Signed out on this device.</div>';
+      if (S.banner === 'cancelled') h += '<div class="ps-notice ok">Your signup was cancelled and your spots went back to the pool.</div>';
+      /* page.tsx:348-353 + CardReturnRefresh: a refresh every 3 s; after 20 tries (~a minute) it says so */
+      if (S.banner === 'cardrecording') h += '<div class="ps-notice info">Recording your card payment…' + (S.cardTries >= 20 ? '<span> This is taking longer than usual. Stripe emails your receipt; this page will show the payment shortly.</span>' : '') + '</div>';
+      if (S.banner === 'cardpaid') h += '<div class="ps-notice ok">✓ Paid by card. Thank you!</div>';
+      if (S.banner === 'cardcancel') h += '<div class="ps-notice info">Your signup is saved and your card wasn’t charged. You can pay by card below, or pick another way.</div>';
+      if (S.banner === 'error') h += '<div class="ps-notice err">Card payment isn’t working right now. Please try again, or pay another way.</div>';
+      if (ready() && S.existing && S.form === 'person' && S.hh === '41') h += '<div class="ps-notice info"><strong>Your placements</strong><ul><li><strong>Ethan Kowalski</strong> — Crew A · Tent 3</li><li><strong>Dan Kowalski</strong> — Van 1 (driving)</li></ul></div>';
+      if (ready() && S.form === 'person' && S.hh === '41') h += '<div class="ps-notice info"><strong>Health forms for this trip</strong><ul><li><strong>Ethan</strong>: Part C missing</li><li><strong>Dan</strong>: Parts A and B run out Jun 30, 2027, before the trip</li></ul><a href="#">Add them under Members › Health forms</a>. You can sign up first.</div>';
+      if (S.gate === 'signin' || (S.gate === 'anon' && S.form === 'person')) h += signInPanel();
+      else if (S.gate === 'parent') h += parentPanel();
+      else if (S.form === 'slot') h += '<section class="ps-block"><h2 class="ps-dayHead" style="font-size:14px">' + esc(XMAS.signup.slots_title || 'Jobs — pick one to sign up') + '</h2>' + slotForm() + '</section>';
+      else if (S.gate === 'household') h += statusBar(null) + '<p class="ps-gateLede" style="font-weight:700">Now find the family you’re signing up.</p><div class="ps-picker"><label class="ps-gateLabel" for="person-search">Your name, or your scout’s name</label><input id="person-search" class="ps-input" style="width:100%" type="search" autocomplete="off" placeholder="Start typing a name…" data-q value="' + esc(S.query) + '"><p class="ps-pickerHint">Picking anyone brings up the whole household — siblings and parents included — so one signup covers the family. Adults without a scout in the troop can sign themselves up.</p>' + householdPickerList() + '</div>';
+      else if (S.gate === 'nohousehold') h += statusBar(null) + '<div class="ps-notice err">There’s no household on record for you yet — ask a leader to add you to one, then come back to sign up.</div>';
+      else h += statusBar(HH()) + personForm();
+      /* page.tsx:506 — only a visitor who came in through the troop password (audience "family") */
+      if (!S.leader) h += '<p style="margin-top:18px"><button type="button" class="ps-link" data-gateout>Sign out of the family gate</button></p>';
+    }
+    h += '<p class="ps-crumb" style="margin-top:16px"><a href="#">← Back to the calendar</a></p>';
+    if (S.saving) h += '<div class="ps-overlay" role="status"><strong>' + (S.saving === 'cancel' ? 'Cancelling your signup…' : 'Saving changes…') + '</strong></div>';
+    if (S.flash) h += '<div class="ps-flash" role="status"><strong>Done</strong> ' + esc(S.flash) + '</div>';
+    set(h);
+  }
+  function set(html) {
+    var main = document.getElementById('main'), a = document.activeElement, sel = null, pos = a && a.selectionStart;
+    if (a && main.contains(a)) { for (var i = 0; i < a.attributes.length; i++) { var n = a.attributes[i].name; if (/^data-/.test(n) || n === 'id') { sel = '[' + n + '="' + a.getAttribute(n) + '"]'; break; } } }
+    main.innerHTML = html;
+    if (sel) { var el = main.querySelector(sel); if (el) { el.focus(); try { if (pos != null) el.setSelectionRange(pos, pos); } catch (x) {} } }
+  }
+
+  /* pff:945-968 — pressing the chosen answer again returns to the answer before it (if there was one) */
+  function choose(map, id, pk, choice) {
+    if (map[id] !== choice) { before[pk] = map[id]; map[id] = choice; return; }
+    var prior = before[pk];
+    if (prior !== undefined) map[id] = prior;
+  }
+
+  /* ── Events ──────────────────────────────────────────────────────── */
+  function soon() { setTimeout(render, 0); }
+  function clamp(v, el) { return Math.min(+el.getAttribute('data-max'), Math.max(+el.getAttribute('data-min'), v)); }
+  document.getElementById('main').addEventListener('click', function (e) {
+    var b = e.target.closest('button, a[data-changehh]'); if (!b) return;
+    var v, p;
+    if (b.hasAttribute('data-gatego')) {
+      var pw = (b.parentNode.querySelector('[data-pw]') || {}).value || '';
+      S.gateError = !pw ? 'missing' : pw === 'wrong' ? 'bad-password' : null;
+      if (!S.gateError) { S.gate = 'signin'; S.banner = 'none'; syncSeg('segGate', 'signin'); }
+      return render();
+    }
+    if (b.hasAttribute('data-passkey')) { S.passkeyPending = true; render(); setTimeout(function () { S.passkeyPending = false; S.gate = 'ready'; syncSeg('segGate', 'ready'); render(); }, 700); return; }
+    if (b.hasAttribute('data-signin')) { S.gate = 'ready'; S.leader = false; syncSeg('segGate', 'ready'); return render(); }
+    if (b.hasAttribute('data-gate')) { S.gate = b.getAttribute('data-gate'); syncSeg('segGate', S.gate); return render(); }
+    if ((v = b.getAttribute('data-pickhh'))) { S.hh = v; S.gate = 'ready'; S.query = ''; syncSeg('segGate', 'ready'); reset(); return render(); }   // leader stays a leader
+    if (b.hasAttribute('data-changehh')) { e.preventDefault(); S.gate = 'household'; S.query = ''; syncSeg('segGate', 'household'); return render(); }
+    if (b.hasAttribute('data-signout')) { S.gate = 'signin'; S.leader = false; S.banner = 'signedout'; syncSeg('segGate', 'signin'); return render(); }
+    if (b.hasAttribute('data-gateout')) { S.gate = 'password'; S.banner = 'none'; syncSeg('segGate', 'password'); return render(); }
+    if (b.hasAttribute('data-submit') || b.hasAttribute('data-paycard')) {
+      var card = b.hasAttribute('data-paycard') || /by card/.test(b.textContent);
+      S.saving = 'save'; render();
+      setTimeout(function () { S.saving = null; S.existing = true; syncSeg('segEx', 'saved'); savedKey = key(); S.banner = card ? 'cardrecording' : 'saved'; S.cardTries = 0; S.flash = card ? '' : 'Your changes are saved.'; render(); if (card) cardPoll(); else setTimeout(function () { S.flash = ''; render(); }, 1800); }, 600);
+      return;
+    }
+    if (b.hasAttribute('data-cancel')) {
+      S.saving = 'cancel'; render();
+      setTimeout(function () { S.saving = null; S.existing = false; syncSeg('segEx', 'new'); reset(); S.banner = 'cancelled'; S.flash = 'Your signup is cancelled.'; render(); setTimeout(function () { S.flash = ''; render(); }, 1800); }, 600);
+      return;
+    }
+    if ((v = b.getAttribute('data-sc'))) { choose(D.scoutChoice, v, 's:' + v, b.getAttribute('data-val')); return render(); }
+    if ((v = b.getAttribute('data-ac'))) { choose(D.adultChoice, v, 'a:' + v, b.getAttribute('data-val')); return render(); }
+    if ((v = b.getAttribute('data-gatt'))) { D.guests[+v].attending = b.getAttribute('data-val') === 'yes'; return render(); }
+    if (b.hasAttribute('data-step')) {
+      var d = +b.getAttribute('data-step');
+      if ((v = b.getAttribute('data-days'))) { if (v.indexOf('g:') === 0) { var gi = +v.slice(2); D.guests[gi].days = clamp((D.guests[gi].days || 1) + d, b); } else D.days[v] = clamp((D.days[v] || 1) + d, b); }
+      if ((v = b.getAttribute('data-seats'))) { var dv = D.drives[v] || (D.drives[v] = { out: false, back: false, seats: 4 }); dv.seats = clamp(dv.seats + d, b); }
+      if (b.hasAttribute('data-gcount')) D.guestCount.count = clamp(D.guestCount.count + d, b);
+      return render();
+    }
+    if (b.hasAttribute('data-gadd')) { D.guests.push({ personId: null, name: '', cls: 'youth_guest', phone: '', attending: true, priceId: null, days: null }); return render(); }
+    if ((v = b.getAttribute('data-gagain'))) { var hg = HOUSEHOLD_GUESTS.filter(function (x) { return x.personId === +v; })[0]; D.guests.push({ personId: hg.personId, name: hg.name, cls: hg.cls, phone: hg.phone || '', attending: true, priceId: null, days: null }); return render(); }
+    if ((v = b.getAttribute('data-gdel'))) { D.guests.splice(+v, 1); return render(); }
+    /* guest-rows.tsx: "Use X again" takes the record's id and name, and its phone when the row has none */
+    if ((v = b.getAttribute('data-guse'))) { p = v.split('|'); var g = D.guests[+p[0]], m2 = HOUSEHOLD_GUESTS.filter(function (x) { return x.personId === +p[1]; })[0]; g.personId = m2.personId; g.name = m2.name; g.phone = g.phone || m2.phone || ''; return render(); }
+    if (b.hasAttribute('data-naadd')) { D.newAdults.push({ name: '', email: '', rel: '' }); return render(); }
+    if ((v = b.getAttribute('data-nadel'))) { D.newAdults.splice(+v, 1); return render(); }
+    if ((v = b.getAttribute('data-pslot'))) { D.openSlot = D.openSlot === +v ? null : +v; return render(); }
+    if ((v = b.getAttribute('data-pclaim'))) { p = v.split('|'); var arr = D.claims[p[0]] || (D.claims[p[0]] = []), i = arr.indexOf(p[1]); if (i > -1) arr.splice(i, 1); else arr.push(p[1]); if (!arr.length) delete D.claims[p[0]]; return render(); }
+    if ((v = b.getAttribute('data-sslot'))) {
+      /* sff:540-547 — a locked-out (full) job shows the note, which clears itself after 5 s */
+      if (b.getAttribute('data-locked') === 'true') { var id = +v; D.fullNote = id; render(); setTimeout(function () { if (D.fullNote === id) { D.fullNote = null; render(); } }, 5000); return; }
+      D.open = D.open === +v ? null : +v; return render();
+    }
+    if ((v = b.getAttribute('data-sclaim'))) { p = v.split('|'); var a2 = D.claims[p[0]] || (D.claims[p[0]] = []), j = a2.indexOf(p[1]); if (j > -1) a2.splice(j, 1); else a2.push(p[1]); if (!a2.length) { delete D.claims[p[0]]; delete D.comments[p[0]]; } return render(); }
+  });
+  var pollT;
+  function cardPoll() { clearTimeout(pollT); if (S.banner !== 'cardrecording' || S.cardTries >= 20) return; pollT = setTimeout(function () { S.cardTries++; render(); cardPoll(); }, 3000); }
+  document.getElementById('main').addEventListener('input', function (e) {
+    var t = e.target, v, p;
+    if (t.hasAttribute('data-q')) { S.query = t.value; return render(); }
+    if ((v = t.getAttribute('data-ans'))) { p = v.split('|'); (D.answers[p[0]] = D.answers[p[0]] || {})[p[1]] = t.value; return render(); }
+    if ((v = t.getAttribute('data-g'))) { p = v.split('|'); D.guests[+p[0]][p[1]] = t.value; return render(); }
+    if ((v = t.getAttribute('data-na'))) { p = v.split('|'); D.newAdults[+p[0]][p[1]] = t.value; return render(); }
+    if (t.hasAttribute('data-notes')) { D.notes = t.value; return render(); }
+    if (t.hasAttribute('data-gnote')) { D.guestCount.note = t.value; return render(); }
+    if ((v = t.getAttribute('data-scomment'))) { D.comments[v] = t.value; return render(); }
+    if ((v = t.getAttribute('data-when'))) { p = v.split('|'); var w = ((D.whens[p[0]] = D.whens[p[0]] || {})[p[1]] = D.whens[p[0]][p[1]] || { on: false, date: '', time: '' }); if (p[2] === 'on') w.on = t.value === 'own'; else w[p[2]] = t.value; return render(); }
+  });
+  document.getElementById('main').addEventListener('change', function (e) {
+    var t = e.target, v, p;
+    if ((v = t.getAttribute('data-tier'))) { if (v.indexOf('g:') === 0) D.guests[+v.slice(2)].priceId = +t.value; else D.tier[v] = +t.value; return soon(); }
+    if ((v = t.getAttribute('data-ride'))) { p = v.split('|'); (D.rides[p[0]] = D.rides[p[0]] || {})[p[1]] = t.value; return soon(); }
+    if ((v = t.getAttribute('data-pick'))) { p = v.split('|'); (D.picks[p[0]] = D.picks[p[0]] || {})[p[1]] = t.value ? +t.value : ''; return soon(); }
+    if ((v = t.getAttribute('data-drive'))) { p = v.split('|'); var dv = D.drives[p[0]] || (D.drives[p[0]] = { out: false, back: false, seats: 4 }); dv[p[1]] = t.checked; return soon(); }
+    if (t.hasAttribute('data-pay')) { D.payMethod = t.value; return soon(); }
+    if (t.hasAttribute('data-payfrom')) { D.payFrom = +t.value; return soon(); }
+    if (t.hasAttribute('data-stepval')) {
+      var n = clamp(+t.value || 0, t);
+      if ((v = t.getAttribute('data-days'))) { if (v.indexOf('g:') === 0) D.guests[+v.slice(2)].days = n; else D.days[v] = n; }
+      if ((v = t.getAttribute('data-seats'))) D.drives[v].seats = n;
+      if (t.hasAttribute('data-gcount')) D.guestCount.count = n;
+      return soon();
+    }
+  });
+  document.getElementById('main').addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.hasAttribute('data-pw')) { e.preventDefault(); var g = e.target.parentNode.querySelector('[data-gatego]'); if (g) g.click(); } });
+
+  /* ── Prototype chrome ────────────────────────────────────────────── */
+  function syncSeg(id, v) { var r = document.querySelector('#' + id + ' input[value="' + v + '"]'); if (r) r.checked = true; PC.setParam(id === 'segGate' ? 'gate' : id === 'segEx' ? 'existing' : 'form', v); }
+  function seg2(id, name, opts, cur, fn) { PC.seg(document.getElementById(id), name, opts.map(function (o) { return { value: o[0], label: o[1] }; }), cur, function (v) { PC.setParam(name, v); fn(v); render(); }); }
+  seg2('segForm', 'form', [['person', 'Person-first (HAT)'], ['slot', 'Slot-first (Christmas Party jobs)']], S.form, function (v) { S.form = v; S.guestMode = ''; var r = document.querySelector('#segGm input[value="default"]'); if (r) r.checked = true; reset(); });
+  seg2('segGate', 'gate', [['password', 'Troop password'], ['signin', 'Sign in'], ['hinted', 'Bugle link: an adult'], ['hinted-scout', 'Bugle link: a scout'], ['hinted-scout-none', 'Bugle link: scout, no parent email'], ['hinted-shared', 'Bugle link: shared address'], ['parent', 'A scout signed in'],
+    ['household', 'Leader: pick a family'], ['nohousehold', 'No household'], ['ready', 'Parent, signed in'], ['closed', 'Closed'], ['nosignup', 'No signup']], S.gate, function (v) { S.gate = v; S.gateError = null; S.leader = v === 'household'; if (v === 'ready' || v === 'household') { S.hh = '41'; reset(); } });
+  seg2('segEx', 'existing', [['new', 'New'], ['saved', 'Already signed up']], S.existing ? 'saved' : 'new', function (v) { S.existing = v === 'saved'; reset(); });
+  seg2('segBan', 'banner', [['none', 'None'], ['saved', 'Saved'], ['cancelled', 'Cancelled'], ['cardrecording', 'Card: recording'], ['cardslow', 'Card: taking long'], ['cardpaid', 'Card: paid'], ['cardcancel', 'Card cancelled'], ['signedout', 'Signed out'], ['error', 'Error'], ['notconfigured', 'Gate: not configured (?gate=)']], S.banner, function (v) {
+    S.banner = v === 'cardslow' ? 'cardrecording' : v; S.cardTries = v === 'cardslow' ? 20 : 0; if (v === 'cardrecording') cardPoll(); });
+  seg2('segAud', 'audience', [['both', 'Everyone'], ['scouts', 'Scouts only'], ['adults', 'Adults only']], S.audience, function (v) { S.audience = v; });
+  seg2('segGm', 'guests', [['default', 'Category default'], ['none', 'No guests'], ['count', 'Count only'], ['named', 'Named guests']], S.guestMode || 'default', function (v) { S.guestMode = v === 'default' ? '' : v; reset(); });
+  seg2('segPr', 'prices', [['on', 'On'], ['off', 'None (free)']], S.prices ? 'on' : 'off', function (v) { S.prices = v === 'on'; });
+  seg2('segJb', 'jobs', [['on', 'On'], ['off', 'None']], S.jobs ? 'on' : 'off', function (v) { S.jobs = v === 'on'; reset(); });
+  seg2('segDr', 'drivers', [['on', 'On'], ['off', 'Off']], S.drivers ? 'on' : 'off', function (v) { S.drivers = v === 'on'; });
+  seg2('segCd', 'card', [['live', 'Live'], ['off', 'Not live']], S.cardLive ? 'live' : 'off', function (v) { S.cardLive = v === 'live'; if (!S.cardLive && D.payMethod === 'card') D.payMethod = null; });
+  seg2('segVp', 'vp', [['set', 'Handles + Venmo link'], ['nolink', 'Handles, no Venmo link'], ['unset', 'Not configured']], S.vp, function (v) { S.vp = v; });
+  seg2('segGc', 'gatecfg', [['yes', 'Configured'], ['no', 'FAMILY_PASSWORD unset']], S.gateConfigured ? 'yes' : 'no', function (v) { S.gateConfigured = v === 'yes'; });
+  seg2('segPk', 'passkey', [['no', 'No'], ['yes', 'Yes']], S.passkey ? 'yes' : 'no', function (v) { S.passkey = v === 'yes'; });
+  document.getElementById('chrome').innerHTML = PC.publicChrome('posts', 'Sunday, January 10, 2027');
+  if (S.banner === 'cardrecording') cardPoll();
+  /* page.tsx:348-356 — pay.due > 0 → "Recording…"; once the payment is booked, due is 0 → "✓ Paid by card. Thank you!" */
+  document.getElementById('pcLand').addEventListener('click', function () { clearTimeout(pollT); if (S.banner === 'cardrecording' || S.banner === 'none') { S.banner = 'cardpaid'; S.cardTries = 0; render(); } });
+  reset();
+  render();
+})();
+</script>
+</body>
+</html>

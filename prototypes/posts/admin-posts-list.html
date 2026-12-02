@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin Posts List</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Lora:ital,wght@0,400;0,600;1,400&family=Open+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="posts.css">
+<style>
+  .fpo-wrap { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:18px; }
+  @media (max-width:900px) { .fpo-wrap { grid-template-columns:1fr; } }
+  .problem { font-size:12px; color:var(--admin-danger-dark); font-weight:600; }
+</style>
+</head>
+<body class="adm">
+
+<!-- ═══ Prototype chrome — not product UI ═══ -->
+<div class="pc" role="region" aria-label="Prototype controls">
+  <div class="pc-inner">
+    <span class="pc-tag">Prototype</span>
+    <a href="index.html">&larr; Hub</a>
+    <span class="pc-grp"><span class="pc-lbl" id="lblRole">View as</span><span id="segRole" aria-labelledby="lblRole"></span></span>
+    <span class="pc-grp"><span class="pc-lbl">Today is</span><span class="pc-today">Tue, Dec 1, 2026</span></span>
+    <p class="pc-note">Replaces Admin &rsaquo; News and the Calendar entry list. Pills are the calendar list's A/S/R/O (Agenda, Signup, Roll call, On calendar), each a link to that tab. Sort by any header; search writes <code>?q=</code> to the address. Try Delete on the Dec 6 meeting (dry run, then confirm) and on Winter Camp (greyed: archive only).</p>
+  </div>
+</div>
+
+<div id="chrome"></div>
+<main class="page">
+  <div class="page-title">
+    <div><h1>Posts</h1><p class="lede">News, events and meetings. A post with a date can go on the calendar.</p></div>
+    <a class="btn primary" href="admin-new-post.html?stage=story">New post</a>
+  </div>
+
+  <div id="notice"></div>
+  <div class="notice warn" id="proposedNote"></div>
+  <div class="tabs" role="tablist" aria-label="Posts" id="tabs"></div>
+  <div class="toolbar">
+    <label class="sr-only" for="q">Search posts</label>
+    <input type="search" id="q" class="input search" placeholder="Search by title…">
+    <label class="sr-only" for="cat">Category</label>
+    <select id="cat" class="select" style="width:auto"></select>
+    <label class="check" id="mtgWrap"><input type="checkbox" id="mtg"> <span>Include meetings</span></label>
+    <span class="muted" id="countLine" aria-live="polite"></span>
+    <span class="spacer"></span>
+  </div>
+  <div id="tablewrap" role="tabpanel"></div>
+  <p class="foot-link muted" id="pager"></p>
+
+  <div class="fpo-wrap">
+    <section class="panel" aria-labelledby="fpoH">
+      <h3 id="fpoH">Front page order <span class="aside">Headline queue</span></h3>
+      <p class="hint" style="margin:0 0 8px">Posts placed as Headline. The first one inside its show window is the headline; when it ends, the next takes over. Drag, or use the arrows.</p>
+      <ol class="fpo" id="fpoHead" aria-label="Headline queue"></ol>
+    </section>
+    <section class="panel" aria-labelledby="fpoH2">
+      <h3 id="fpoH2">In Other News <span class="aside"><button type="button" class="quiet" id="resetOther">Reset to default order</button></span></h3>
+      <p class="hint" style="margin:0 0 8px">Default: pinned, then upcoming soonest, then news newest. Drag to override.</p>
+      <ol class="fpo" id="fpoOther" aria-label="In Other News order"></ol>
+    </section>
+  </div>
+</main>
+
+<script src="posts.js"></script>
+<script>
+(function () {
+  'use strict';
+  var esc = PC.esc;
+  document.getElementById('chrome').innerHTML = PC.adminChrome('Posts');
+
+  var CAT = { 'News':'#8b6914', 'Recognition':'#5a3d6a', 'Troop Meeting':'#1e3a4a', 'Campout / Overnight':'#3d5a3e', 'High Adventure':'#2d6a4f', 'Summer Camp':'#527554', 'Fundraiser':'#8b6914', 'Social':'#a04a3d' };
+  var TODAY = '2026-12-01';
+
+  /* agenda: 'live'|'draft'; signup: {status:'open'|'closed', going}; rc: attendance count; cal: on calendar */
+  var POSTS = [
+    { id:'camporee27', title:'Spring Camporee 2027: Save the Date', slug:'spring-camporee-2027', cat:'Campout / Overnight', status:'draft', start:'2027-04-23', end:'2027-04-25', author:'Tom Brennan', place:'none', cal:true },
+    { id:'thanks', title:'Thank You, Wreath Families', slug:'thank-you-wreath-families', cat:'News', status:'draft', author:'Patrick Bieser', place:'other' },
+    { id:'pantry', title:'Food Pantry Service Day at St. Vincent de Paul', slug:'food-pantry-service-day', cat:'News', status:'proposed', proposedBy:'Maria Okafor', proposed:'2026-11-18', author:'Maria Okafor', place:'none', href:'admin-new-post.html?stage=propose' },
+    { id:'swim', title:'Owen M. Finishes Swimming Merit Badge', slug:'owen-swimming-mb', cat:'Recognition', status:'proposed', proposedBy:'Owen Martinez (scout)', proposed:'2026-11-29', author:'Owen Martinez', place:'none', href:'admin-new-post.html?stage=propose' },
+    { id:'fee', title:'Membership Fee Increase for 2027', slug:'membership-fee-2027', cat:'News', status:'published', published:'2026-11-20', author:'Patrick Bieser', place:'other', pinned:true },
+    { id:'wreaths', title:'Wreath Sale Wraps Up: 412 Wreaths Sold', slug:'wreath-sale-wraps-up', cat:'Fundraiser', status:'published', published:'2026-11-24', author:'Patrick Bieser', place:'other' },
+    { id:'eagle', title:'Eagle Court of Honor: Samuel R.', slug:'eagle-coh-samuel', cat:'Recognition', status:'published', published:'2026-10-25', author:'Dan Kowalski', place:'other' },
+    { id:'mtg1206', title:'Troop Meeting', slug:'troop-meeting-2026-12-06', cat:'Troop Meeting', status:'published', start:'2026-12-06', author:'Liam Brennan', place:'none', agenda:'live', cal:true, href:'admin-new-post.html?stage=meeting' },
+    { id:'mtg1213', title:'Troop Meeting', slug:'troop-meeting-2026-12-13', cat:'Troop Meeting', status:'published', start:'2026-12-13', author:'Liam Brennan', place:'none', agenda:'draft', cal:true },
+    { id:'xmas', title:'Christmas Party', slug:'christmas-party-2026', cat:'Social', status:'published', published:'2026-11-15', start:'2026-12-20', author:'Rachel Martinez', place:'headline', signup:{ status:'open', going:41 }, cal:true },
+    { id:'winter', title:'Winter Camp ’26 – Long Lake', slug:'winter-camp-2027', cat:'Campout / Overnight', status:'published', published:'2026-11-10', start:'2027-02-19', end:'2027-02-21', author:'Tom Brennan', place:'headline', agenda:'draft', signup:{ status:'open', going:23, money:'$2,875' }, cal:true },
+    { id:'summer', title:'Summer Camp ’27', slug:'summer-camp-2027', cat:'Summer Camp', status:'published', published:'2026-11-10', start:'2027-06-27', end:'2027-07-03', author:'Dan Kowalski', place:'other', cal:true },
+    { id:'hat', title:'HAT 2027: Rocky Mountain National Park', slug:'hat-2027-rocky-mountain', cat:'High Adventure', status:'published', published:'2026-10-14', start:'2027-07-17', end:'2027-07-24', author:'Dan Kowalski', place:'other', cal:true, href:'admin-new-post.html?stage=dated' },
+    { id:'district', title:'District Merit Badge Clinic (outside event)', slug:'district-mb-clinic', cat:'Advancement Event', status:'published', published:'2026-11-02', start:'2027-01-23', author:'Tom Brennan', place:'other', cal:false },
+    { id:'mtg1129', title:'Troop Meeting', slug:'troop-meeting-2026-11-29', cat:'Troop Meeting', status:'published', start:'2026-11-29', author:'Liam Brennan', place:'none', agenda:'live', rc:24, cal:true },
+    { id:'mtg1122', title:'Troop Meeting', slug:'troop-meeting-2026-11-22', cat:'Troop Meeting', status:'published', start:'2026-11-22', author:'Liam Brennan', place:'none', agenda:'live', rc:21, cal:true },
+    { id:'pickup', title:'Wreath Pickup Day', slug:'wreath-pickup-2026', cat:'Fundraiser', status:'published', start:'2026-11-21', author:'Patrick Bieser', place:'none', signup:{ status:'closed', going:31 }, rc:18, cal:true },
+    { id:'fallcamp', title:'Fall Camporee 2026', slug:'fall-camporee-2026', cat:'Campout / Overnight', status:'archived', start:'2026-09-25', end:'2026-09-27', author:'Tom Brennan', place:'none', signup:{ status:'closed', going:19, money:'$1,140' }, rc:19, cal:true, recap:'fall-camporee-recap' },
+    { id:'fallrecap', title:'Fall Camporee: Rain, Mud and a First-Place Gateway', slug:'fall-camporee-recap', cat:'Campout / Overnight', status:'published', published:'2026-10-02', author:'Tom Brennan', place:'other' },
+    { id:'popcorn', title:'Popcorn Kickoff', slug:'popcorn-kickoff-2026', cat:'Fundraiser', status:'archived', start:'2026-08-30', author:'Patrick Bieser', place:'none', signup:{ status:'closed', going:12 }, rc:12, cal:true }
+  ];
+  POSTS.forEach(function (p, i) { p.order = i; });
+
+  function stage(p) {
+    if (p.status === 'archived') return ['past', 'Archived'];
+    if (p.status === 'proposed') return ['proposed', 'Proposed'];
+    if (p.status === 'draft') return ['draft', 'Draft'];
+    if (!p.start) return [p.slug.indexOf('recap') > -1 ? 'recap' : 'news', p.slug.indexOf('recap') > -1 ? 'Recap' : 'News'];
+    if (p.start > TODAY) return p.signup && p.signup.status === 'open' ? ['open', 'Signups open'] : ['upcoming', 'Upcoming'];
+    if ((p.end || p.start) >= TODAY) return ['upcoming', 'Happening'];
+    return ['past', 'Past'];
+  }
+  function tabOf(p) {
+    if (p.status === 'archived') return 'archived';
+    if (p.status === 'draft') return 'drafts';
+    if (p.status === 'proposed') return 'proposed';
+    if (!p.start) return 'news';
+    return (p.end || p.start) >= TODAY ? 'upcoming' : 'past';
+  }
+  var M = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  function fmt(iso, y, dow) { var p = iso.split('-').map(Number), d = new Date(p[0], p[1] - 1, p[2]); return (dow ? DOW[d.getDay()] + ', ' : '') + M[p[1] - 1] + ' ' + p[2] + (y ? ', ' + p[0] : ''); }
+  function range(p) { if (!p.end) return fmt(p.start, p.start.slice(0, 4) !== '2026', true); return fmt(p.start) + '–' + (p.start.slice(0, 7) === p.end.slice(0, 7) ? Number(p.end.slice(8)) : fmt(p.end)) + ', ' + p.end.slice(0, 4); }
+  function whenKey(p) { return p.start || p.published || p.proposed || '9999'; }
+  function when(p) {
+    if (p.status === 'proposed') return fmt(p.proposed) + '<small>by ' + esc(p.proposedBy) + '</small>';
+    if (p.start) return range(p) + (p.status === 'draft' ? '<small>Not published</small>' : '');
+    if (p.status === 'draft') return '<span class="muted">Not published</span>';
+    return 'Published ' + fmt(p.published);
+  }
+  /* Rows without their own prototype open the nearest one: meetings → the meeting, events → HAT with every layer. */
+  function editHref(p, tab) { return (p.href || (p.cat === 'Troop Meeting' ? 'admin-new-post.html?stage=meeting' : 'admin-new-post.html?stage=agenda')) + (tab ? '&tab=' + tab : ''); }
+  /* One slot per letter, always, so A/S/R/O line up (calendar-editor StatusPills). */
+  function pills(p) {
+    var list = { A: p.agenda ? { tone: p.agenda === 'live' ? 'live' : 'draft', label: 'Agenda: ' + (p.agenda === 'live' ? 'published' : 'draft'), tab: 'agenda' } : null,
+      S: p.signup ? { tone: p.signup.status === 'open' ? 'live' : 'closed', label: 'Signup: ' + p.signup.status, tab: 'signup' } : null,
+      R: p.rc ? { tone: 'live', label: 'Roll call: ' + p.rc + ' present', tab: 'rollcall' } : null,
+      O: p.start ? { tone: p.cal ? 'live' : 'off', label: p.cal ? 'On the troop calendar' : 'Off the troop calendar', tab: 'post' } : null };
+    return '<span class="pills">' + ['A', 'S', 'R', 'O'].map(function (l) {
+      var x = list[l]; if (!x) return '<span class="pillSlot" aria-hidden="true"></span>';
+      return '<a class="pill ' + x.tone + '" href="' + editHref(p, x.tab) + '" title="' + x.label + '" aria-label="' + x.label + '">' + l + '</a>';
+    }).join('') + '</span>';
+  }
+  function heavy(p) { return !!((p.signup && p.signup.going) || p.rc || (p.signup && p.signup.money)); }
+  function place(p) { return p.place === 'headline' ? 'Headline' : p.place === 'other' ? 'In Other News' + (p.pinned ? ' · pinned' : '') : '<span class="muted">—</span>'; }
+
+  var TABS = [['drafts','Drafts'],['proposed','Proposed'],['news','News'],['upcoming','Upcoming'],['past','Past'],['archived','Archived']];
+  var openId = PC.param('open', null);
+  var S = { tab: PC.param('tab', null) || (openId ? tabOf(POSTS.filter(function (p) { return p.id === openId; })[0] || {}) : 'upcoming'),
+    q: PC.param('q', ''), cat: PC.param('cat', ''), mtg: PC.param('meetings', '') === '1', role: 'leader', selected: openId, sort: 'when', dir: 1 };
+  if (S.tab === 'upcoming' && openId && openId.indexOf('mtg') === 0) S.mtg = true;
+  document.getElementById('q').value = S.q;
+
+  if (PC.param('deleted', null)) note('Deleted the post.');
+  if (PC.param('merged', null)) note('Merged. Attendance, credit and resources moved; the old address redirects.');
+  function note(msg, undoId) { document.getElementById('notice').innerHTML = '<div class="notice ok" role="status">' + msg + (undoId ? ' <button type="button" class="quiet" data-unarchive="' + undoId + '">Undo</button>' : '') + '</div>'; }
+
+  var catSel = document.getElementById('cat');
+  catSel.innerHTML = '<option value="">All categories</option>' + Object.keys(CAT).concat(['Advancement Event']).map(function (c) { return '<option' + (c === S.cat ? ' selected' : '') + '>' + c + '</option>'; }).join('');
+
+  function visible(tab) {
+    var rows = POSTS.filter(function (p) {
+      return tabOf(p) === tab && (!S.cat || p.cat === S.cat) && (!S.q || (p.title + ' ' + p.slug).toLowerCase().indexOf(S.q.toLowerCase()) > -1) &&
+        !(tab === 'upcoming' && p.cat === 'Troop Meeting' && !S.mtg);   // decision 13
+    });
+    var key = { when: whenKey, title: function (p) { return p.title.toLowerCase(); }, cat: function (p) { return p.cat; }, going: function (p) { return p.signup ? 1e4 + p.signup.going : 0; }, author: function (p) { return p.author; } }[S.sort];
+    var dir = S.sort === 'when' && (tab === 'past' || tab === 'archived' || tab === 'news') ? -S.dir : S.dir;
+    return rows.sort(function (a, b) { var x = key(a), y = key(b); return x < y ? -dir : x > y ? dir : 0; });
+  }
+
+  function th(key, label, cls) {
+    var on = S.sort === key;
+    return '<th scope="col"' + (cls ? ' class="' + cls + '"' : '') + ' aria-sort="' + (on ? (S.dir > 0 ? 'ascending' : 'descending') : 'none') + '"><button type="button" class="sort" data-sort="' + key + '">' + label + (on ? (S.dir > 0 ? ' ▲' : ' ▼') : '') + '</button></th>';
+  }
+
+  function render() {
+    var proposed = POSTS.filter(function (p) { return p.status === 'proposed'; }).length;
+    var pn = document.getElementById('proposedNote');
+    pn.hidden = !proposed || S.tab === 'proposed';
+    pn.innerHTML = '<strong>' + proposed + ' proposed</strong> by families and scouts, waiting for a leader. <button type="button" class="quiet" data-tab="proposed">Review</button>';
+    document.getElementById('tabs').innerHTML = TABS.map(function (t) {
+      return '<button type="button" role="tab" class="tab" id="tab-' + t[0] + '" aria-selected="' + (S.tab === t[0]) + '" tabindex="' + (S.tab === t[0] ? 0 : -1) + '" data-tab="' + t[0] + '">' + t[1] + ' <span class="count">' + visible(t[0]).length + '</span></button>';
+    }).join('');
+    document.getElementById('mtgWrap').hidden = S.tab !== 'upcoming';
+    document.getElementById('mtg').checked = S.mtg;
+    var rows = visible(S.tab), total = POSTS.filter(function (p) { return tabOf(p) === S.tab; }).length;
+    var hiddenMtg = S.tab === 'upcoming' && !S.mtg ? POSTS.filter(function (p) { return tabOf(p) === 'upcoming' && p.cat === 'Troop Meeting'; }).length : 0;
+    document.getElementById('countLine').textContent = rows.length + ' of ' + total + (hiddenMtg ? ' · ' + hiddenMtg + ' meetings hidden' : '');
+    document.getElementById('pager').textContent = rows.length ? 'Showing 1–' + rows.length + ' of ' + rows.length + ' · 25 per page' : '';
+    document.getElementById('tablewrap').setAttribute('aria-labelledby', 'tab-' + S.tab);
+    if (!rows.length) {
+      document.getElementById('tablewrap').innerHTML = '<div class="empty">' + ((S.q || S.cat) ? 'No posts match.' : { drafts: 'No drafts. "New post" starts one.', proposed: 'Nothing waiting.', news: 'No news posts.', upcoming: 'Nothing coming up.', past: 'Nothing past.', archived: 'Nothing archived.' }[S.tab]) + '</div>';
+    } else {
+      document.getElementById('tablewrap').innerHTML = '<table class="ptable"><thead><tr>' + th('when', 'When') + th('title', 'Title') + th('cat', 'Category', 'hide-md') +
+        '<th scope="col">Stage</th><th scope="col" class="hide-md">Status</th>' + th('going', 'Going', 'going hide-md') + th('author', 'Author', 'hide-md') + '<th scope="col" class="hide-md">Home page</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead><tbody>' +
+        rows.map(function (p) {
+          var s = stage(p);
+          return '<tr data-id="' + p.id + '"' + (S.selected === p.id ? ' class="selected" aria-current="true"' : '') + '>' +
+            '<td class="when">' + when(p) + '</td>' +
+            '<td class="t"><a href="' + editHref(p) + '" data-open="' + p.id + '">' + esc(p.title) + '</a><small class="muted" style="display:block;font-family:var(--font-mono);font-size:11px">/posts/' + p.slug + '</small></td>' +
+            '<td class="hide-md"><span class="catdot" style="--c:' + (CAT[p.cat] || '#6d7580') + '">' + esc(p.cat) + '</span></td>' +
+            '<td><span class="chip ' + s[0] + '">' + s[1] + '</span></td><td class="hide-md">' + pills(p) + '</td>' +
+            '<td class="going hide-md">' + (p.signup ? p.signup.going : '') + '</td><td class="hide-md">' + esc(p.author) + '</td><td class="hide-md">' + place(p) + '</td>' +
+            '<td class="rowmenu"><div class="menu-wrap"><button type="button" class="dots" aria-haspopup="true" aria-expanded="false" aria-label="Actions for ' + esc(p.title) + (p.start ? ', ' + range(p) : '') + '">&#8943;</button>' + rowMenu(p) + '</div></td></tr>';
+        }).join('') + '</tbody></table>';
+      document.querySelectorAll('.rowmenu .dots').forEach(function (b) { PC.menuButton(b, b.nextElementSibling); });
+    }
+    PC.setParam('tab', S.tab);
+    renderFpo();
+  }
+
+  function rowMenu(p) {
+    var i = '<li><button type="button" data-act="edit" data-id="' + p.id + '">Edit</button></li>';
+    if (p.status === 'published' || p.status === 'archived') i += '<li><button type="button" data-act="view" data-id="' + p.id + '">View public page</button></li>';
+    i += '<li><button type="button" data-act="clone" data-id="' + p.id + '">Clone…</button></li>';
+    if (S.role === 'leader') {
+      i += '<li><button type="button" data-act="merge" data-id="' + p.id + '">Merge…</button></li>';
+      i += p.status === 'archived' ? '<li><button type="button" data-unarchive="' + p.id + '">Unarchive</button></li>' : '<li><button type="button" data-act="archive" data-id="' + p.id + '">Archive</button></li>';
+      i += '<li><hr></li><li><button type="button" class="danger" data-act="delete" data-id="' + p.id + '"' + (heavy(p) ? ' disabled' : '') + '>Delete…' + (heavy(p) ? '<span class="menu-note">Has sign-ups, money or attendance: archive it instead</span>' : '') + '</button></li>';
+    }
+    return '<ul class="menu" role="menu" hidden>' + i + '</ul>';
+  }
+
+  /* ── Front page order: one list per placement, drag or arrow keys ── */
+  var headOrder = ['xmas', 'winter'], otherOrder = null;
+  function otherDefault() {
+    var o = POSTS.filter(function (p) { return p.place === 'other' && p.status === 'published'; });
+    var pin = o.filter(function (p) { return p.pinned; }), up = o.filter(function (p) { return !p.pinned && p.start && p.start >= TODAY; }).sort(function (a, b) { return a.start < b.start ? -1 : 1; });
+    var news = o.filter(function (p) { return !p.pinned && !p.start; }).sort(function (a, b) { return a.published > b.published ? -1 : 1; });
+    return pin.concat(up, news).map(function (p) { return p.id; });
+  }
+  function byId(id) { return POSTS.filter(function (p) { return p.id === id; })[0]; }
+  function fpoList(el, ids, kind) {
+    el.innerHTML = ids.map(function (id, i) {
+      var p = byId(id), liveNow = kind === 'head' && i === 0;
+      return '<li draggable="true" data-id="' + id + '" data-kind="' + kind + '"' + (liveNow ? ' class="live"' : '') + '><span class="grip" aria-hidden="true">⋮⋮</span><span class="ttl">' + esc(p.title) +
+        '<span class="st" style="display:block">' + (kind === 'head' ? (i === 0 ? 'Showing now · until ' + fmt(p.end || p.start) : 'Next · takes over ' + fmt(byId(ids[i - 1]).end || byId(ids[i - 1]).start)) : (p.pinned ? 'Pinned' : p.start ? 'Upcoming · ' + fmt(p.start) : 'News · ' + fmt(p.published))) + '</span></span>' +
+        '<button type="button" class="mv" data-mv="-1" aria-label="Move ' + esc(p.title) + ' up"' + (i ? '' : ' disabled') + '>↑</button><button type="button" class="mv" data-mv="1" aria-label="Move ' + esc(p.title) + ' down"' + (i < ids.length - 1 ? '' : ' disabled') + '>↓</button></li>';
+    }).join('');
+  }
+  function renderFpo() {
+    fpoList(document.getElementById('fpoHead'), headOrder, 'head');
+    fpoList(document.getElementById('fpoOther'), otherOrder || otherDefault(), 'other');
+    document.getElementById('resetOther').disabled = !otherOrder;
+  }
+  function move(kind, id, to) {
+    var arr = kind === 'head' ? headOrder : (otherOrder = otherOrder || otherDefault());
+    var from = arr.indexOf(id); arr.splice(from, 1); arr.splice(Math.max(0, Math.min(arr.length, to)), 0, id);
+    renderFpo(); note('Front page order saved.');
+  }
+  var dragId = null, dragKind = null;
+  document.addEventListener('dragstart', function (e) { var li = e.target.closest && e.target.closest('.fpo li'); if (!li) return; dragId = li.dataset.id; dragKind = li.dataset.kind; li.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; });
+  document.addEventListener('dragover', function (e) { if (dragId && e.target.closest && e.target.closest('.fpo li[data-kind="' + dragKind + '"]')) e.preventDefault(); });
+  document.addEventListener('drop', function (e) {
+    var li = e.target.closest && e.target.closest('.fpo li[data-kind="' + dragKind + '"]'); if (!li || !dragId) return; e.preventDefault();
+    var arr = dragKind === 'head' ? headOrder : (otherOrder || otherDefault());
+    move(dragKind, dragId, arr.indexOf(li.dataset.id)); dragId = null;
+  });
+  document.addEventListener('dragend', function () { dragId = null; document.querySelectorAll('.fpo li.dragging').forEach(function (l) { l.classList.remove('dragging'); }); });
+
+  /* ── Clicks ──────────────────────────────────────────────────────── */
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest('[data-tab],[data-open],[data-act],[data-unarchive],[data-sort],[data-mv],#resetOther,tbody tr');
+    if (!el) return;
+    if (el.hasAttribute('data-mv')) { var li = el.closest('li'), arr = li.dataset.kind === 'head' ? headOrder : (otherOrder || otherDefault()); move(li.dataset.kind, li.dataset.id, arr.indexOf(li.dataset.id) + Number(el.dataset.mv)); var again = document.querySelector('.fpo li[data-id="' + li.dataset.id + '"] [data-mv="' + el.dataset.mv + '"]'); if (again && !again.disabled) again.focus(); return; }
+    if (el.id === 'resetOther') { otherOrder = null; renderFpo(); note('In Other News is back to the default order.'); return; }
+    if (el.hasAttribute('data-sort')) { var k = el.dataset.sort; S.dir = S.sort === k ? -S.dir : 1; S.sort = k; render(); document.querySelector('[data-sort="' + k + '"]').focus(); return; }
+    if (el.hasAttribute('data-tab')) { S.tab = el.getAttribute('data-tab'); render(); document.getElementById('tab-' + S.tab).focus(); return; }
+    if (el.hasAttribute('data-unarchive')) { var r = byId(el.getAttribute('data-unarchive')); r.status = 'published'; note('Unarchived “' + esc(r.title) + '”.'); S.tab = tabOf(r); S.selected = r.id; return render(); }
+    var act = el.getAttribute('data-act'), id = el.getAttribute('data-id') || el.getAttribute('data-open');
+    if (el.matches('tbody tr')) { if (e.target.closest('.rowmenu') || e.target.closest('a.pill')) return; id = el.getAttribute('data-id'); act = 'edit'; }
+    var p = byId(id); if (!p) return;
+    if (act === 'edit' || el.hasAttribute('data-open')) {
+      if (p.href || p.id === 'hat') return; // the link itself navigates
+      e.preventDefault(); S.selected = p.id; render();
+      note('Prototype: only the HAT post, the Dec 6 meeting and the proposals open the prototype editor.'); return;
+    }
+    if (act === 'view') { location.href = p.id === 'hat' ? 'post-page.html?stage=dated' : p.cat === 'Troop Meeting' ? 'post-page.html?stage=meeting' : p.id === 'winter' ? 'post-page.html?stage=campout' : 'post-page.html'; return; }
+    if (act === 'archive') { p.status = 'archived'; note('Archived “' + esc(p.title) + '”. Hidden from lists and the home page; its page and history are kept.', p.id); return render(); }
+    if (act === 'clone') return PC.dialog({ title: 'Clone “' + p.title + '”', ok: 'Clone and open', wide: true,
+      bodyHtml: '<p><strong>Copied:</strong> story, category, hero' + (p.signup ? ', signup setup (prices, slots, jobs, questions, payment options; starts closed)' : '') + (p.agenda ? ', agenda (as a draft)' : '') + ', resources.</p><p><strong>Never copied:</strong> people, sign-ups, money, attendance and the date.</p><label class="label" for="cd">Date for the copy <span class="opt">optional</span></label><input class="input" id="cd" placeholder="e.g. Feb 18, 2028"><p class="hint">Dates that hang off the event move with it.</p>',
+      after: function () { POSTS.push({ id: p.id + 'copy', title: p.title + ' (copy)', slug: p.slug + '-copy', cat: p.cat, status: 'draft', author: 'Patrick Bieser', place: 'none', order: 99 }); S.tab = 'drafts'; S.selected = p.id + 'copy'; note('Cloned as a draft with no date.'); render(); } });
+    if (act === 'merge') {
+      var step = 0;
+      return PC.dialog({ title: 'Merge “' + p.title + '” into…', ok: 'Preview merge', wide: true,
+        bodyHtml: '<label class="label" for="mi">Merge into</label><select class="select" id="mi"><option value="">Merge into…</option>' + POSTS.filter(function (x) { return x !== p && x.cat === p.cat; }).map(function (x) { return '<option>' + esc(x.title) + (x.start ? ' (' + range(x) + ')' : '') + '</option>'; }).join('') + '</select><div id="mo"></div>',
+        onOk: function (dlg) { var s = dlg.querySelector('#mi'); if (!s.value) { s.focus(); return false; } if (step++ === 0) { dlg.querySelector('#mo').innerHTML = '<p style="margin-top:10px">Moves attendance' + (p.rc ? ' (' + p.rc + ')' : '') + ', ledger credit, resources' + (p.signup ? ', the signup' : '') + (p.agenda ? ', the agenda' : '') + ' into “' + esc(s.value) + '”. This post goes away; its address redirects.</p>'; dlg.querySelector('[data-x=ok]').textContent = 'Confirm merge'; return false; } },
+        after: function () { POSTS = POSTS.filter(function (x) { return x !== p; }); note('Merged.'); render(); } });
+    }
+    if (act === 'delete') {
+      var st2 = 0, label = p.title + (p.cat === 'Troop Meeting' ? ' (' + fmt(p.start, false, true) + ')' : '');
+      return PC.dialog({ title: 'Delete “' + label + '”?', danger: true, ok: 'Check and delete',
+        bodyHtml: '<p>It comes off the site' + (p.start ? ' and the calendar' : '') + '; its address stops working.</p>' + (p.agenda ? '<p>This post has an agenda: the agenda and its sessions go with it.</p>' : ''),
+        onOk: function (dlg) { if (st2++ === 0) { dlg.querySelector('#dlgB').innerHTML = '<p><strong>Dry run:</strong></p><ul>' + (p.agenda ? '<li>' + (p.agenda === 'live' ? '3 teacher invites sent; their links will stop working.' : 'Draft agenda, no invites sent.') + '</li>' : '') + '<li>No attendance or ledger credit.</li></ul><p>Delete anyway? This can\'t be undone.</p>'; dlg.querySelector('[data-x=ok]').textContent = 'Delete post'; return false; } },
+        after: function () { POSTS = POSTS.filter(function (x) { return x !== p; }); note('Deleted “' + esc(label) + '”.'); render(); } });
+    }
+  });
+
+  document.getElementById('tabs').addEventListener('keydown', function (e) {
+    var i = TABS.map(function (t) { return t[0]; }).indexOf(S.tab);
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { i = (i + (e.key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length; S.tab = TABS[i][0]; render(); document.getElementById('tab-' + S.tab).focus(); }
+  });
+  /* Server-listed pattern: the search is debounced into ?q= so the view is linkable and tab counts follow it. */
+  var deb;
+  document.getElementById('q').addEventListener('input', function (e) { clearTimeout(deb); deb = setTimeout(function () { S.q = e.target.value; PC.setParam('q', S.q); render(); }, 250); });
+  document.getElementById('q').addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.target.value = ''; S.q = ''; PC.setParam('q', ''); render(); } });
+  catSel.addEventListener('change', function (e) { S.cat = e.target.value; PC.setParam('cat', S.cat); render(); });
+  document.getElementById('mtg').addEventListener('change', function (e) { S.mtg = e.target.checked; PC.setParam('meetings', S.mtg ? '1' : ''); render(); });
+  PC.seg(document.getElementById('segRole'), 'role', [{ value: 'leader', label: 'Leader' }, { value: 'editor', label: 'Story editor' }], 'leader', function (v) { S.role = v; render(); });
+  render();
+})();
+</script>
+</body>
+</html>

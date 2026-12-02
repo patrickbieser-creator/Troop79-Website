@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home Page Feed</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Lora:ital,wght@0,400;0,600;1,400&family=Open+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="posts.css">
+<style>
+  .stage-line { font-family:var(--font-ui); font-size:10px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--text-meta); margin-left:6px; }
+  .rules { margin:0 0 18px; display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .hidden-list li { margin-bottom:3px; }
+  .sidebar-module { margin-bottom:26px; }
+  .view-all { display:block; font-family:var(--font-ui); font-size:11px; font-weight:600; color:var(--forest) !important; text-align:right; margin-top:8px; }
+  @media (max-width:900px) { .rules { grid-template-columns:1fr; } }
+</style>
+</head>
+<body class="pub">
+
+<!-- ═══ Prototype chrome — not product UI ═══ -->
+<div class="pc" role="region" aria-label="Prototype controls">
+  <div class="pc-inner">
+    <span class="pc-tag">Prototype</span>
+    <a href="index.html">&larr; Hub</a>
+    <span class="pc-grp"><span class="pc-lbl" id="lblToday">Today is (time travel)</span><span id="segToday" aria-labelledby="lblToday"></span></span>
+    <label class="pc-grp"><input type="checkbox" id="showWhy" checked> <span class="pc-lbl">Show why each card is where it is</span></label>
+    <p class="pc-note">Only posts a leader placed as Headline or In Other News appear (decision 7). Step through the dates: the Christmas Party headline hands over to Winter Camp, news ages off at 30 days, HAT stays up when it gets a date, and its recap shows for 60 days.</p>
+  </div>
+</div>
+
+<div id="chrome"></div>
+
+<div class="section-header"><span class="section-label">Top Story</span><span class="section-date" id="secDate"></span></div>
+<main class="main-content">
+  <div class="hero-layout">
+    <article class="hero-story" id="hero"></article>
+    <aside class="sidebar">
+      <div class="sidebar-module" aria-labelledby="sbH">
+        <h2 class="sidebar-title" id="sbH">Troop Calendar</h2>
+        <ul class="event-list" id="sbList"></ul>
+        <a class="view-all" href="#">Full calendar &rarr;</a>
+      </div>
+      <div class="sidebar-module" aria-labelledby="tagH">
+        <h2 class="sidebar-title" id="tagH">Categories</h2>
+        <div class="tagcloud" id="tags"></div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="section-header" style="margin:0 0 16px;padding:0 0 8px"><span class="section-label">In Other News</span></div>
+
+  <div class="rules" id="rules">
+    <div class="pc-anno">
+      <h3>Prototype notes: what shows</h3>
+      <ul>
+        <li><b>Headline</b>: unchanged. Live Headline posts queue in Front page order (here: <span id="fpo"></span>); the first shows, the next takes over when it ends. Queued ones also appear first in In Other News until their turn.</li>
+        <li><b>In Other News</b>: only posts placed there. Default order: pinned, upcoming soonest, then news newest. Admins can drag to override.</li>
+      </ul>
+    </div>
+    <div class="pc-anno">
+      <h3>Prototype notes: show from / until defaults</h3>
+      <ul>
+        <li>Dated post: until its last day.</li>
+        <li>News: 30 days after publishing. Recap: 60 days.</li>
+        <li>Meeting: not placed.</li>
+        <li>Every post can override both dates. Defaults live in site settings.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="story-grid" id="grid"></div>
+
+  <div class="pc-anno" style="margin-top:22px" id="hiddenBox">
+    <h3>Prototype notes: not on the home page today, and why</h3>
+    <ul class="hidden-list" id="hiddenList"></ul>
+  </div>
+</main>
+
+<script src="posts.js"></script>
+<script>
+(function () {
+  'use strict';
+  var esc = PC.esc;
+
+  /* place: headline | other | none.  from/until: per-post overrides. */
+  var POSTS = [
+    { id:'xmas', title:'Christmas Party', cat:'Social', summary:'Potluck, the white-elephant swap and the year\'s patrol awards. Families welcome.', published:'2026-11-15', start:'2026-12-20', time:'5:30 PM', place:'headline', signup:true, ph:'ph-2' },
+    { id:'winter', title:'Winter Camp ’26 – Long Lake', cat:'Campout / Overnight', summary:'Cabins at Long Lake, cold-weather camping for the brave, broomball on the ice.', published:'2026-11-10', start:'2027-02-19', end:'2027-02-21', place:'headline', signup:true, ph:'ph-5' },
+    { id:'summer', title:'Summer Camp ’27', cat:'Summer Camp', summary:'A week at Camp Long Lake. Merit badge picks open in March.', published:'2026-11-10', start:'2027-06-27', end:'2027-07-03', place:'other', from:'2027-03-01', ph:'ph-3' },
+    { id:'hat', title:'HAT 2027: Rocky Mountain National Park', cat:'High Adventure', summary:'Eight days in the Colorado Rockies, for scouts 14 and up.', published:'2026-10-14', dateAdded:'2026-11-03', start:'2027-07-17', end:'2027-07-24', place:'other', signup:true, ph:'ph-1' },
+    { id:'hatrecap', title:'HAT 2027: Eight Days in Rocky Mountain National Park', cat:'High Adventure', summary:'Eleven scouts, four adults, 38 trail miles and two nights at Thunder Lake.', published:'2027-08-03', recap:true, place:'headline', ph:'ph-1' },
+    { id:'fee', title:'Membership Fee Increase for 2027', cat:'News', summary:'National registration goes up January 1. Here is what families will pay and why.', published:'2026-11-20', until:'2027-01-31', place:'other', pinned:1, ph:'ph-2' },
+    { id:'wreaths', title:'Wreath Sale Wraps Up: 412 Wreaths Sold', cat:'Fundraiser', summary:'Our best year yet. Scout account credits post this week.', published:'2026-11-24', place:'other', ph:'ph-3' },
+    { id:'eagle', title:'Eagle Court of Honor: Samuel R.', cat:'Recognition', summary:'Samuel\'s project rebuilt the trail bridges at Lake Park.', published:'2026-10-25', place:'other', ph:'ph-5' },
+    { id:'fallrecap', title:'Fall Camporee: Rain, Mud and a First-Place Gateway', cat:'Campout / Overnight', summary:'Nineteen scouts, one very wet Saturday.', published:'2026-10-02', recap:true, place:'other', ph:'ph-1' },
+    { id:'district', title:'District Merit Badge Clinic', cat:'Advancement Event', summary:'Outside event at Hamilton High. Not on our calendar.', published:'2026-11-02', start:'2027-01-23', place:'none', offCal:true, ph:'ph-3' },
+    { id:'crossover', title:'Crossover Night: Welcome, Pack 3585', cat:'Recognition', summary:'Seven Webelos cross the bridge into the troop.', published:'2027-01-20', start:'2027-03-07', time:'6:30 PM', place:'other', ph:'ph-2' },
+    { id:'forms', title:'Summer Camp Health Forms Are Due May 15', cat:'News', summary:'Parts A, B and C, signed by your doctor. Upload them in the member area.', published:'2027-04-20', place:'other', ph:'ph-5' },
+    { id:'eagles3', title:'Three New Eagle Scouts', cat:'Recognition', summary:'Liam B., Noah V. and Henry S. passed their boards in June.', published:'2027-06-12', place:'headline', ph:'ph-1' },
+    { id:'quiet', title:'Lost and Found from the Fall Campout', cat:'News', summary:'Two sleeping pads and a mess kit.', published:'2026-11-28', place:'none', ph:'ph-3' }
+  ];
+  (function () {
+    var d = new Date(2026, 10, 22);
+    while (d < new Date(2027, 7, 30)) { var iso = isoOf(d); POSTS.push({ id:'mtg' + iso, title:'Troop Meeting', cat:'Troop Meeting', start:iso, time:'6:30 PM', published:iso, place:'none', meeting:true }); d.setDate(d.getDate() + 7); }
+  })();
+  var FRONT_PAGE_ORDER = ['xmas', 'winter', 'eagles3', 'hatrecap'];
+
+  function isoOf(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function dt(iso) { var p = iso.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); }
+  function add(iso, n) { var d = dt(iso); d.setDate(d.getDate() + n); return isoOf(d); }
+  function days(a, b) { return Math.round((dt(b) - dt(a)) / 864e5); }
+  var M = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  function fmt(iso, dow) { var d = dt(iso); return (dow ? DOW[d.getDay()] + ', ' : '') + M[d.getMonth()] + ' ' + d.getDate(); }
+  function longDate(iso) { var d = dt(iso); return ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][d.getDay()] + ', ' + ['January','February','March','April','May','June','July','August','September','October','November','December'][d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear(); }
+
+  /* ── The rules ───────────────────────────────────────────────────── */
+  function window_(p) {
+    var from = p.from || p.published;
+    var until = p.until || (p.start ? (p.end || p.start) : add(p.published, p.recap ? 60 : 30));
+    var why = p.until ? 'its own until date' : p.start ? 'its last day' : p.recap ? 'recap: 60 days' : 'news: 30 days';
+    return { from: from, until: until, why: why };
+  }
+  function classify(p, today) {
+    if (p.meeting) return { show: false, why: null };
+    if (p.published > today) return { show: false, why: 'Not published yet' };
+    if (p.place === 'none') return { show: false, why: 'Not placed on the home page' + (p.offCal ? ' (and off the troop calendar)' : '') };
+    var w = window_(p);
+    if (today < w.from) return { show: false, why: 'Placed, shows from ' + fmt(w.from) + ' (its own from date)' };
+    if (today > w.until) return { show: false, why: 'Ended ' + fmt(w.until) + ' (' + w.why + ')' };
+    var kind = p.start ? 'upcoming' : 'news';
+    var n = p.start ? days(today, p.start) : days(p.published, today);
+    var note = p.start ? (n <= 0 ? 'Happening now' : 'Upcoming · in ' + n + ' days') + (p.dateAdded ? ' · got its date ' + fmt(p.dateAdded) + ' and stayed up' : '') : (p.recap ? 'Recap' : 'News') + ' · ' + n + ' days old';
+    return { show: true, kind: kind, when: p.start || p.published, why: note + ' · until ' + fmt(w.until) + ' (' + w.why + ')' };
+  }
+  function feed(today) {
+    var shown = [], hidden = [];
+    POSTS.forEach(function (p) { var c = classify(p, today); if (c.show) shown.push({ p: p, c: c }); else if (c.why) hidden.push({ p: p, c: c }); });
+    /* Headline queue, unchanged: first live Headline post in Front page order. Queued ones ALSO show at the top of
+       In Other News, in queue order, until their turn (Patrick, 2026-12-01; same as today's featured grid). */
+    var heads = FRONT_PAGE_ORDER.map(function (id) { return shown.filter(function (x) { return x.p.id === id; })[0]; }).filter(Boolean);
+    var headline = heads[0] || null;
+    var queued = heads.slice(1);
+    queued.forEach(function (x, i) { x.c.why = 'Headline queue #' + (i + 2) + ', shown here until its turn · ' + x.c.why; });
+    var other = shown.filter(function (x) { return x.p.place === 'other'; });
+    var pinned = other.filter(function (x) { return x.p.pinned; });
+    var up = other.filter(function (x) { return !x.p.pinned && x.c.kind === 'upcoming'; }).sort(function (a, b) { return a.c.when < b.c.when ? -1 : 1; });
+    var news = other.filter(function (x) { return !x.p.pinned && x.c.kind === 'news'; }).sort(function (a, b) { return a.c.when > b.c.when ? -1 : 1; });
+    pinned.forEach(function (x, i) { x.c.why = 'Pinned #' + (i + 1) + ' · ' + x.c.why; });
+    return { headline: headline, list: queued.concat(pinned, up, news), hidden: hidden };
+  }
+
+  /* ── Render ──────────────────────────────────────────────────────── */
+  function catClass(cat) { return cat === 'News' || cat === 'Fundraiser' ? 'cat-news' : cat === 'Recognition' ? 'cat-recognition' : 'cat-events'; }
+  function href(p) { return p.id === 'hat' ? 'post-page.html?stage=signup' : p.id === 'hatrecap' ? 'post-page.html?stage=recap' : p.id === 'winter' ? 'post-page.html?stage=campout' : '#'; }
+  function stageLabel(p, today) { if (p.recap) return 'Recap'; if (!p.start) return ''; if (today >= p.start) return 'Happening'; return p.signup ? 'Signups open' : 'Upcoming'; }
+  function meta(x) { return x.c.kind === 'upcoming' ? fmt(x.p.start, true) + (x.p.end ? ' – ' + fmt(x.p.end, true) : '') + (x.p.time ? ' · ' + x.p.time : '') : fmt(x.c.when); }
+
+  function render(today) {
+    var whyOn = document.getElementById('showWhy').checked, f = feed(today), h = f.headline;
+    document.getElementById('chrome').innerHTML = PC.publicChrome('home', longDate(today));
+    document.getElementById('secDate').textContent = longDate(today);
+    document.getElementById('fpo').textContent = FRONT_PAGE_ORDER.map(function (id) { return POSTS.filter(function (p) { return p.id === id; })[0].title; }).join(' → ');
+    document.getElementById('hero').innerHTML = !h ? '<p>No headline placed.</p>' :
+      '<a href="' + href(h.p) + '" class="story-img ' + h.p.ph + '" aria-hidden="true" tabindex="-1"></a>' +
+      '<span class="cat-tag ' + catClass(h.p.cat) + '">' + esc(h.p.cat) + '</span>' + (stageLabel(h.p, today) ? '<span class="stage-line">' + stageLabel(h.p, today) + '</span>' : '') +
+      '<h2 class="hero-headline"><a href="' + href(h.p) + '">' + esc(h.p.title) + '</a></h2><p class="story-byline">' + meta(h) + '</p>' +
+      '<p class="hero-summary">' + esc(h.p.summary) + '</p><a href="' + href(h.p) + '" class="read-more">Read more</a>' +
+      (whyOn ? '<span class="pc-why">Headline: first live post in the headline queue. ' + esc(h.c.why) + '</span>' : '');
+
+    var cal = POSTS.filter(function (p) { return p.start && !p.offCal && (p.end || p.start) >= today && p.published <= today; }).sort(function (a, b) { return a.start < b.start ? -1 : 1; }).slice(0, 5);
+    document.getElementById('sbList').innerHTML = cal.map(function (p) {
+      var d = dt(p.start);
+      return '<li class="event-item"><div class="date-block"><div class="m">' + M[d.getMonth()] + '</div><div class="d">' + d.getDate() + '</div></div><div><div class="event-title"><a href="' + (p.meeting ? 'post-page.html?stage=meeting' : href(p)) + '">' + esc(p.title) + '</a></div><div class="event-meta">' + fmt(p.start, true) + (p.time ? ' · ' + p.time : '') + '</div></div></li>';
+    }).join('');
+    var counts = {}; POSTS.forEach(function (p) { if (p.published <= today) counts[p.cat] = (counts[p.cat] || 0) + 1; });
+    document.getElementById('tags').innerHTML = Object.keys(counts).sort().map(function (c) { return '<a href="#">' + esc(c) + '<span>' + counts[c] + '</span></a>'; }).join('');
+
+    document.getElementById('grid').innerHTML = f.list.map(function (x) {
+      var st = stageLabel(x.p, today);
+      return '<a class="story-card' + (x.p.pinned ? ' pinned' : '') + '" href="' + href(x.p) + '"><div class="story-card-img ' + x.p.ph + '" aria-hidden="true"></div><div class="story-card-body">' +
+        '<span class="cat-tag ' + catClass(x.p.cat) + '">' + esc(x.p.cat) + '</span>' + (st ? '<span class="stage-line">' + st + '</span>' : '') +
+        '<h3 class="card-headline">' + esc(x.p.title) + '</h3><p class="card-summary">' + esc(x.p.summary) + '</p><span class="card-meta">' + meta(x) + '</span>' +
+        (whyOn ? '<span class="pc-why">' + esc(x.c.why) + '</span>' : '') + '</div></a>';
+    }).join('') || '<p>Nothing else placed.</p>';
+    document.getElementById('hiddenList').innerHTML = f.hidden.map(function (x) { return '<li><b>' + esc(x.p.title) + '</b>: ' + esc(x.c.why) + '</li>'; }).join('') + '<li><b>Troop Meetings</b>: on the calendar and sidebar; meetings default to no placement.</li>';
+    document.getElementById('rules').hidden = !whyOn;
+    document.getElementById('hiddenBox').hidden = !whyOn;
+  }
+
+  var DATES = [['2026-12-01','Dec 1, 2026'],['2026-12-21','Dec 21'],['2027-01-10','Jan 10, 2027'],['2027-03-05','Mar 5'],['2027-06-20','Jun 20'],['2027-08-05','Aug 5']];
+  var cur = PC.param('today', '2026-12-01'); if (!DATES.some(function (d) { return d[0] === cur; })) cur = '2026-12-01';
+  PC.seg(document.getElementById('segToday'), 'today', DATES.map(function (d) { return { value: d[0], label: d[1] }; }), cur, function (v) { cur = v; PC.setParam('today', v); render(v); });
+  document.getElementById('showWhy').addEventListener('change', function () { render(cur); });
+  render(cur);
+})();
+</script>
+</body>
+</html>
