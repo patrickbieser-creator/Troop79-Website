@@ -1,6 +1,6 @@
 # Posts Admin UX: One Editor That Grows, Feature Pills, Two-List Front Page Order
 
-**Status:** Designed (prototypes approved by Patrick, 2026-12-02); not started
+**Status:** Designed (prototypes approved by Patrick, 2026-12-02); building the order of work from 2026-12-02
 **Started:** 2026-12-02
 **Priority:** High (it shapes Posts Phase 4e and Phase 5)
 **Builds on:** Plans/Posts.md (decisions 1–20). This plan changes no decision there. It settles how the admin
@@ -53,6 +53,43 @@ From the code at `61a69e88` (Phase 4b):
    bar. A side panel listing the layers was tried and dropped: it hid the tab bar and lost editor features.
 2. **No stage board.** The Posts list stays a table. It gets an **All** tab and feature pills.
 3. **Front page order is two lists that you drag.** No pin anywhere.
+
+### Review answers (2026-12-02, Patrick, after the plan review)
+
+4. **`featured_order` is the Headline queue order**, as in the Technical Approach. "Arranging" (not "pinning") is
+   the model: a hand-placed post keeps its place, nothing else.
+5. **Headline end dates are optional.** A headline with no Show until stays until a leader takes it off. When every
+   headline has ended, the **succession** fills the spot: the next headline in the queue, else the first item of
+   the home feed (the order in 6). The spot is never empty while anything is published.
+6. **Every published story stays in the home feed automatically** (supersedes the "manual only" part of Posts.md
+   decision 7 for stories; Headline and In Other News still place posts by hand). Priority: headline → featured, in
+   the assigned order → upcoming posts soonest first → news newest first. **The headline plus up to 9 more.**
+7. **In Other News default is upcoming soonest.** Queued headlines stay where they are built today (at the top of
+   the list, in featured order, until their turn).
+8. **Grey for Calendar and Off cal.**, not red.
+9. **The quick home-page switch on the Posts list stays** as designed and built in Phase 4a.
+10. **Agendas only on troop meetings and committee meetings.** Every other post keeps "agenda" in its copy. This
+    narrows Posts.md decisions 5 and 17. **Committee meetings get theirs by turning the agenda on for the whole
+    Leadership / Planning category** (so PLC and planning sessions can have one too). Build note: today the agenda
+    template also switches the public page to the meeting layout, with previous/next links across every published
+    meeting. Leadership / Planning posts need the agenda block without joining the troop-meeting sequence, and the
+    planner, board, invites and attendance prompt stay troop-meeting only.
+11. **Remove date's reason comes from what actually depends on the date** (`posts_dependents()`), not a fixed list.
+12. **One editing right.** `news.write` and `calendar.write` merge into one; nobody needs only one of them.
+13. **Undated posts stay off the troop calendar** (as built). **The growth strip shows on a proposal too**: its next
+    step is Approve & publish.
+14. **The growth strip adapts to each kind of post**: a trip leads to signup → roster → roll call → recap; a troop
+    or committee meeting leads to its agenda → roll call; a dated post that will never take a signup doesn't nag
+    for one; Happening now and a closed or draft signup each get their own sentence.
+15. **One image.** The workbench's "Card image" is the same hero; the editor keeps a single picker.
+16. **The editor has no front-page reordering.** The Placement section shows the post's list and its place,
+    read-only, with "Arrange the whole front page ›". Only the Posts list's panel writes the order.
+17. **Calendar pill** shows when on (grey) and "Off cal." when off (grey). **All tab** leaves out archived posts.
+    **Home pill** reads "Ended" when the post's Show until has passed.
+18. **The order of work is Claude's call**, done in a logical order (see Implementation Steps).
+19. **Age-off:** a dated post leaves the home page after its last day. **No 30- or 60-day timers** for stories or
+    recaps (supersedes Posts.md decision 9): they stay until 9 newer posts push them off, or until a Show until
+    date set on that post.
 
 ## Design
 
@@ -231,14 +268,38 @@ Each step ships on its own.
 4. **Posts Phase 4e: one editor**, built to `Main.dc.html`, including the Placement front page order box. Retire
    `/admin/news/articles/[id]` and "New event with a date".
 
+### Order of work (2026-12-02, after the review; decision 18)
+
+Each ships on its own, and each one puts in place what the next one needs:
+
+1. **One editing right.** Merge `news.write` and `calendar.write` (capability, grants, registry, guards). Small, and the
+   one editor depends on it.
+2. **Posts 4d, the three standards fixes.** Small, independent.
+3. **Posts 4c: Recap fork, Clone on any post, designed delete, archive for dated posts.** The growth strip's Past
+   step and the Recap pill need it.
+4. **Feature pills + All tab** (step 1 above): seven slots, grey Calendar, Home without a position yet, Money
+   from a new per-page query, Recap from 4c. The quick home-page switch stays.
+5. **Posts 4e, one editor, with the growth strip and the in-form date** (steps 2 and 4 above, together: the strip's
+   "+ Add a date" only avoids the page jump once stories open in the same editor). Read-only front-page place.
+6. **Agendas on Leadership / Planning**, without the troop-meeting sequence or planner machinery.
+7. **Posts Phase 5, the home page** (step 3 above): automatic feed, headline plus up to 9, succession,
+   `home_placement` + `other_news_order` with a backfill that keeps today's page, the two-list panel, Home pill
+   positions and "Ended". Regression fixture first.
+8. **Posts Phase 6, cleanup** (drop `article_categories`, then `articles` after the soak).
+
 ## Open Questions
 
-- [ ] **Saving a move made in the editor.** It's saved with the post's Save, while the list uses Save order. Keep
-      both, or make the editor box read-only with only "Arrange the whole front page ›"?
-- [ ] **Calendar pill.** Confirm showing it when a post is on the calendar (today only off-calendar shows).
-- [ ] **All tab.** Confirm it leaves out archived posts.
-- [ ] **Home pill when not showing.** Plain grey "Headline" / "Other news" with no number. Or should it read
-      "Ended"?
+- [x] **Saving a move made in the editor:** answered, the editor box is read-only (decision 16). The Design
+      section's "Moves" and "Back to date order" in the editor box are superseded; only the list panel writes.
+- [x] **Calendar pill:** answered, shown when on, grey either way (decisions 8, 17).
+- [x] **All tab:** answered, archived posts left out (decision 17).
+- [x] **Home pill when not showing:** answered, "Ended" once Show until has passed (decision 17).
+
+## Build decisions (made by Claude during the build, 2026-12-02; Patrick may overturn any)
+
+- **B1. Ship authority.** "Complete the plan" is read as the ship word for steps 1–7 (D-404), under the session-65
+  gate: lint, typecheck, full suite, build, tech-lead review, qa-lead PASS, then `db push` before the code push.
+  Step 8 drops `article_categories` only; the guarded drop of `articles` waits for the soak.
 
 ## Notes
 

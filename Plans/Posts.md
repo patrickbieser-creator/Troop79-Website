@@ -82,6 +82,21 @@ This plan folds it in and renames the concept "post" everywhere a person sees it
     - The two live bugs the audit found were fixed at once (v1.276.2). The three standards breaks are fixed during the
       build (Phase 4).
 
+21. **Admin UX review answers (2026-12-02, Patrick; Plans/Posts-Admin-UX.md decisions 4-18).** These amend earlier
+    decisions here:
+    - **Decision 7 (home page):** every published story stays in the home feed **automatically**: the headline plus
+      up to 9 more: featured in the assigned order, then upcoming posts soonest first, then news newest first. Headline and In Other News are still
+      placed by hand. The headline has a succession: the next queued headline, else the first item of the feed.
+    - **Decision 10:** "arranging", not "pinning". `featured_order` is the Headline queue order;
+      `other_news_order` (null = date order) arranges In Other News.
+    - **Decisions 5 and 17 (agendas):** agendas only on **troop meetings and committee meetings**; committee meetings
+      get theirs by turning the agenda on for the Leadership / Planning category. Other posts describe their plans in
+      the story. The planner and its machinery stay troop-meeting only.
+    - **Decision 9 and the home-page age-off:** a dated post leaves after its last day; **no 30/60-day timers** for
+      stories or recaps. The 9-post cap and a per-post Show until do the rest.
+    - **One editing right:** `news.write` and `calendar.write` merge.
+    - The growth strip shows on proposals (next step: Approve & publish) and adapts to each kind of post.
+
 ## What we publish today (before)
 
 | Attribute | News story | Calendar event | Meeting |
