@@ -38,7 +38,7 @@ describe('recordLoginEvent role snapshot', () => {
   });
 
   it('AnyLeaderRight_IsLoggedAsLeader', async () => {
-    const { client, inserted } = fakeClient(['meeting_planner.view', 'news.write']);
+    const { client, inserted } = fakeClient(['meeting_planner.view', 'posts.write']);
     await recordLoginEvent(client, { personId: 7, method: 'link', success: true });
     expect(inserted[0]?.role_snapshot).toBe('leader');
   });

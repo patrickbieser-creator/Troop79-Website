@@ -11,8 +11,7 @@ import { Button } from '../../_components/button';
 const SHORT: Record<Capability, string> = {
   'advancement.write': 'Advance',
   'roster.manage': 'Roster',
-  'calendar.write': 'Calendar',
-  'news.write': 'News',
+  'posts.write': 'Posts',
   'meeting_plan.use': 'Mtg Plan',
   'library.moderate': 'Library',
   'library.proxy_view': 'Proxy',

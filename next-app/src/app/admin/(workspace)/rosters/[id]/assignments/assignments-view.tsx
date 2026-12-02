@@ -21,7 +21,7 @@ export function activeSetFor(data: AssignmentsData, wanted: number): number | nu
 }
 
 export async function loadAssignments(signupId: number) {
-  await requireCapability('calendar.write');
+  await requireCapability('posts.write');
   const supabase = createAdminClient();
   const { data: signup } = await supabase
     .from('event_signups')

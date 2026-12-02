@@ -8,7 +8,7 @@
  * person — adult or scout — may hand a story to the leaders, the same way
  * anyone may propose a demographics change or submit a library proof. There
  * is nothing to grant, so there is no grant to check: the guard here is
- * "are you a verified person", not "do you hold news.write".
+ * "are you a verified person", not "do you hold posts.write".
  *
  * THE STATUS IS NOT A FORM FIELD, AND THAT IS THE SECURITY MODEL.
  * `status: 'pending'` is written as a literal below. The submitter cannot

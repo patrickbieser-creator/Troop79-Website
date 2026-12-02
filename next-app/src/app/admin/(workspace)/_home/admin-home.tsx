@@ -64,7 +64,7 @@ export async function AdminHome() {
 
       <div className={`${styles.pair} ${styles.pairWide}`}>
         <AttentionInbox rows={rows} />
-        <ThisWeekCard week={week} canPlanner={plannerAccess(actor).canView} canCalendar={has('calendar.write')} />
+        <ThisWeekCard week={week} canPlanner={plannerAccess(actor).canView} canCalendar={has('posts.write')} />
       </div>
 
       <ShortcutsBlock items={shortcuts(visible, pinKeys, opened)} canPin={personId != null} />

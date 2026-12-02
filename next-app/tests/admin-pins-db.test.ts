@@ -10,7 +10,7 @@ const ME = 170;
 const OTHER = 85;
 const admin = adminClient();
 
-const EVERY = ['advancement.write', 'roster.manage', 'calendar.write', 'news.write', 'meeting_plan.use', 'library.moderate', 'library.proxy_view', 'finance.manage', 'finance.view', 'meeting_planner.view', 'meeting_planner.edit', 'meeting_planner.seed'];
+const EVERY = ['advancement.write', 'roster.manage', 'posts.write', 'meeting_plan.use', 'library.moderate', 'library.proxy_view', 'finance.manage', 'finance.view', 'meeting_planner.view', 'meeting_planner.edit', 'meeting_planner.seed'];
 let actorPersonId: number | null = ME;
 let actorCaps: string[] = EVERY;
 vi.mock('@/lib/admin-actor', () => ({

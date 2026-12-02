@@ -94,7 +94,7 @@ describe('admin orders for scout-entered orders', () => {
   it('SetPaymentNote_RequiresFinanceManage', async () => {
     const id = await entered();
     const { setPaymentNote } = await actions();
-    state.caps = new Set(['news.write']);
+    state.caps = new Set(['posts.write']);
     await expect(setPaymentNote(id, 'x')).rejects.toThrow(/requires/i);
   });
   it('SetPaymentNote_Refuses_AnOverlongNote', async () => {
@@ -119,7 +119,7 @@ describe('admin sets a seller goal', () => {
   });
   it('SetSellerGoal_RequiresFinanceManage', async () => {
     const { setSellerGoal } = await actions();
-    state.caps = new Set(['news.write']);
+    state.caps = new Set(['posts.write']);
     await expect(setSellerGoal((await sellerRow()).id, '30')).rejects.toThrow(/requires/i);
   });
   it.each(['1000', '-3', 'many'])('SetSellerGoal_Refuses_%s', async (bad) => {
@@ -155,7 +155,7 @@ describe('admin sets a seller delivery message', () => {
   });
   it('SetSellerDeliveryMessage_RequiresFinanceManage', async () => {
     const { setSellerDeliveryMessage } = await actions();
-    state.caps = new Set(['news.write']);
+    state.caps = new Set(['posts.write']);
     await expect(setSellerDeliveryMessage((await sellerRow()).id, 'x')).rejects.toThrow(/requires/i);
   });
 });

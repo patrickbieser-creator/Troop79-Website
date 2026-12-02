@@ -57,8 +57,7 @@ const ADV: Capability = 'advancement.write';
 const ROSTER: Capability = 'roster.manage';
 const FIN: Capability = 'finance.manage';
 const LIB: Capability = 'library.moderate';
-const NEWS: Capability = 'news.write';
-const CAL: Capability = 'calendar.write';
+const POSTS: Capability = 'posts.write';
 
 export const FEATURES: Feature[] = [
   // ── Home ────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -94,15 +93,15 @@ export const FEATURES: Feature[] = [
   { key: 'advancement.requirement-classes', label: 'Requirement classes', description: 'Where a requirement can be done: meeting, campout, aquatics…', area: 'advancement', kind: 'setup', href: '/admin/advancement/lookups?card=requirement-classes', alsoIn: ['setup'], capability: ROSTER },
 
   // ── Website Content ─────────────────────────────────────────────────────────────────────────────────────────────────
-  { key: 'content.add-calendar-entry', label: 'Add a calendar entry', area: 'content', kind: 'action', href: '/admin/posts?do=new-event', capability: CAL, aliases: ['new event', 'campout'] },
-  { key: 'content.build-signup', label: 'Build a sign-up', area: 'content', kind: 'action', href: '/admin/posts', capability: CAL, aliases: ['signup', 'registration'] },
-  { key: 'content.write-article', label: 'Write an article', area: 'content', kind: 'action', href: '/admin/posts?tab=news', capability: NEWS, aliases: ['bugle', 'post'] },
-  { key: 'content.calendar', label: 'Posts', description: 'News, events and meetings: sign-ups, agendas and roll call', area: 'content', kind: 'screen', href: '/admin/posts', capability: CAL, tier: 'primary', aliases: ['calendar', 'events', 'meetings', 'news'] },
-  { key: 'content.news', label: 'News stories', description: 'Stories and proposals, on the Posts list', area: 'content', kind: 'screen', href: '/admin/posts?tab=news', capability: NEWS, aliases: ['articles', 'newsletter', 'bugle'] },
-  { key: 'content.pages', label: 'Pages', description: 'Join, About and other site pages', area: 'content', kind: 'screen', href: '/admin/news/pages', capability: NEWS },
-  { key: 'content.media', label: 'Media Manager', description: 'Images and video on the CDN', area: 'content', kind: 'screen', href: '/admin/news/media-manager', capability: NEWS, aliases: ['images', 'photos', 'bunny'] },
-  { key: 'content.bunny-sync', label: 'Sync the Bunny photo library', description: 'Index photos uploaded straight to Bunny', area: 'content', kind: 'action', href: '/admin/news/media-manager#bunny-sync', capability: NEWS, aliases: ['bunny', 'cdn', 'photos'] },
-  { key: 'content.photo-albums', label: 'Photo Albums', description: 'Gallery links for events', area: 'content', kind: 'screen', href: '/admin/news/photo-albums', capability: NEWS, aliases: ['gallery'] },
+  { key: 'content.add-calendar-entry', label: 'Add a calendar entry', area: 'content', kind: 'action', href: '/admin/posts?do=new-event', capability: POSTS, aliases: ['new event', 'campout'] },
+  { key: 'content.build-signup', label: 'Build a sign-up', area: 'content', kind: 'action', href: '/admin/posts', capability: POSTS, aliases: ['signup', 'registration'] },
+  { key: 'content.write-article', label: 'Write an article', area: 'content', kind: 'action', href: '/admin/posts?tab=news', capability: POSTS, aliases: ['bugle', 'post'] },
+  { key: 'content.calendar', label: 'Posts', description: 'News, events and meetings: sign-ups, agendas and roll call', area: 'content', kind: 'screen', href: '/admin/posts', capability: POSTS, tier: 'primary', aliases: ['calendar', 'events', 'meetings', 'news'] },
+  { key: 'content.news', label: 'News stories', description: 'Stories and proposals, on the Posts list', area: 'content', kind: 'screen', href: '/admin/posts?tab=news', capability: POSTS, aliases: ['articles', 'newsletter', 'bugle'] },
+  { key: 'content.pages', label: 'Pages', description: 'Join, About and other site pages', area: 'content', kind: 'screen', href: '/admin/news/pages', capability: POSTS },
+  { key: 'content.media', label: 'Media Manager', description: 'Images and video on the CDN', area: 'content', kind: 'screen', href: '/admin/news/media-manager', capability: POSTS, aliases: ['images', 'photos', 'bunny'] },
+  { key: 'content.bunny-sync', label: 'Sync the Bunny photo library', description: 'Index photos uploaded straight to Bunny', area: 'content', kind: 'action', href: '/admin/news/media-manager#bunny-sync', capability: POSTS, aliases: ['bunny', 'cdn', 'photos'] },
+  { key: 'content.photo-albums', label: 'Photo Albums', description: 'Gallery links for events', area: 'content', kind: 'screen', href: '/admin/news/photo-albums', capability: POSTS, aliases: ['gallery'] },
   { key: 'content.library', label: 'Resource Library', description: 'Study guides, proof submissions, the queue', area: 'content', kind: 'screen', href: '/admin/library', capability: LIB },
   { key: 'content.menu-monster', label: 'Menu Monster', description: 'Recipes, ingredients and prices for patrol cooking', area: 'content', kind: 'screen', href: '/admin/library/menu-monster', capability: LIB, aliases: ['recipes', 'cooking'] },
   { key: 'content.price-book', label: 'Price book', area: 'content', kind: 'screen', href: '/admin/library/menu-monster?tab=prices', capability: LIB, aliases: ['prices', 'brands'] },

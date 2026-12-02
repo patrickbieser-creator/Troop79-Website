@@ -58,9 +58,9 @@ const PROFILES: Record<string, VisibilityOpts> = {
   'advancement only': { fullAdmin: false, capabilities: CAPS('advancement.write') },
   'roster only': { fullAdmin: false, capabilities: CAPS('roster.manage') },
   'finance only': { fullAdmin: false, capabilities: CAPS('finance.manage') },
-  'librarian + news': { fullAdmin: false, capabilities: CAPS('library.moderate', 'news.write') },
+  'librarian + news': { fullAdmin: false, capabilities: CAPS('library.moderate', 'posts.write') },
   'health viewer, nothing else': { fullAdmin: false, capabilities: CAPS(), healthViewer: true },
-  'calendar only': { fullAdmin: false, capabilities: CAPS('calendar.write') }
+  'calendar only': { fullAdmin: false, capabilities: CAPS('posts.write') }
 };
 
 describe('feature registry', () => {

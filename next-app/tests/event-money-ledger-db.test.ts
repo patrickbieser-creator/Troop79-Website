@@ -260,7 +260,7 @@ describe('A payment made by card', () => {
 
   it('History_ACardPayment_IsNotRefundable_WithoutFinanceManage', async () => {
     await cardPayment('paid');
-    actor.value = { ...actor.value, capabilities: new Set(['calendar.write']) };
+    actor.value = { ...actor.value, capabilities: new Set(['posts.write']) };
     const t = (await getEventMoneyAction(event.eventSignupId))!.people[0].transactions[0];
     actor.value = { ...actor.value, capabilities: new Set(['finance.manage']) };
     expect(t.card?.refundable).toBe(false);

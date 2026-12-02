@@ -50,7 +50,7 @@ describe('AttentionInbox reimbursements', () => {
     expect(find(after, 'reimbursements')?.href).toBe('/admin/finance/reimbursements');
 
     // finance.view cannot open the queue (page is finance.manage), so it never sees the row.
-    expect(find(await load(caps('finance.view', 'news.write', 'calendar.write', 'advancement.write')), 'reimbursements')).toBeUndefined();
+    expect(find(await load(caps('finance.view', 'posts.write', 'advancement.write')), 'reimbursements')).toBeUndefined();
   });
 });
 
@@ -100,7 +100,7 @@ describe('AttentionInbox wreath orders', () => {
     expect(open?.count).toBe(2);
     expect(open?.href).toBe('/admin/finance/wreaths?pay=unpaid');
     // Finance only.
-    expect(find(await load(caps('news.write', 'calendar.write')), 'wreath-orders')).toBeUndefined();
+    expect(find(await load(caps('posts.write')), 'wreath-orders')).toBeUndefined();
 
     await admin.from('wreath_sales').update({ status: 'closed' }).eq('id', fx.saleId);
     expect(find(await load(caps('finance.manage')), 'wreath-orders')).toBeUndefined();
@@ -120,7 +120,7 @@ describe('AttentionInbox pending news', () => {
   });
 
   it('AttentionInbox_CountsSubmittedArticles_ForNewsWritersOnly', async () => {
-    const before = find(await load(caps('news.write')), 'news-pending')?.count ?? 0;
+    const before = find(await load(caps('posts.write')), 'news-pending')?.count ?? 0;
     const { data, error } = await admin
       .from('calendar_entries')
       .insert({ slug: `test-inbox-${Date.now()}`, title: '[TEST] Inbox Probe', is_dated: false, on_calendar: false, category: 'Scout News', entry_date: '2001-02-03', details_md: 'x', status: 'pending', featured: false, author_name: '[TEST]', author_role: 'scout' })
@@ -129,10 +129,10 @@ describe('AttentionInbox pending news', () => {
     if (error || !data) throw new Error(`fixture: ${error?.message}`);
     ids.push(data.id as number);
 
-    const after = find(await load(caps('news.write')), 'news-pending');
+    const after = find(await load(caps('posts.write')), 'news-pending');
     expect(after?.count).toBe(before + 1);
     expect(after?.href).toBe('/admin/posts?tab=proposed');
-    expect(find(await load(caps('finance.manage', 'calendar.write')), 'news-pending')).toBeUndefined();
+    expect(find(await load(caps('finance.manage', 'advancement.write')), 'news-pending')).toBeUndefined();
   });
 });
 
@@ -180,20 +180,20 @@ describe('AttentionInbox next open sign-up', () => {
 
   it('AttentionInbox_ShowsTheNextOpenSignup_ForCalendarWritersOnly', async () => {
     await entryWithSignup();
-    const row = find(await load(caps('calendar.write')), 'next-signup');
+    const row = find(await load(caps('posts.write')), 'next-signup');
     expect(row?.items[0]?.href).toBe(await expectedNextHref());
   });
 
   it('AttentionInbox_HidesTheNextOpenSignup_FromNonCalendarWriters', async () => {
     await entryWithSignup();
-    expect(find(await load(caps('finance.manage', 'news.write')), 'next-signup')).toBeUndefined();
+    expect(find(await load(caps('finance.manage', 'advancement.write')), 'next-signup')).toBeUndefined();
   });
 
   it('AttentionInbox_SkipsSignups_ThatAreClosedPastDeadlineOrDraft', async () => {
     await entryWithSignup({ status: 'closed' });
     await entryWithSignup({ deadlineMs: -86_400_000 });
     await entryWithSignup({ entryStatus: 'draft' });
-    const row = find(await load(caps('calendar.write')), 'next-signup');
+    const row = find(await load(caps('posts.write')), 'next-signup');
     expect(row?.items[0]?.label ?? '').not.toBe('[TEST] Inbox Campout');
   });
 });
@@ -239,7 +239,7 @@ describe('AttentionInbox capability scoping', () => {
     // …and none of the other capabilities' rows.
     expect(got.some((r) => ['reimbursements', 'wreath-orders', 'news-pending', 'next-signup'].includes(r.key))).toBe(false);
     // Without advancement.write they are absent.
-    expect(await keys('news.write')).not.toContain('profile-updates');
+    expect(await keys('posts.write')).not.toContain('profile-updates');
   });
 
   it('AttentionInbox_CountsTheWholeQueue_ButFetchesOnlyTheNamesItShows', async () => {
@@ -278,6 +278,6 @@ describe('AttentionInbox teaching-skill changes', () => {
     await saveTeachingSkills(admin, personId!, ['knots'], 'member', { personId, label: 'ZZVITEST Inbox Teacher' });
     const row = find(await load(caps('roster.manage')), 'teaching-skill-changes');
     expect([row?.count, row?.href]).toEqual([before + 1, '/admin/advancement/lookups?card=teaching-changes']);
-    expect(find(await load(caps('finance.manage', 'news.write')), 'teaching-skill-changes')).toBeUndefined();
+    expect(find(await load(caps('finance.manage', 'posts.write')), 'teaching-skill-changes')).toBeUndefined();
   });
 });

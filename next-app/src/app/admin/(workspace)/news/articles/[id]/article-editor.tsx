@@ -43,7 +43,7 @@ interface Props {
 
 export function ArticleEditor({ article, selectedCategories, heroMedia, allCategories, canAddDate = false }: Props) {
   const router = useRouter();
-  // See ArticlesTable: news.write is the only way onto this screen now.
+  // See ArticlesTable: posts.write is the only way onto this screen now.
   const isLeader = true;
   const isNew = !article;
 

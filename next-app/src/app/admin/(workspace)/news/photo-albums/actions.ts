@@ -37,7 +37,7 @@ function validate(f: ReturnType<typeof fieldsFromForm>): string | null {
 }
 
 export async function createPhotoAlbum(fd: FormData): Promise<ActionResult> {
-  await requireCapability('news.write');
+  await requireCapability('posts.write');
   const fields = fieldsFromForm(fd);
   const invalid = validate(fields);
   if (invalid) return { ok: false, error: invalid };
@@ -57,7 +57,7 @@ export async function createPhotoAlbum(fd: FormData): Promise<ActionResult> {
 }
 
 export async function updatePhotoAlbum(fd: FormData): Promise<ActionResult> {
-  await requireCapability('news.write');
+  await requireCapability('posts.write');
   const id = Number(fd.get('id'));
   const fields = fieldsFromForm(fd);
   const invalid = validate(fields);
@@ -79,7 +79,7 @@ export async function updatePhotoAlbum(fd: FormData): Promise<ActionResult> {
 
 /** Leader-only, matching every other destructive News & Events action. */
 export async function deletePhotoAlbum(id: number): Promise<ActionResult> {
-  await requireCapability('news.write');
+  await requireCapability('posts.write');
   const supabase = createAdminClient();
   const { error } = await supabase.from('photo_albums').delete().eq('id', id);
   if (error) return { ok: false, error: error.message };

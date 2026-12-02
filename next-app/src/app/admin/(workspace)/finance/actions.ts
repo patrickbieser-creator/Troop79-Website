@@ -638,12 +638,12 @@ function revalidateEventMoney(signupId?: number) {
  *  override); this never copies that amount into a stored "charge" row.
  *  A retried click carries the same idempotency key and is a no-op. */
 export async function recordEventFeePaymentAction(input: RecordEventFeePaymentInput): Promise<Result> {
-  // calendar.write OR finance.manage — "whoever can already mark payment_received
+  // posts.write OR finance.manage — "whoever can already mark payment_received
   // today keeps that power" (Plans/Troop-Finances.md's original design intent
   // for this integration point). Restored 2026-08-18 after qa-lead flagged that
   // an earlier pass had narrowed this to finance.manage-only, which would have
   // locked ordinary event leaders out of a checkbox they already used.
-  const actor = await requireAnyOf(['calendar.write', 'finance.manage']);
+  const actor = await requireAnyOf(['posts.write', 'finance.manage']);
   if (!(input.amount > 0)) return { ok: false, error: 'Amount must be positive.' };
   const dateProblem = paidOnProblem(input.occurredOn);
   if (dateProblem) return { ok: false, error: dateProblem };
@@ -695,9 +695,9 @@ export async function recordEventFeePaymentAction(input: RecordEventFeePaymentIn
  *  With many payments per entry, "un-tick the box" is gone; the Money tab
  *  voids the specific row. */
 export async function voidEventFeePaymentAction(transactionId: number, signupId?: number, reason?: string | null): Promise<Result> {
-  // Same calendar.write-OR-finance.manage gate as recordEventFeePaymentAction —
+  // Same posts.write-OR-finance.manage gate as recordEventFeePaymentAction —
   // whoever can record a payment must be able to correct it too.
-  const actor = await requireAnyOf(['calendar.write', 'finance.manage']);
+  const actor = await requireAnyOf(['posts.write', 'finance.manage']);
   const why = optionalReason(reason);
   if (!why.ok) return { ok: false, error: why.error };
   const supabase = createAdminClient();
@@ -740,7 +740,7 @@ export async function refundEventFeeAction(input: {
   /** Defaults to today. */
   occurredOn?: string;
 }): Promise<Result> {
-  const actor = await requireAnyOf(['calendar.write', 'finance.manage']);
+  const actor = await requireAnyOf(['posts.write', 'finance.manage']);
   if (!(input.amount > 0)) return { ok: false, error: 'Refund amount must be positive.' };
   const dateProblem = paidOnProblem(input.occurredOn);
   if (dateProblem) return { ok: false, error: dateProblem };
@@ -813,7 +813,7 @@ export async function creditOverpaymentAction(input: {
   signupId?: number;
   idempotencyKey?: string;
 }): Promise<Result> {
-  const actor = await requireAnyOf(['calendar.write', 'finance.manage']);
+  const actor = await requireAnyOf(['posts.write', 'finance.manage']);
   if (!(input.amount > 0)) return { ok: false, error: 'Credit amount must be positive.' };
   const supabase = createAdminClient();
   const ctx = await eventForSignupEntry(supabase, input.signupEntryId);
@@ -869,7 +869,7 @@ export async function setAmountOverrideAction(
   signupId?: number,
   reason?: string | null
 ): Promise<Result> {
-  const actor = await requireAnyOf(['calendar.write', 'finance.manage']);
+  const actor = await requireAnyOf(['posts.write', 'finance.manage']);
   if (!Number.isSafeInteger(signupEntryId)) return { ok: false, error: 'Pick a person.' };
   if (amount != null && !(typeof amount === 'number' && Number.isFinite(amount) && amount >= 0)) return { ok: false, error: 'Amount must be zero or more.' };
   const why = optionalReason(reason);
@@ -913,10 +913,10 @@ export interface AddEventExpenseInput {
 }
 
 /** Expenses from the event's Money tab (the sheet's expense list). Patrick:
- *  "Expenses could be entered by any leader with access" — calendar.write or
+ *  "Expenses could be entered by any leader with access" — posts.write or
  *  finance.manage; everything stays visible to leaders, which is the control. */
 export async function addEventExpenseAction(input: AddEventExpenseInput): Promise<Result> {
-  const actor = await requireAnyOf(['calendar.write', 'finance.manage']);
+  const actor = await requireAnyOf(['posts.write', 'finance.manage']);
   if (!(input.amount > 0)) return { ok: false, error: 'Amount must be positive.' };
   const memo = input.memo.trim();
   if (!memo) return { ok: false, error: 'Say what the expense was for.' };
@@ -1081,7 +1081,7 @@ type AmountChangeRow = {
 };
 
 export async function getEventMoneyAction(signupId: number): Promise<EventMoneyData | null> {
-  const viewer = await requireAnyOf(['calendar.write', 'finance.manage']);
+  const viewer = await requireAnyOf(['posts.write', 'finance.manage']);
   const canRefundCard = viewer.capabilities.has('finance.manage');
   const supabase = createAdminClient();
   const { data: sig } = await supabase.from('event_signups').select('id, calendar_entry_id').eq('id', signupId).maybeSingle();
@@ -1907,7 +1907,7 @@ export async function getActivityReportAction(): Promise<ActivityTransactionRow[
 export async function getScoutAccountBalanceForEntryAction(
   signupEntryId: number
 ): Promise<{ personId: number | null; balance: number | null; scholarshipBalance: number; family: FamilyScoutAccount[] }> {
-  await requireAnyOf(['calendar.write', 'finance.manage']);
+  await requireAnyOf(['posts.write', 'finance.manage']);
   const supabase = createAdminClient();
   const { data: entry } = await supabase.from('signup_entries').select('person_id').eq('id', signupEntryId).maybeSingle();
   const personId = (entry as { person_id: number | null } | null)?.person_id ?? null;

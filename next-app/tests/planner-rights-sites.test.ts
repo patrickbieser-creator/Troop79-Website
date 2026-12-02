@@ -53,7 +53,7 @@ describe('plannerStampAction', () => {
   });
 
   it('PersonWithoutAPlannerRight_IsRefused', async () => {
-    mocks.actor = actor(['news.write']);
+    mocks.actor = actor(['posts.write']);
     expect(await plannerStampAction(500)).toEqual({ ok: false });
   });
 
@@ -74,7 +74,7 @@ describe('Menu Monster leaderActor', () => {
   });
 
   it('AdultWithALeaderRight_IsALeader', async () => {
-    mocks.actor = actor(['calendar.write']);
+    mocks.actor = actor(['posts.write']);
     expect(await leaderActor()).toEqual({ personId: 7, label: 'Test Person' });
   });
 });

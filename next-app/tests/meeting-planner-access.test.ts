@@ -49,7 +49,7 @@ describe('planner rights are not leader rights', () => {
   });
 
   it('LeaderCheck_CountsAnyOtherRight', () => {
-    expect(holdsLeaderCapability(new Set<Capability>(['news.write']))).toBe(true);
+    expect(holdsLeaderCapability(new Set<Capability>(['posts.write']))).toBe(true);
   });
 });
 
@@ -59,7 +59,7 @@ describe('plannerAccess', () => {
   });
 
   it('PersonWithNoPlannerRight_CannotView', () => {
-    expect(plannerAccess(actor(['news.write'])).canView).toBe(false);
+    expect(plannerAccess(actor(['posts.write'])).canView).toBe(false);
   });
 
   it('Viewer_CanViewOnly', () => {

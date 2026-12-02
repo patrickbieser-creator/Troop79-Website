@@ -27,7 +27,7 @@ describe('Everything A–Z', () => {
   });
 
   it('AZ_OnlyWhatThePersonCanOpen', () => {
-    const cal = visibleFeatures(FEATURES, { fullAdmin: false, capabilities: new Set<Capability>(['calendar.write']) });
+    const cal = visibleFeatures(FEATURES, { fullAdmin: false, capabilities: new Set<Capability>(['posts.write']) });
     expect(azEntries(cal).every((e) => e.key.startsWith('content.'))).toBe(true);
   });
 

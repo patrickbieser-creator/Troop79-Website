@@ -6,7 +6,7 @@
 import Link from 'next/link';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createAdminClient } from '@/lib/supabase/server';
-import { requireAnyOf } from '@/lib/require-capability';
+import { requireCapability } from '@/lib/require-capability';
 import { loadCalendarCategories } from '@/lib/calendar';
 import { centralToday } from '@/lib/dates';
 import { countProposed, loadPostsList, loadPostsTabCounts, POSTS_PAGE_SIZE, type PostsListRow } from '@/lib/posts-list';
@@ -85,11 +85,9 @@ async function withLayers(sb: SupabaseClient, rows: PostsListRow[], today: strin
 }
 
 export default async function PostsPage({ searchParams }: { searchParams: Promise<PostsSearchParams> }) {
-  const actor = await requireAnyOf(['calendar.write', 'news.write']);
+  await requireCapability('posts.write');
   const sp = await searchParams;
   const state = parsePostsParams(sp);
-  const canCalendar = actor.capabilities.has('calendar.write');
-  const canNews = actor.capabilities.has('news.write');
   const today = centralToday();
   const sb = createAdminClient();
   const filters = { q: state.q || undefined, category: state.category || undefined };
@@ -103,8 +101,8 @@ export default async function PostsPage({ searchParams }: { searchParams: Promis
     loadPostsTabCounts(sb, { ...filters, meetings: state.meetings }, today),
     countProposed(sb),
     loadCalendarCategories(),
-    // The front page order is news.write's to save, and has nothing to say about the archive.
-    state.tab !== 'archived' && canNews ? loadFrontPage() : Promise.resolve(null)
+    // The front page order is posts.write's to save, and has nothing to say about the archive.
+    state.tab !== 'archived' ? loadFrontPage() : Promise.resolve(null)
   ]);
   const rows = await withLayers(sb, list.rows, today);
 
@@ -120,16 +118,12 @@ export default async function PostsPage({ searchParams }: { searchParams: Promis
     <>
       <PageTitle back={null} title="Posts" sub="News, events and meetings. A post with a date can go on the calendar.">
         <div className={styles.headActions}>
-          {canCalendar && (
-            <Button variant="quiet" href={postsHref(spPlain, { new: '1' })}>
-              New event with a date
-            </Button>
-          )}
-          {canNews && (
-            <Button variant="primary" href="/admin/news/articles/new">
-              New post
-            </Button>
-          )}
+          <Button variant="quiet" href={postsHref(spPlain, { new: '1' })}>
+            New event with a date
+          </Button>
+          <Button variant="primary" href="/admin/news/articles/new">
+            New post
+          </Button>
         </div>
       </PageTitle>
 
@@ -156,8 +150,6 @@ export default async function PostsPage({ searchParams }: { searchParams: Promis
         sort={state.sort}
         dir={state.dir}
         categories={categories}
-        canCalendar={canCalendar}
-        canNews={canNews}
         newOpen={state.newOpen}
       />
 

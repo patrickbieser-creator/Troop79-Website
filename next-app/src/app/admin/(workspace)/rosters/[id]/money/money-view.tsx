@@ -9,8 +9,8 @@ import { loadPersonDirectory } from '@/lib/person-directory';
  *  Signup tab (?view=money, 2026-08-25) render the same thing. */
 export async function MoneyView({ signupId, calendarEntryId }: { signupId: number; calendarEntryId: number }) {
   // Finance-only leaders can open Money by URL (finance.manage) even though
-  // the parent roster is calendar.write.
-  await requireAnyOf(['calendar.write', 'finance.manage']);
+  // the parent roster is posts.write.
+  await requireAnyOf(['posts.write', 'finance.manage']);
   const [data, directory, buckets] = await Promise.all([
     getEventMoneyAction(signupId),
     // Adults on this signup are the likely "paid by" candidates for an

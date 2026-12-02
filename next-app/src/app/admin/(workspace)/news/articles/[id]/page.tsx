@@ -9,8 +9,8 @@ import { loadPostIdForOldArticle } from '@/lib/post-lookup';
 export default async function ArticleEditPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   // Was reading the leader cookie directly, which bounced an identity actor
-  // to /admin/login even when they held news.write (Phase C, 2026-08-16).
-  const session = await requireCapability('news.write');
+  // to /admin/login even when they held posts.write (Phase C, 2026-08-16).
+  const session = await requireCapability('posts.write');
 
   const supabase = createAdminClient();
   // The ONE taxonomy (2026-08-21): news picks from Calendar Categories.
@@ -28,7 +28,7 @@ export default async function ArticleEditPage({ params }: { params: Promise<{ id
         heroMedia={null}
         allCategories={allCategories}
         sessionName={session.label}
-      canAddDate={session.capabilities.has('calendar.write')}
+      canAddDate={session.capabilities.has('posts.write')}
       />
     );
   }
@@ -57,7 +57,7 @@ export default async function ArticleEditPage({ params }: { params: Promise<{ id
       heroMedia={row.hero_media}
       allCategories={allCategories}
       sessionName={session.label}
-      canAddDate={session.capabilities.has('calendar.write')}
+      canAddDate={session.capabilities.has('posts.write')}
     />
   );
 }

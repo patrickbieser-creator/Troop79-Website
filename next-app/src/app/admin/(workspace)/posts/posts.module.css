@@ -43,7 +43,6 @@
 }
 .titleCell a { color: var(--admin-navy); font-weight: var(--admin-weight-semibold); }
 .titleCell a:hover { text-decoration: underline; }
-.titleText { font-weight: var(--admin-weight-semibold); color: var(--admin-gray-900); }
 .slug { display: block; font-family: var(--admin-font-mono); font-size: var(--admin-text-2xs); color: var(--admin-gray-500); overflow-wrap: anywhere; }
 .muted { color: var(--admin-gray-500); }
 .nowrap { white-space: nowrap; }

@@ -99,8 +99,6 @@ interface Props {
   sort: PostsSort;
   dir: 'asc' | 'desc';
   categories: CalendarCategoryRow[];
-  canCalendar: boolean;
-  canNews: boolean;
   newOpen: boolean;
 }
 
@@ -116,8 +114,6 @@ export function PostsList({
   sort,
   dir,
   categories,
-  canCalendar,
-  canNews,
   newOpen
 }: Props) {
   const router = useRouter();
@@ -129,7 +125,7 @@ export function PostsList({
   // Clone (dated) and New event share one dialog, as on the Calendar list.
   const formRef = useRef<HTMLDialogElement>(null);
   const [cloneFor, setCloneFor] = useState<PostRowVM | null>(null);
-  const formOpen = (newOpen && canCalendar) || cloneFor !== null;
+  const formOpen = newOpen || cloneFor !== null;
   useEffect(() => {
     const dlg = formRef.current;
     if (!dlg) return;
@@ -323,8 +319,6 @@ export function PostsList({
                 <Fragment key={row.id}>
                   <PostRow
                     row={row}
-                    canCalendar={canCalendar}
-                    canNews={canNews}
                     busy={busyId === row.id}
                     error={rowErr?.id === row.id ? rowErr.msg : null}
                     mergeOpen={mergeFor !== null}
@@ -358,7 +352,7 @@ export function PostsList({
       </div>
 
       <Dialog ref={formRef} onClose={closeForm}>
-        {newOpen && canCalendar && !cloneFor && (
+        {newOpen && !cloneFor && (
           <CalendarEntryForm
             key="new"
             row={null}
@@ -445,16 +439,14 @@ function WhenCell({ row }: { row: PostRowVM }) {
   );
 }
 
-function rowOptions(row: PostRowVM, canCalendar: boolean, canNews: boolean): ActionsMenuOption[] {
+function rowOptions(row: PostRowVM): ActionsMenuOption[] {
   if (row.is_dated) {
-    if (!canCalendar) return [];
     return [
       { value: 'clone', label: 'Clone…' },
       { value: 'merge', label: 'Merge…' },
       { value: 'delete', label: 'Delete…' }
     ];
   }
-  if (!canNews) return [];
   const out: ActionsMenuOption[] = [];
   if (!row.archived_at && row.status !== 'published') out.push({ value: 'publish', label: 'Publish' });
   out.push(row.archived_at ? { value: 'unarchive', label: 'Unarchive' } : { value: 'archive', label: 'Archive' });
@@ -465,8 +457,6 @@ function rowOptions(row: PostRowVM, canCalendar: boolean, canNews: boolean): Act
 
 function PostRow({
   row,
-  canCalendar,
-  canNews,
   busy,
   error,
   mergeOpen,
@@ -474,25 +464,16 @@ function PostRow({
   onHomePage
 }: {
   row: PostRowVM;
-  canCalendar: boolean;
-  canNews: boolean;
   busy: boolean;
   error: string | null;
   mergeOpen: boolean;
   onAction: (action: string) => void;
   onHomePage: (on: boolean) => void;
 }) {
-  // The title opens the post's editor — by kind, and only for someone who may edit that kind.
-  const editHref = row.is_dated
-    ? canCalendar
-      ? `/admin/calendar/${row.id}`
-      : null
-    : canNews
-      ? `/admin/news/articles/${row.id}`
-      : null;
-  const canHome = row.is_dated ? canCalendar : canNews;
+  // The title opens the post's editor, by kind (one editor in Phase 4e).
+  const editHref = row.is_dated ? `/admin/calendar/${row.id}` : `/admin/news/articles/${row.id}`;
   const homeOn = row.is_dated ? row.show_on_homepage : row.featured;
-  const options = rowOptions(row, canCalendar, canNews).map((o) =>
+  const options = rowOptions(row).map((o) =>
     o.value === 'merge' && mergeOpen ? { ...o, disabled: true } : o
   );
 
@@ -500,7 +481,7 @@ function PostRow({
     <tr className={styles.rowLink}>
       <WhenCell row={row} />
       <td className={styles.titleCell}>
-        {editHref ? <Link href={editHref}>{row.title}</Link> : <span className={styles.titleText}>{row.title}</span>}
+        <Link href={editHref}>{row.title}</Link>
         <span className={styles.slug}>{postPath(row.slug)}</span>
         {error && <Notice>{error}</Notice>}
       </td>
@@ -520,7 +501,7 @@ function PostRow({
         <input
           type="checkbox"
           checked={homeOn}
-          disabled={busy || !canHome}
+          disabled={busy}
           aria-label={row.is_dated ? `Promote ${row.title} to the home page` : `Feature ${row.title} on the home page`}
           onChange={(e) => onHomePage(e.target.checked)}
         />

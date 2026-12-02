@@ -103,7 +103,7 @@ interface ActionResult {
 
 /** Creates a draft. Any logged-in session (scout or leader) may author one. */
 export async function createArticle(formData: FormData): Promise<ActionResult> {
-  const session = await requireCapability('news.write');
+  const session = await requireCapability('posts.write');
   const fields = parseFields(formData);
   if (!fields.title) return { ok: false, error: 'Title is required.' };
 
@@ -170,7 +170,7 @@ export async function createArticle(formData: FormData): Promise<ActionResult> {
  * Authorship goes to whoever made the copy, matching the Calendar's clone.
  */
 export async function cloneArticle(id: number): Promise<ActionResult> {
-  const session = await requireCapability('news.write');
+  const session = await requireCapability('posts.write');
   const supabase = createAdminClient();
 
   const { data: source, error: fetchError } = await supabase
@@ -228,7 +228,7 @@ export async function cloneArticle(id: number): Promise<ActionResult> {
  * leader-only action (see publishArticle).
  */
 export async function updateArticle(id: number, formData: FormData): Promise<ActionResult> {
-  await requireCapability('news.write');
+  await requireCapability('posts.write');
   const supabase = createAdminClient();
 
   const { data: existing, error: fetchError } = await supabase
@@ -303,7 +303,7 @@ export async function updateArticle(id: number, formData: FormData): Promise<Act
 
 /** Leader-only: publishes a draft. Sets published_at on first publish. */
 export async function publishArticle(id: number): Promise<ActionResult> {
-  await requireCapability('news.write');
+  await requireCapability('posts.write');
   const supabase = createAdminClient();
 
   const { data: existing } = await supabase.from('calendar_entries').select('published_at').eq('id', id).eq('is_dated', false).single();
@@ -338,7 +338,7 @@ async function setArchived(id: number, archivedBy: string | null): Promise<Actio
 }
 
 export async function archiveArticle(id: number): Promise<ActionResult> {
-  const session = await requireCapability('news.write');
+  const session = await requireCapability('posts.write');
   const result = await setArchived(id, session.label);
   if (result.ok) {
     await recordAudit({
@@ -353,7 +353,7 @@ export async function archiveArticle(id: number): Promise<ActionResult> {
 }
 
 export async function unarchiveArticle(id: number): Promise<ActionResult> {
-  await requireCapability('news.write');
+  await requireCapability('posts.write');
   const result = await setArchived(id, null);
   if (result.ok) {
     await recordAudit({
@@ -368,7 +368,7 @@ export async function unarchiveArticle(id: number): Promise<ActionResult> {
 }
 
 export async function deleteArticle(id: number): Promise<ActionResult> {
-  await requireCapability('news.write');
+  await requireCapability('posts.write');
   const supabase = createAdminClient();
   const { error } = await supabase.from('calendar_entries').delete().eq('id', id).eq('is_dated', false);
   if (error) return { ok: false, error: error.message };
@@ -385,7 +385,7 @@ export async function deleteArticle(id: number): Promise<ActionResult> {
 
 /** Leader-only: pin/unpin an article and set its manual order among pinned articles. */
 export async function setFeatured(id: number, featured: boolean, order: number | null): Promise<ActionResult> {
-  await requireCapability('news.write');
+  await requireCapability('posts.write');
   const supabase = createAdminClient();
   const { error } = await supabase
     .from('calendar_entries')
@@ -421,7 +421,7 @@ export interface ArticleWithTags extends Article {
 export async function saveFrontPageOrder(
   items: { kind: 'article' | 'event'; id: number }[]
 ): Promise<ActionResult> {
-  await requireCapability('news.write');
+  await requireCapability('posts.write');
   const supabase = createAdminClient();
   // Stories and promoted events are all posts now (Phase 3): one table, ids unique across both kinds.
   const ids = items.map((i) => i.id);

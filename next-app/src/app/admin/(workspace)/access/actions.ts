@@ -118,7 +118,7 @@ export async function revokeCapabilityAction(formData: FormData): Promise<void> 
  * itself — see the BUNDLES comment in lib/capabilities.ts. Additive by
  * design: applying a bundle never removes a grant the person already has,
  * because "apply Advancement Chair" should not silently strip someone's
- * news.write.
+ * posts.write.
  */
 export async function applyBundleAction(formData: FormData): Promise<void> {
   const actor = await requireCapability('roster.manage');

@@ -24,7 +24,7 @@ function revalidateBuckets() {
 /** Every bucket — for a picker, and for the Buckets manager: whether an event points at it, when it was last
  *  used, how many transactions it holds, and which events. */
 export async function listBucketsAction(): Promise<BucketUsage[]> {
-  await requireAnyOf(['finance.manage', 'finance.view', 'calendar.write']);
+  await requireAnyOf(['finance.manage', 'finance.view', 'posts.write']);
   const { data, error } = await createAdminClient().rpc('bucket_list');
   if (error) throw new Error(`listBucketsAction failed: ${error.message}`);
   type Row = { id: number; name: string; is_event: boolean; last_used: string | null; row_count?: number; events?: { id: number; title: string; date: string }[] };
@@ -61,7 +61,7 @@ export async function deleteBucketAction(bucketId: number): Promise<Result> {
 
 /** The second confirmation of "+ New bucket…" lands here. Same gate as recording event money. */
 export async function createBucketAction(name: string): Promise<Result & { bucket?: Bucket }> {
-  const actor = await requireAnyOf(['finance.manage', 'calendar.write']);
+  const actor = await requireAnyOf(['finance.manage', 'posts.write']);
   const clean = name.trim().replace(/\s+/g, ' ');
   if (!clean) return { ok: false, error: 'A bucket needs a name.' };
   const { data, error } = await createAdminClient()
@@ -129,7 +129,7 @@ export async function renameBucketAction(bucketId: number, newName: string): Pro
  *  fees, an expense recorded against it) move into the bucket too: they are this event's money. Clearing
  *  the bucket leaves every row where it is. */
 export async function setEventBucketAction(calendarEntryId: number, bucketId: number | null): Promise<Result & { moved?: number }> {
-  await requireAnyOf(['calendar.write', 'finance.manage']);
+  await requireAnyOf(['posts.write', 'finance.manage']);
   if (!isId(calendarEntryId) || (bucketId != null && !isId(bucketId))) return { ok: false, error: 'Bad event or bucket.' };
   const supabase = createAdminClient();
   const { error } = await supabase.from('calendar_entries').update({ bucket_id: bucketId }).eq('id', calendarEntryId);

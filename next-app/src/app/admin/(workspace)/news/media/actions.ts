@@ -32,7 +32,7 @@ interface UploadResult {
 
 /** Uploads an image to Bunny Storage and records it in the `media` table. */
 export async function uploadMedia(formData: FormData): Promise<UploadResult> {
-  const session = await requireCapability('news.write');
+  const session = await requireCapability('posts.write');
 
   const file = formData.get('file');
   if (!(file instanceof File)) return { ok: false, error: 'No file provided.' };
@@ -83,7 +83,7 @@ interface ListMediaResult {
 
 /** Browse/search already-uploaded media for the "Browse Existing" picker tab. */
 export async function listMedia(search: string): Promise<ListMediaResult> {
-  await requireCapability('news.write');
+  await requireCapability('posts.write');
 
   const supabase = createAdminClient();
   let query = supabase.from('media').select('*').order('created_at', { ascending: false }).limit(60);
@@ -105,7 +105,7 @@ export async function setMediaAltText(
   id: number,
   altText: string
 ): Promise<{ ok: boolean; error?: string }> {
-  await requireCapability('news.write');
+  await requireCapability('posts.write');
   const trimmed = altText.trim();
   if (!trimmed) return { ok: false, error: 'Alt text is required.' };
 
@@ -167,7 +167,7 @@ interface SyncResult {
  * already-indexed paths are skipped.
  */
 export async function syncBunnyLibrary(): Promise<SyncResult> {
-  const session = await requireCapability('news.write');
+  const session = await requireCapability('posts.write');
 
   const cfg = bunnyConfig();
   if (!cfg) return { ok: false, error: BUNNY_NOT_CONFIGURED };

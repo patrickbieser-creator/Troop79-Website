@@ -56,7 +56,7 @@ import styles from './snapshot.module.css';
  * in lib/event-snapshot.ts are asserted against it.
  */
 export async function loadSnapshot(signupId: number): Promise<{ input: SnapshotInput; calendarEntryId: number } | null> {
-  await requireCapability('calendar.write');
+  await requireCapability('posts.write');
   const supabase = createAdminClient();
   const { data: sig } = await supabase
     .from('event_signups')

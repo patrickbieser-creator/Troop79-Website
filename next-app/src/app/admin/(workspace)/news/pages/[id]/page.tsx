@@ -13,7 +13,7 @@ export default async function PageEditPage({
   searchParams: Promise<{ parent?: string }>;
 }) {
   const { id } = await params;
-  await requireCapability('news.write');
+  await requireCapability('posts.write');
   const supabase = createAdminClient();
 
   if (id === 'new') {

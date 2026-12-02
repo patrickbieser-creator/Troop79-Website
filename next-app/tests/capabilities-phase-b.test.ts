@@ -81,7 +81,7 @@ describe('capabilities — Phase B', () => {
   it('AdminAccess_IsGranted_WhenPersonHoldsAnySingleCapability', async () => {
     const admin = adminClient();
     const personId = await makePerson(admin);
-    await admin.from('person_capabilities').insert({ person_id: personId, capability: 'news.write' });
+    await admin.from('person_capabilities').insert({ person_id: personId, capability: 'posts.write' });
     const authz = await loadPersonAuthz(admin, personId);
     expect(await hasAnyCapability(admin, personId, authz!.sessionEpoch)).toBe(true);
   });
@@ -115,12 +115,12 @@ describe('capabilities — Phase B', () => {
   }
 
   it('LegacyLeaderRole_IsRefused_WhenIdentityActorHoldsOnlySomeCapabilities', () => {
-    // The widening this guard exists to prevent: an ASM with calendar.write
+    // The widening this guard exists to prevent: an ASM with posts.write
     // reaching the advancement ledger, because requireRole(['leader']) guards
     // 129 call sites that mean many different things.
-    expect(satisfiesLegacyRole(identityActor(['calendar.write']), 'leader')).toBe(false);
+    expect(satisfiesLegacyRole(identityActor(['posts.write']), 'leader')).toBe(false);
     expect(
-      satisfiesLegacyRole(identityActor(['calendar.write', 'news.write', 'meeting_plan.use']), 'leader')
+      satisfiesLegacyRole(identityActor(['posts.write', 'meeting_plan.use']), 'leader')
     ).toBe(false);
   });
 
@@ -149,7 +149,7 @@ describe('capabilities — Phase B', () => {
       kind: 'identity',
       label: 'Partly Granted',
       personId: 2,
-      capabilities: new Set<Capability>(['news.write']),
+      capabilities: new Set<Capability>(['posts.write']),
       legacyRole: null,
       subjectKind: 'adult'
     };

@@ -20,7 +20,7 @@ import shell from '@/app/_components/news-cards.module.css';
 export async function loadPageForVisitor(path: string): Promise<{ page: SitePage | null; preview: boolean }> {
   const page = await loadSitePage(path);
   if (page) return { page, preview: false };
-  if (!actorHas(await resolveAdminActor(), 'news.write')) return { page: null, preview: false };
+  if (!actorHas(await resolveAdminActor(), 'posts.write')) return { page: null, preview: false };
   return { page: await loadSitePagePreview(path), preview: true };
 }
 

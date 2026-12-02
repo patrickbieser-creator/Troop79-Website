@@ -150,7 +150,7 @@ describe('session status', () => {
   });
 
   it('ActorCanEnterAdmin_IsTrue_ForAnyCapability', () => {
-    expect(actorCanEnterAdmin(actor(['news.write']))).toBe(true);
+    expect(actorCanEnterAdmin(actor(['posts.write']))).toBe(true);
   });
 
   it('CanAdmin_ReusesTheWorkspaceAdmissionRule', () => {

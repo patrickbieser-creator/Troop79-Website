@@ -67,7 +67,7 @@ export interface AdminActor {
  * rides along until the legacy branch is deleted.
  *
  * The SCOUT_PASSWORD half of this shim is gone (Phase C, 2026-08-16). It
- * mapped a scout session to `news.write`, which — once news.author and
+ * mapped a scout session to `posts.write`, which — once news.author and
  * news.publish collapsed into one capability — meant converting any News
  * guard would have handed a shared-password holder publish and delete. The
  * role was retired rather than the guard kept.

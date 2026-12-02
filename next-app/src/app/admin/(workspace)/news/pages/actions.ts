@@ -9,7 +9,7 @@ import { childPath, isReservedTopLevelSlug, siblingSwap } from '@/lib/site-pages
 import { diffSitePage, type PageEditFields } from '@/lib/site-pages-diff';
 
 /**
- * Pages admin (Plans/Content-Managed-Pages.md). Gate: `news.write` — anyone who can write news can edit pages
+ * Pages admin (Plans/Content-Managed-Pages.md). Gate: `posts.write` — anyone who can write news can edit pages
  * (Patrick, 2026-10-11: no new capability). Writes are service-role (the table has RLS on and no policies).
  *
  * Cache: the public pages read through `unstable_cache` under the `site-pages` tag, so every write that can
@@ -33,7 +33,7 @@ function expire(path: string) {
 
 /** A new page: a draft under `parentId` (null = top level), its address made from the title. */
 export async function createPage(input: { title: string; parentId: number | null }): Promise<PageResult> {
-  const session = await requireCapability('news.write');
+  const session = await requireCapability('posts.write');
   const title = input.title.trim();
   if (!title) return { ok: false, error: 'A title is required.' };
 
@@ -93,7 +93,7 @@ export async function createPage(input: { title: string; parentId: number | null
 
 /** Saves the editor's draft. A published page goes live with it; the address (slug/path) never changes here. */
 export async function savePage(id: number, fields: PageEditFields): Promise<PageResult> {
-  const session = await requireCapability('news.write');
+  const session = await requireCapability('posts.write');
   const title = fields.title.trim();
   if (!title) return { ok: false, error: 'A title is required.' };
 
@@ -135,7 +135,7 @@ export async function savePage(id: number, fields: PageEditFields): Promise<Page
 }
 
 async function setStatus(id: number, status: 'draft' | 'published'): Promise<PageResult> {
-  const session = await requireCapability('news.write');
+  const session = await requireCapability('posts.write');
   const supabase = createAdminClient();
   const { data: row } = await supabase.from('site_pages').select('path, title, status').eq('id', id).maybeSingle();
   if (!row) return { ok: false, error: 'That page no longer exists.' };
@@ -170,7 +170,7 @@ export async function setPageStatus(id: number, status: 'draft' | 'published'): 
 
 /** Up/down among the SAME parent's children. At the end of the list it is a quiet no-op. */
 export async function movePage(id: number, direction: 'up' | 'down'): Promise<PageResult> {
-  const session = await requireCapability('news.write');
+  const session = await requireCapability('posts.write');
   const supabase = createAdminClient();
   const { data: rows, error } = await supabase.from('site_pages').select('id, parent_id, sort_order, title');
   if (error || !rows) return { ok: false, error: error?.message ?? 'Could not read the pages.' };

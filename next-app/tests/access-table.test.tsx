@@ -23,9 +23,9 @@ function makeRow(over: Partial<GrantRow> = {}): GrantRow {
     name: 'Dana Reilly',
     leaderCode: 'DR',
     isActiveScout: false,
-    capabilities: ['news.write'],
-    grantedBy: { 'news.write': 'Patrick B' },
-    grantedAt: { 'news.write': '2026-08-16T00:00:00Z' },
+    capabilities: ['posts.write'],
+    grantedBy: { 'posts.write': 'Patrick B' },
+    grantedAt: { 'posts.write': '2026-08-16T00:00:00Z' },
     ...over
   };
 }
@@ -46,7 +46,7 @@ describe('AccessTable', () => {
     render(<AccessTable rows={[makeRow()]} addable={[]} {...a} />);
     // Not "✓" — the pairing has to be in the accessible name or the grid is
     // unnavigable by screen reader and ambiguous to a test.
-    expect(screen.getByRole('button', { name: 'Publish news — Dana Reilly' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Publish posts and pages — Dana Reilly' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Manage the roster — Dana Reilly' })).toBeTruthy();
   });
 
@@ -54,7 +54,7 @@ describe('AccessTable', () => {
     const a = actions();
     render(<AccessTable rows={[makeRow()]} addable={[]} {...a} />);
     expect(
-      screen.getByRole('button', { name: 'Publish news — Dana Reilly' }).getAttribute('aria-pressed')
+      screen.getByRole('button', { name: 'Publish posts and pages — Dana Reilly' }).getAttribute('aria-pressed')
     ).toBe('true');
     expect(
       screen.getByRole('button', { name: 'Manage the roster — Dana Reilly' }).getAttribute('aria-pressed')
@@ -80,12 +80,12 @@ describe('AccessTable', () => {
     const a = actions();
     render(<AccessTable rows={[makeRow()]} addable={[]} {...a} />);
 
-    await user.click(screen.getByRole('button', { name: 'Publish news — Dana Reilly' }));
+    await user.click(screen.getByRole('button', { name: 'Publish posts and pages — Dana Reilly' }));
 
     expect(a.revokeAction).toHaveBeenCalledTimes(1);
     expect(a.grantAction).not.toHaveBeenCalled();
     const fd = a.revokeAction.mock.calls[0][0] as FormData;
-    expect(fd.get('capability')).toBe('news.write');
+    expect(fd.get('capability')).toBe('posts.write');
   });
 
   it('Bundle_PostsBundleKey_WhenApplied', async () => {

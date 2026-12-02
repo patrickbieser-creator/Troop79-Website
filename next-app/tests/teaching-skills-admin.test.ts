@@ -87,7 +87,7 @@ describe('setTeachingSkills', () => {
 
   it('SetTeachingSkills_RequiresRosterManage', async () => {
     const parent = await makePerson('Gate');
-    state.caps = new Set(['news.write']);
+    state.caps = new Set(['posts.write']);
     expect(await save(parent, ['knots'])).toMatchObject({ ok: false });
     expect(await skillsOf(parent)).toEqual([]);
   });

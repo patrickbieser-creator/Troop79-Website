@@ -28,7 +28,7 @@ export async function loadMergeTargets(
   id: number,
   entryDate: string
 ): Promise<{ ok: boolean; error?: string; targets?: MergeTarget[] }> {
-  await requireCapability('calendar.write');
+  await requireCapability('posts.write');
   if (!Number.isInteger(id) || id <= 0 || !/^\d{4}-\d{2}-\d{2}$/.test(entryDate)) {
     return { ok: false, error: 'Missing entry.' };
   }
@@ -67,7 +67,7 @@ export async function addPostDate(
   id: number,
   input: { date: string; endDate?: string; startTime?: string; endTime?: string; onCalendar: boolean }
 ): Promise<{ ok: boolean; error?: string }> {
-  await requireCapability('calendar.write');
+  await requireCapability('posts.write');
   const date = (input.date ?? '').trim();
   const endDate = (input.endDate ?? '').trim() || null;
   const startTime = (input.startTime ?? '').trim() || null;
@@ -100,7 +100,7 @@ export async function addPostDate(
  * otherwise (calendar_entries_post_rules) and this passes its reason on, in plain words.
  */
 export async function removePostDate(id: number): Promise<{ ok: boolean; error?: string }> {
-  await requireCapability('calendar.write');
+  await requireCapability('posts.write');
   const sb = createAdminClient();
   const { data: post, error: readError } = await sb.from('calendar_entries').select('is_dated, published_at').eq('id', id).maybeSingle();
   if (readError) return { ok: false, error: readError.message };

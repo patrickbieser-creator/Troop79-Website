@@ -12,7 +12,7 @@
  * THE IDENTITY MAPPING IS DELIBERATELY STRICT, AND THAT IS THE POINT.
  * `requireRole(['leader'])` guards ~129 call sites that mean many different
  * things — the ledger, the roster, the calendar, Scoutbook export. Mapping it
- * to "holds any capability" would let an ASM with only calendar.write reach
+ * to "holds any capability" would let an ASM with only posts.write reach
  * the advancement ledger: a real privilege widening, introduced silently, in
  * exchange for convenience during a transition. So an identity actor
  * satisfies 'leader' only by holding EVERY capability — i.e. by being a troop

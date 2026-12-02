@@ -75,7 +75,7 @@ export default async function CalendarEntryPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ tab?: string; view?: string; set?: string; order?: string }>;
 }) {
-  await requireCapability('calendar.write');
+  await requireCapability('posts.write');
   const [{ id }, sp] = await Promise.all([params, searchParams]);
   const entryId = Number(id);
   if (!Number.isInteger(entryId) || entryId <= 0) notFound();

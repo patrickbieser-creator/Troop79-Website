@@ -34,7 +34,7 @@ describe('Ledger Audit actions — capability gate', () => {
   });
 
   it('BankMatch_RefusesALeaderWithoutAFinanceCapability', async () => {
-    actor = { capabilities: new Set(['news.write']) };
+    actor = { capabilities: new Set(['posts.write']) };
     const { matchBankStatementAction } = await import('@/app/admin/(workspace)/utilities/ledger-audit/actions');
     await expect(matchBankStatementAction(upload('x'))).rejects.toThrow(/requires/);
     expect(createAdminClient).not.toHaveBeenCalled();

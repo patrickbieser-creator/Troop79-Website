@@ -8,7 +8,7 @@ import type { Capability } from '../src/lib/capabilities';
  * the cache-expiry calls (so they can be asserted), and the server client (it imports next/headers).
  */
 const admin = adminClient();
-const state = vi.hoisted(() => ({ caps: new Set<string>(['news.write']) }));
+const state = vi.hoisted(() => ({ caps: new Set<string>(['posts.write']) }));
 const cache = vi.hoisted(() => ({ revalidatePath: vi.fn(), updateTag: vi.fn() }));
 
 vi.mock('@/lib/supabase/server', async () => {
@@ -54,7 +54,7 @@ async function makePage(over: { title?: string; parentId?: number | null } = {})
 }
 
 beforeEach(() => {
-  state.caps = new Set(['news.write']);
+  state.caps = new Set(['posts.write']);
   cache.revalidatePath.mockClear();
   cache.updateTag.mockClear();
 });
@@ -70,7 +70,7 @@ describe('save page', () => {
   it('SavePage_RequiresPageCapability', async () => {
     const id = await makePage();
     const { savePage, createPage, publishPage, movePage } = await actions();
-    state.caps = new Set(['calendar.write']);
+    state.caps = new Set(['advancement.write']);
     await expect(savePage(id, fields())).rejects.toThrow(/requires/i);
     await expect(createPage({ title: 'x', parentId: null })).rejects.toThrow(/requires/i);
     await expect(publishPage(id)).rejects.toThrow(/requires/i);

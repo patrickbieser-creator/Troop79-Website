@@ -46,7 +46,7 @@ function revalidate() {
 }
 
 export async function createEmailTemplate(fd: FormData): Promise<Result> {
-  await requireCapability('calendar.write');
+  await requireCapability('posts.write');
   const f = fields(fd);
   const problem = validate(f);
   if (problem) return { ok: false, error: problem };
@@ -57,7 +57,7 @@ export async function createEmailTemplate(fd: FormData): Promise<Result> {
 }
 
 export async function updateEmailTemplate(fd: FormData): Promise<Result> {
-  await requireCapability('calendar.write');
+  await requireCapability('posts.write');
   const id = Number(fd.get('id'));
   if (!Number.isInteger(id) || id <= 0) return { ok: false, error: 'Missing template.' };
   const f = fields(fd);
@@ -76,7 +76,7 @@ export async function updateEmailTemplate(fd: FormData): Promise<Result> {
  *  cut deleted an unreferenced template outright, which could lose a leader's
  *  writing under a button that said "Retire"; Restore undoes this. */
 export async function retireEmailTemplate(fd: FormData): Promise<Result> {
-  await requireCapability('calendar.write');
+  await requireCapability('posts.write');
   const id = Number(fd.get('id'));
   if (!Number.isInteger(id) || id <= 0) return { ok: false, error: 'Missing template.' };
   const { error } = await createAdminClient()
@@ -89,7 +89,7 @@ export async function retireEmailTemplate(fd: FormData): Promise<Result> {
 }
 
 export async function restoreEmailTemplate(fd: FormData): Promise<Result> {
-  await requireCapability('calendar.write');
+  await requireCapability('posts.write');
   const id = Number(fd.get('id'));
   if (!Number.isInteger(id) || id <= 0) return { ok: false, error: 'Missing template.' };
   const { error } = await createAdminClient().from('email_templates').update({ retired_at: null }).eq('id', id);

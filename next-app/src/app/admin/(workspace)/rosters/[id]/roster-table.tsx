@@ -522,7 +522,7 @@ export function RosterTable({
       setError(null);
       try {
         // requireAnyOf() throws (rather than returning ok:false) when the
-        // actor lacks calendar.write/finance.manage entirely — a leader
+        // actor lacks posts.write/finance.manage entirely — a leader
         // without either capability shouldn't see this button, but the
         // server action re-checks regardless, and a bare throw here would
         // otherwise surface as an unhandled rejection instead of the same

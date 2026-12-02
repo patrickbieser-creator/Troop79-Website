@@ -506,8 +506,8 @@ async function loadTeachingSkillChangesToReview(sb: SupabaseClient): Promise<Att
  *  - library + proof submissions ...... advancement.write or library.moderate
  *  - reimbursements to approve ........ finance.manage (finance.view cannot open the queue)
  *  - unpaid wreath orders ............. finance.manage, only while the sale is open
- *  - pending news ..................... news.write
- *  - next open sign-up ................ calendar.write
+ *  - pending news ..................... posts.write
+ *  - next open sign-up ................ posts.write
  *  - teaching-skill changes ........... roster.manage (Lookups, where Undo and Mark reviewed live)
  *
  * No planner row (Build a Plan B6, "Planner out of Admin"): the planner lives on the public side, and Admin Home gets
@@ -525,8 +525,8 @@ export async function loadAttentionCategories(
     jobs.push(loadPendingLibrarySubmissions(), loadPendingProofSubmissions());
   }
   if (has('finance.manage')) jobs.push(loadReimbursementsToApprove(sb), loadUnpaidWreathOrders(sb));
-  if (has('news.write')) jobs.push(loadPendingNews(sb));
-  if (has('calendar.write')) jobs.push(loadNextOpenSignup(sb));
+  if (has('posts.write')) jobs.push(loadPendingNews(sb));
+  if (has('posts.write')) jobs.push(loadNextOpenSignup(sb));
   if (has('roster.manage')) jobs.push(loadTeachingSkillChangesToReview(sb));
 
   const categories = (await Promise.all(jobs)).filter((c): c is AttentionCategory => c !== null);

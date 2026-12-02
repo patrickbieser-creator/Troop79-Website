@@ -95,7 +95,7 @@ describe('orders', () => {
   it('MarkPaid_RequiresFinanceManage_IsIdempotent_AndAudits', async () => {
     const order = await makeOrder();
     const { markPaid } = await actions();
-    state.caps = new Set(['news.write']);
+    state.caps = new Set(['posts.write']);
     await expect(markPaid(order.id, 'venmo')).rejects.toThrow(/requires/i);
     expect((await admin.from('wreath_orders').select('payment_status').eq('id', order.id).single()).data?.payment_status).toBe('unpaid');
 
@@ -204,7 +204,7 @@ describe('every write needs finance.manage', () => {
     const { cancelOrder, setSellerSlug, setSellerActive, uploadItemImage } = await actions();
     const { data: s } = await admin.from('wreath_sellers').select('id, slug, active').eq('sale_id', fx.saleId).eq('slug', fx.sellerB.slug).single();
     const sellerId = (s as { id: number }).id;
-    state.caps = new Set(['news.write']);
+    state.caps = new Set(['posts.write']);
     await expect(cancelOrder(order.id)).rejects.toThrow(/requires/i);
     await expect(setSellerSlug(sellerId, 'hacked')).rejects.toThrow(/requires/i);
     await expect(setSellerActive(sellerId, false)).rejects.toThrow(/requires/i);
@@ -247,7 +247,7 @@ describe('sellers', () => {
 
   it('Leader_CanAddAndRetireSeller', async () => {
     const { addSeller, setSellerActive } = await actions();
-    state.caps = new Set(['news.write']);
+    state.caps = new Set(['posts.write']);
     await expect(addSeller(fx.saleId, { personId: 1, slug: 'nope' })).rejects.toThrow(/requires/i);
     state.caps = new Set(['finance.manage']);
 
@@ -298,7 +298,7 @@ describe('settings and items', () => {
       scoutSharePercent: 30,
       orderCc: [] as string[]
     };
-    state.caps = new Set(['news.write']);
+    state.caps = new Set(['posts.write']);
     await expect(saveSettings(fx.saleId, ok)).rejects.toThrow(/requires/i);
     state.caps = new Set(['finance.manage']);
     expect((await saveSettings(fx.saleId, { ...ok, round2Date: '2026-10-20' })).ok).toBe(false);
@@ -341,7 +341,7 @@ describe('settings and items', () => {
   it('SaveItem_RequiresFinanceManage_ValidatesAndAudits', async () => {
     const { saveItem } = await actions();
     const v = { name: 'Wreath', size: '20″', description: 'Edited by a test.', price: 27, unitCost: 16.07, imageUrl: null, donatable: true, active: true };
-    state.caps = new Set(['news.write']);
+    state.caps = new Set(['posts.write']);
     await expect(saveItem(fx.item.w20, v)).rejects.toThrow(/requires/i);
     state.caps = new Set(['finance.manage']);
     expect((await saveItem(fx.item.w20, { ...v, price: -1 })).ok).toBe(false);

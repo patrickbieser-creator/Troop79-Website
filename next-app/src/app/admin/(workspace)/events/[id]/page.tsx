@@ -18,7 +18,7 @@ export default async function EventBuilderRedirect({ params }: { params: Promise
   if (!Number.isInteger(signupId) || signupId < 1) notFound();
 
   // Same gate the page had: which entry a signup belongs to is leader data.
-  await requireCapability('calendar.write');
+  await requireCapability('posts.write');
   const { data } = await createAdminClient()
     .from('event_signups')
     .select('calendar_entry_id')

@@ -21,8 +21,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 export const CAPABILITIES = [
   'advancement.write',
   'roster.manage',
-  'calendar.write',
-  'news.write',
+  'posts.write',
   'meeting_plan.use',
   'library.moderate',
   'library.proxy_view',
@@ -59,8 +58,7 @@ export function isCapability(value: string): value is Capability {
 export const CAPABILITY_LABEL: Record<Capability, string> = {
   'advancement.write': 'Record advancement',
   'roster.manage': 'Manage the roster',
-  'calendar.write': 'Manage the calendar',
-  'news.write': 'Publish news',
+  'posts.write': 'Publish posts and pages',
   'meeting_plan.use': 'Generate meeting plans',
   'library.moderate': 'Moderate the Library',
   'library.proxy_view': 'View the Library as a scout',
@@ -88,7 +86,7 @@ export const BUNDLES: Record<string, { label: string; capabilities: readonly Cap
   },
   adult_leader: {
     label: 'Adult leader (ASM)',
-    capabilities: ['calendar.write', 'news.write', 'meeting_plan.use']
+    capabilities: ['posts.write', 'meeting_plan.use']
   },
   membership_chair: {
     label: 'Membership / committee chair',
@@ -100,7 +98,7 @@ export const BUNDLES: Record<string, { label: string; capabilities: readonly Cap
   },
   comms_lead: {
     label: 'Comms / newsletter lead',
-    capabilities: ['calendar.write', 'news.write']
+    capabilities: ['posts.write']
   },
   librarian: {
     label: 'Librarian',

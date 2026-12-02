@@ -109,7 +109,7 @@ describe('rail model', () => {
   });
 
   it('Rail_HidesGroupsThePersonCanOpenNothingIn', () => {
-    const m = railModel(visibleTo({ fullAdmin: false, capabilities: new Set<Capability>(['calendar.write']) }), [], { wreathOpen: false });
+    const m = railModel(visibleTo({ fullAdmin: false, capabilities: new Set<Capability>(['posts.write']) }), [], { wreathOpen: false });
     expect([m.groups.map((g) => g.area), m.setup]).toEqual([['content'], null]);
   });
 

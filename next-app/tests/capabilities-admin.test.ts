@@ -25,7 +25,7 @@ describe('buildGrantRows row ordering', () => {
       [
         { person_id: 1, capability: 'advancement.write', granted_at: '2026-01-01', granted_by: null },
         { person_id: 1, capability: 'roster.manage', granted_at: '2026-01-01', granted_by: null },
-        { person_id: 1, capability: 'calendar.write', granted_at: '2026-01-01', granted_by: null }
+        { person_id: 1, capability: 'posts.write', granted_at: '2026-01-01', granted_by: null }
       ],
       new Map()
     );
@@ -37,7 +37,7 @@ describe('buildGrantRows row ordering', () => {
       people(['Amy Adams', 'Mike Miller', 'Zed Zephyr']),
       [],
       new Set(),
-      [{ person_id: 2, capability: 'news.write', granted_at: '2026-01-01', granted_by: null }],
+      [{ person_id: 2, capability: 'posts.write', granted_at: '2026-01-01', granted_by: null }],
       new Map()
     );
     // Same three people, but Mike now holds two capabilities instead of one —
@@ -47,8 +47,8 @@ describe('buildGrantRows row ordering', () => {
       [],
       new Set(),
       [
-        { person_id: 2, capability: 'news.write', granted_at: '2026-01-01', granted_by: null },
-        { person_id: 2, capability: 'calendar.write', granted_at: '2026-01-01', granted_by: null }
+        { person_id: 2, capability: 'posts.write', granted_at: '2026-01-01', granted_by: null },
+        { person_id: 2, capability: 'posts.write', granted_at: '2026-01-01', granted_by: null }
       ],
       new Map()
     );

@@ -28,7 +28,7 @@ export default async function SnapshotWorkspacePage({
   const { id } = await params;
   const signupId = Number(id);
   if (!Number.isInteger(signupId) || signupId < 1) notFound();
-  await requireCapability('calendar.write');
+  await requireCapability('posts.write');
   const order = parseRosterOrder((await searchParams).order);
 
   const supabase = createAdminClient();

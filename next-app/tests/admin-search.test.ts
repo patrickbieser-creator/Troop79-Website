@@ -44,7 +44,7 @@ describe('feature search', () => {
   });
 
   it('Search_HidesFeaturesWithoutCapability', () => {
-    const cal = searchEntries(visibleFeatures(FEATURES, { fullAdmin: false, capabilities: new Set<Capability>(['calendar.write']) }));
+    const cal = searchEntries(visibleFeatures(FEATURES, { fullAdmin: false, capabilities: new Set<Capability>(['posts.write']) }));
     expect([keys('reconciliation', cal), keys('health', cal)]).toEqual([[], []]);
   });
 
@@ -72,7 +72,7 @@ describe('record search', () => {
     const sb = adminClient();
     const [withRoster, without] = await Promise.all([
       searchRecords(sb, 'Patrick', new Set<Capability>(['roster.manage'])),
-      searchRecords(sb, 'Patrick', new Set<Capability>(['calendar.write']))
+      searchRecords(sb, 'Patrick', new Set<Capability>(['posts.write']))
     ]);
     expect([withRoster.people.length > 0, without.people.length]).toEqual([true, 0]);
   });
@@ -92,7 +92,7 @@ describe('record search', () => {
   });
 
   it('RecordSearch_FindsCalendarEntries_WithCalendarWrite', async () => {
-    const r = await searchRecords(adminClient(), 'meeting', new Set<Capability>(['calendar.write']));
+    const r = await searchRecords(adminClient(), 'meeting', new Set<Capability>(['posts.write']));
     expect([r.calendar.length > 0, r.calendar.length <= 5, r.people.length]).toEqual([true, true, 0]);
   });
 });

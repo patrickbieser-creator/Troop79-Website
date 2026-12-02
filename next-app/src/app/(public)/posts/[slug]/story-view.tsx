@@ -17,14 +17,14 @@ import { postPath } from '@/lib/post-paths';
  * for an undated post, and the old /news/<slug> address redirects here.
  *
  * Public lookup first; if it misses and the visitor can write news (identity
- * session with news.write — the legacy leader cookie died 2026-08-16),
+ * session with posts.write — the legacy leader cookie died 2026-08-16),
  * fall back to the any-status preview (the editor's "Preview (unpublished)"
  * button). Anyone else gets the same 404 a guessed slug always got.
  */
 export async function loadStoryForVisitor(slug: string): Promise<{ article: Awaited<ReturnType<typeof loadArticleBySlug>>; preview: boolean }> {
   const article = await loadArticleBySlug(slug);
   if (article) return { article, preview: false };
-  if (!actorHas(await resolveAdminActor(), 'news.write')) return { article: null, preview: false };
+  if (!actorHas(await resolveAdminActor(), 'posts.write')) return { article: null, preview: false };
   return { article: await loadArticlePreviewBySlug(slug), preview: true };
 }
 

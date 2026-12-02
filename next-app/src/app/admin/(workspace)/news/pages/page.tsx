@@ -15,7 +15,7 @@ export const metadata = {
 };
 
 export default async function PagesAdminPage() {
-  await requireCapability('news.write');
+  await requireCapability('posts.write');
 
   const { data } = await createAdminClient()
     .from('site_pages')

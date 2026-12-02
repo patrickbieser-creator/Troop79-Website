@@ -13,15 +13,15 @@ export const metadata = { title: 'Event Money — Troop 79' };
 /*
  * The event's money (Plans/Event-Logistics.md §C) — the campout sheet's
  * bottom-right block: who owes what and has paid how, by method; expenses;
- * reimbursements due; P&L; the deposit schedule. Gate: calendar.write OR
+ * reimbursements due; P&L; the deposit schedule. Gate: posts.write OR
  * finance.manage (the record-payment rule), so a finance-only actor can reach
- * this page by URL even though the parent roster is calendar.write.
+ * this page by URL even though the parent roster is posts.write.
  */
 export default async function EventMoneyPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const signupId = Number(id);
   if (!Number.isInteger(signupId) || signupId < 1) notFound();
-  await requireAnyOf(['calendar.write', 'finance.manage']);
+  await requireAnyOf(['posts.write', 'finance.manage']);
 
   const supabase = createAdminClient();
   const { data: sig } = await supabase

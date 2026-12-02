@@ -31,7 +31,7 @@ import {
 
 /*
  * Event Signup builder actions. House pattern throughout:
- *   'use server' → requireCapability('calendar.write') → createAdminClient() → revalidate.
+ *   'use server' → requireCapability('posts.write') → createAdminClient() → revalidate.
  *
  * Every export must be async — this is a 'use server' module.
  */
@@ -72,7 +72,7 @@ const PRESETS: Record<
 
 /** Enable signup on a calendar entry, seeded from its category preset. */
 export async function enableSignup(calendarEntryId: number): Promise<Result> {
-  await requireCapability('calendar.write');
+  await requireCapability('posts.write');
   const supabase = createAdminClient();
 
   const { data: entry } = await supabase
@@ -115,7 +115,7 @@ export async function updateSignup(
   calendarEntryId: number,
   fields: Record<string, unknown>
 ): Promise<Result> {
-  await requireCapability('calendar.write');
+  await requireCapability('posts.write');
   if ('guest_mode' in fields && !isGuestMode(fields.guest_mode)) {
     return { ok: false, error: 'Guest mode must be none, count or named.' };
   }
@@ -159,7 +159,7 @@ export async function addPrice(
   per: 'event' | 'day',
   appliesTo: 'scouts' | 'adults' | 'both'
 ): Promise<Result & { note?: string }> {
-  await requireCapability('calendar.write');
+  await requireCapability('posts.write');
   if (!label.trim()) return { ok: false, error: 'Give the tier a label.' };
   const supabase = createAdminClient();
   const { error } = await supabase
@@ -192,7 +192,7 @@ export async function deletePrice(
   signupId: number,
   calendarEntryId: number
 ): Promise<Result> {
-  await requireCapability('calendar.write');
+  await requireCapability('posts.write');
   const supabase = createAdminClient();
   const { error } = await supabase.from('event_prices').delete().eq('id', priceId);
   if (error) {
@@ -215,7 +215,7 @@ export async function backfillPrices(
   signupId: number,
   calendarEntryId: number
 ): Promise<Result & { note?: string }> {
-  await requireCapability('calendar.write');
+  await requireCapability('posts.write');
   const supabase = createAdminClient();
   const backfill = await backfillEventPrices(supabase, signupId);
   revalidateEvent(calendarEntryId, signupId);
@@ -243,7 +243,7 @@ export async function addSlot(
     code?: string | null;
   }
 ): Promise<Result> {
-  await requireCapability('calendar.write');
+  await requireCapability('posts.write');
   if (!slot.label.trim()) return { ok: false, error: 'Give the job a name.' };
   if (slot.kind === 'shift' && (!slot.starts_at || !slot.ends_at)) {
     return { ok: false, error: 'A shift needs both a start and an end time.' };
@@ -297,7 +297,7 @@ export async function deleteSlot(
   calendarEntryId: number,
   confirm = false
 ): Promise<Result & { needsConfirm?: boolean; claimants?: SlotClaimant[] }> {
-  await requireCapability('calendar.write');
+  await requireCapability('posts.write');
   const supabase = createAdminClient();
 
   if (!confirm) {
@@ -327,7 +327,7 @@ export async function setEntryFlag(
   signupId: number,
   calendarEntryId: number
 ): Promise<Result> {
-  const session = await requireCapability('calendar.write');
+  const session = await requireCapability('posts.write');
   const supabase = createAdminClient();
   const { error } = await supabase
     .from('signup_entries')
@@ -355,7 +355,7 @@ export async function addQuestion(
     print_allowed?: boolean;
   }
 ): Promise<Result> {
-  await requireCapability('calendar.write');
+  await requireCapability('posts.write');
   if (!q.prompt.trim()) return { ok: false, error: 'Give the question a prompt.' };
   if (q.input_type === 'choice' && q.choices.length === 0) {
     return { ok: false, error: 'A choice question needs at least one option.' };
@@ -385,7 +385,7 @@ export async function setQuestionPrintAllowed(
   signupId: number,
   calendarEntryId: number
 ): Promise<Result> {
-  await requireCapability('calendar.write');
+  await requireCapability('posts.write');
   const supabase = createAdminClient();
   const { error } = await supabase
     .from('signup_questions')
@@ -407,7 +407,7 @@ export async function setLeaderAnswer(
   signupId: number,
   calendarEntryId: number
 ): Promise<Result> {
-  await requireCapability('calendar.write');
+  await requireCapability('posts.write');
   const supabase = createAdminClient();
   const { data: q } = await supabase
     .from('signup_questions')
@@ -452,7 +452,7 @@ export async function deleteQuestion(
   calendarEntryId: number,
   confirm = false
 ): Promise<Result & { needsConfirm?: boolean; answers?: QuestionAnswerRow[] }> {
-  await requireCapability('calendar.write');
+  await requireCapability('posts.write');
   const supabase = createAdminClient();
 
   if (!confirm) {
@@ -485,7 +485,7 @@ export async function emailNonResponders(
   signupId: number,
   confirm: boolean
 ): Promise<{ ok: boolean; error?: string; status?: string; to?: string[] }> {
-  await requireCapability('calendar.write');
+  await requireCapability('posts.write');
   const supabase = createAdminClient();
 
   const { data: signup } = await supabase
@@ -555,7 +555,7 @@ export async function updateSlot(
     code?: string | null;
   }
 ): Promise<Result> {
-  await requireCapability('calendar.write');
+  await requireCapability('posts.write');
   if (!slot.label.trim()) return { ok: false, error: 'Give the job a name.' };
   const code = normalizeJobCode(slot.code);
   if (code && !isValidJobCode(code)) return { ok: false, error: jobCodeRule() };
@@ -618,7 +618,7 @@ export async function updatePrice(
   calendarEntryId: number,
   fields: { label: string; amount: number; per: 'event' | 'day'; applies_to: 'scouts' | 'adults' | 'both' }
 ): Promise<Result & { note?: string }> {
-  await requireCapability('calendar.write');
+  await requireCapability('posts.write');
   if (!fields.label.trim()) return { ok: false, error: 'Give the tier a label.' };
   const supabase = createAdminClient();
   const { error } = await supabase
@@ -661,7 +661,7 @@ export async function cancelEntry(
   signupId: number,
   calendarEntryId: number
 ): Promise<Result> {
-  const session = await requireCapability('calendar.write');
+  const session = await requireCapability('posts.write');
   const supabase = createAdminClient();
 
   const { error } = await supabase
@@ -692,7 +692,7 @@ export async function restoreEntry(
   signupId: number,
   calendarEntryId: number
 ): Promise<Result> {
-  const session = await requireCapability('calendar.write');
+  const session = await requireCapability('posts.write');
   const supabase = createAdminClient();
 
   const { data: sig } = await supabase
@@ -746,7 +746,7 @@ export async function deleteEntryPermanently(
   signupId: number,
   calendarEntryId: number
 ): Promise<Result> {
-  await requireCapability('calendar.write');
+  await requireCapability('posts.write');
   const supabase = createAdminClient();
 
   const { data: entry } = await supabase
@@ -802,7 +802,7 @@ export async function disableSignup(
   calendarEntryId: number,
   confirm: boolean
 ): Promise<Result & { entryCount?: number; needsConfirm?: boolean }> {
-  await requireCapability('calendar.write');
+  await requireCapability('posts.write');
   const supabase = createAdminClient();
 
   const { data: entries } = await supabase
@@ -855,7 +855,7 @@ export async function addSignupEntry(
   personId: number,
   participation: 'full' | 'driver_only' | 'contributor' = 'full'
 ): Promise<Result> {
-  const session = await requireCapability('calendar.write');
+  const session = await requireCapability('posts.write');
   const supabase = createAdminClient();
 
   const { data: person } = await supabase
@@ -967,7 +967,7 @@ export async function claimSlotFor(
   calendarEntryId: number,
   comment: string | null
 ): Promise<Result> {
-  await requireCapability('calendar.write');
+  await requireCapability('posts.write');
   const supabase = createAdminClient();
 
   const { error } = await supabase
@@ -994,7 +994,7 @@ export async function unclaimSlotFor(
   signupId: number,
   calendarEntryId: number
 ): Promise<Result> {
-  await requireCapability('calendar.write');
+  await requireCapability('posts.write');
   const supabase = createAdminClient();
   const { error } = await supabase
     .from('signup_slot_claims')
@@ -1019,7 +1019,7 @@ export async function setEntryClass(
   signupId: number,
   calendarEntryId: number
 ): Promise<Result> {
-  await requireCapability('calendar.write');
+  await requireCapability('posts.write');
   if (!isParticipantClass(participantClass)) return { ok: false, error: 'Unknown participant class.' };
   const supabase = createAdminClient();
   const { error } = await supabase
@@ -1060,7 +1060,7 @@ async function hostHouseholdId(
 /** The known guests of the household a roster entry belongs to — the Add a
  *  guest dialog's "add again" picks (Plans/Guests-As-People.md). Leader-only. */
 export async function loadGuestsForHost(hostEntryId: number, signupId: number): Promise<HouseholdGuest[]> {
-  await requireCapability('calendar.write');
+  await requireCapability('posts.write');
   const supabase = createAdminClient();
   const { data: host } = await supabase
     .from('signup_entries')
@@ -1095,7 +1095,7 @@ export async function addGuestEntry(
   hostEntryId: number,
   guest: { personId?: number | null; name?: string; cls: string; phone?: string | null }
 ): Promise<Result> {
-  const session = await requireCapability('calendar.write');
+  const session = await requireCapability('posts.write');
   if (!(GUEST_CLASSES as readonly string[]).includes(guest.cls)) {
     return { ok: false, error: 'Pick a guest class.' };
   }
@@ -1208,7 +1208,7 @@ export async function setEntryTransport(
   signupId: number,
   calendarEntryId: number
 ): Promise<Result> {
-  const session = await requireCapability('calendar.write');
+  const session = await requireCapability('posts.write');
   for (const r of [transport.rideOut, transport.rideBack]) {
     if (r != null && !isRideStatus(r)) return { ok: false, error: 'Unknown ride status.' };
   }
@@ -1251,7 +1251,7 @@ export async function setRideStatus(
   signupId: number,
   calendarEntryId: number
 ): Promise<Result> {
-  const session = await requireCapability('calendar.write');
+  const session = await requireCapability('posts.write');
   if (!isRideStatus(status)) return { ok: false, error: 'Unknown ride status.' };
   const supabase = createAdminClient();
   const { error } = await supabase
@@ -1286,7 +1286,7 @@ export async function placeInGroup(
   /** A leader confirmed putting someone in a car that leaves at another time. */
   override = false
 ): Promise<Result & { outcome?: PlaceOutcome }> {
-  const session = await requireCapability('calendar.write');
+  const session = await requireCapability('posts.write');
   const supabase = createAdminClient();
   if (!override) {
     // A car belongs to one departure; the rider's own leg time must match unless a leader overrides.
@@ -1331,7 +1331,7 @@ export async function unplaceFromGroup(
   signupId: number,
   calendarEntryId: number
 ): Promise<Result> {
-  await requireCapability('calendar.write');
+  await requireCapability('posts.write');
   const supabase = createAdminClient();
   const { error } = await supabase.rpc('unplace_from_group', { p_group_id: groupId, p_entry_id: entryId });
   if (error) return { ok: false, error: friendlyPlaceError(error.message) };
@@ -1370,7 +1370,7 @@ export async function addGroupSet(
     defaultCapacity?: number | null;
   }
 ): Promise<Result & { setId?: number }> {
-  await requireCapability('calendar.write');
+  await requireCapability('posts.write');
   const supabase = createAdminClient();
   const { data: existing } = await supabase
     .from('signup_group_sets')
@@ -1406,7 +1406,7 @@ export async function updateGroupSet(
   calendarEntryId: number,
   fields: { label?: string; selfSelect?: boolean; familyVisible?: boolean; defaultCapacity?: number | null; seedFromRoster?: boolean }
 ): Promise<Result> {
-  await requireCapability('calendar.write');
+  await requireCapability('posts.write');
   const supabase = createAdminClient();
   const patch: Record<string, unknown> = {};
   if (fields.label !== undefined) {
@@ -1441,7 +1441,7 @@ export async function deleteGroupSet(
   calendarEntryId: number,
   confirm: boolean
 ): Promise<Result & { needsConfirm?: boolean; memberCount?: number }> {
-  await requireCapability('calendar.write');
+  await requireCapability('posts.write');
   const supabase = createAdminClient();
   const { data: set } = await supabase
     .from('signup_group_sets')
@@ -1482,7 +1482,7 @@ export async function addGroup(
   calendarEntryId: number,
   input: { name: string; capacity?: number | null; notes?: string | null }
 ): Promise<Result & { groupId?: number }> {
-  await requireCapability('calendar.write');
+  await requireCapability('posts.write');
   const name = normalizeGroupName(input.name);
   if (!name) return { ok: false, error: 'Give the group a name.' };
   const supabase = createAdminClient();
@@ -1519,7 +1519,7 @@ export async function updateGroup(
   calendarEntryId: number,
   fields: { name?: string; capacity?: number | null; notes?: string | null }
 ): Promise<Result> {
-  await requireCapability('calendar.write');
+  await requireCapability('posts.write');
   const supabase = createAdminClient();
   const { data: group } = await supabase
     .from('signup_groups')
@@ -1554,7 +1554,7 @@ export async function updateGroup(
 /** Remove a non-car group. Refused while anyone is in it — move them first,
  *  so a leader can't un-place a tent of scouts by accident. */
 export async function deleteGroup(groupId: number, signupId: number, calendarEntryId: number): Promise<Result> {
-  await requireCapability('calendar.write');
+  await requireCapability('posts.write');
   const supabase = createAdminClient();
   const { data: group } = await supabase
     .from('signup_groups')
@@ -1581,7 +1581,7 @@ export async function addMilestone(
   calendarEntryId: number,
   input: { kind: string; label: string; dueOn: string; amount: number | null; appliesTo: 'scouts' | 'adults' | 'both' }
 ): Promise<Result> {
-  await requireCapability('calendar.write');
+  await requireCapability('posts.write');
   if (!['payment', 'registration', 'form', 'other'].includes(input.kind)) return { ok: false, error: 'Pick a kind of milestone.' };
   const label = input.label.trim();
   if (!label) return { ok: false, error: 'Give the milestone a label.' };
@@ -1605,7 +1605,7 @@ export async function addMilestone(
 }
 
 export async function deleteMilestone(milestoneId: number, signupId: number, calendarEntryId: number): Promise<Result> {
-  await requireCapability('calendar.write');
+  await requireCapability('posts.write');
   const supabase = createAdminClient();
   const { error } = await supabase.from('event_milestones').delete().eq('id', milestoneId).eq('event_signup_id', signupId);
   if (error) return { ok: false, error: error.message };
@@ -1625,7 +1625,7 @@ export async function emailPaymentReminders(
   behind: { entryId: number; short: number; due: number }[],
   confirm: boolean
 ): Promise<{ ok: boolean; error?: string; status?: string; to?: string[] }> {
-  await requireCapability('calendar.write');
+  await requireCapability('posts.write');
   if (behind.length === 0) return { ok: false, error: 'Nobody is behind on the schedule.' };
   const supabase = createAdminClient();
 
@@ -1699,7 +1699,7 @@ export interface ConfirmationFields {
 
 /** The builder block's one Save. */
 export async function updateConfirmation(signupId: number, calendarEntryId: number, f: ConfirmationFields): Promise<Result> {
-  await requireCapability('calendar.write');
+  await requireCapability('posts.write');
   const rec = validateLeaderRecipients(f.recipients);
   if (!rec.ok) return { ok: false, error: rec.errors.join(' ') };
   const pair = (subject: string | null, body: string | null) =>
@@ -1728,7 +1728,7 @@ export async function updateConfirmation(signupId: number, calendarEntryId: numb
 
 /** The roster's Resend: the family receipt again, logged as a resend. */
 export async function resendConfirmation(signupId: number, householdId: number): Promise<Result> {
-  await requireCapability('calendar.write');
+  await requireCapability('posts.write');
   const supabase = createAdminClient();
   const loaded = await loadConfirmationConfig(supabase, signupId);
   if (!loaded) return { ok: false, error: 'Signup not found.' };
@@ -1752,7 +1752,7 @@ export async function resendConfirmation(signupId: number, householdId: number):
 
 /** The households on this signup — the editor's "preview as" picker. */
 export async function listSignupHouseholds(signupId: number): Promise<{ id: number; label: string }[]> {
-  await requireCapability('calendar.write');
+  await requireCapability('posts.write');
   const supabase = createAdminClient();
   const { data } = await supabase.from('signup_entries').select('household_id').eq('event_signup_id', signupId).neq('status', 'cancelled');
   const ids = [...new Set(((data ?? []) as { household_id: number | null }[]).map((r) => r.household_id).filter((v): v is number => v != null))];
@@ -1763,7 +1763,7 @@ export async function listSignupHouseholds(signupId: number): Promise<{ id: numb
 
 /** A real household's merge-field context, for the editor preview (Patrick, 2026-08-25). */
 export async function previewConfirmationContext(signupId: number, householdId: number): Promise<ConfirmationContext | null> {
-  await requireCapability('calendar.write');
+  await requireCapability('posts.write');
   const supabase = createAdminClient();
   const loaded = await loadConfirmationConfig(supabase, signupId);
   if (!loaded) return null;

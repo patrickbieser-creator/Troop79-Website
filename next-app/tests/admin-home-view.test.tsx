@@ -74,7 +74,7 @@ describe('Home', () => {
   });
 
   it('AdvancementCards_HiddenWithoutAdvancementWrite', async () => {
-    caps = ['calendar.write'];
+    caps = ['posts.write'];
     await renderHome();
     expect([screen.queryByTestId('ledger-card'), screen.queryByTestId('ready-card')]).toEqual([null, null]);
   });

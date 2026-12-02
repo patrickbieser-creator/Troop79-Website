@@ -143,7 +143,7 @@ function stripRow<T extends Record<string, unknown>>(row: T, ...alsoDrop: string
 export async function cloneCalendarEntry(
   fd: FormData
 ): Promise<{ ok: boolean; error?: string; id?: number }> {
-  const session = await requireCapability('calendar.write');
+  const session = await requireCapability('posts.write');
   const sourceId = Number(fd.get('source_id'));
   const newDate = String(fd.get('entry_date') ?? '').trim();
   if (!Number.isInteger(sourceId) || sourceId <= 0) return { ok: false, error: 'Missing source entry.' };
@@ -313,7 +313,7 @@ export async function cloneCalendarEntry(
 }
 
 export async function createCalendarEntry(fd: FormData): Promise<ActionResult> {
-  const session = await requireCapability('calendar.write');
+  const session = await requireCapability('posts.write');
   const fields = fieldsFromForm(fd);
   if (!fields.entry_date) return { ok: false, error: 'Date is required.' };
   if (!fields.category) return { ok: false, error: 'Category is required.' };
@@ -350,7 +350,7 @@ export async function createCalendarEntry(fd: FormData): Promise<ActionResult> {
  * destroying it, so turning it back on restores what was set up.
  */
 export async function setEntryPromoted(id: number, on: boolean): Promise<ActionResult> {
-  await requireCapability('calendar.write');
+  await requireCapability('posts.write');
   if (!Number.isInteger(id) || id <= 0) return { ok: false, error: 'Missing entry.' };
 
   const supabase = createAdminClient();
@@ -372,7 +372,7 @@ export async function setEntryPromoted(id: number, on: boolean): Promise<ActionR
 }
 
 export async function updateCalendarEntry(fd: FormData): Promise<ActionResult> {
-  await requireCapability('calendar.write');
+  await requireCapability('posts.write');
   const id = Number(fd.get('id'));
   const fields = fieldsFromForm(fd);
   if (!fields.entry_date) return { ok: false, error: 'Date is required.' };
@@ -465,7 +465,7 @@ export async function importCalendarEntries(
   inserts: ImportRowFields[],
   updates: ImportUpdate[]
 ): Promise<ImportResult> {
-  await requireCapability('calendar.write');
+  await requireCapability('posts.write');
 
   const validCategories = (await loadCalendarCategories()).map((c) => c.label);
   for (const f of [...inserts, ...updates.map((u) => u.fields)]) {
@@ -522,7 +522,7 @@ export async function deleteCalendarEntry(
   id: number,
   confirm = false
 ): Promise<ActionResult & { needsConfirm?: boolean; dependents?: CalendarEntryDependents }> {
-  await requireCapability('calendar.write');
+  await requireCapability('posts.write');
   const supabase = createAdminClient();
 
   if (!confirm) {
@@ -580,7 +580,7 @@ export async function mergeCalendarEntries(
   loseId: number,
   confirm = false
 ): Promise<ActionResult & { needsConfirm?: boolean; plan?: CalendarEntryMergePlan }> {
-  const session = await requireCapability('calendar.write');
+  const session = await requireCapability('posts.write');
   const supabase = createAdminClient();
 
   if (keepId === loseId) return { ok: false, error: 'Pick two different entries.' };

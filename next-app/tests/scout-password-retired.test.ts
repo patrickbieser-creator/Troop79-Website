@@ -10,7 +10,7 @@ import { verifySession } from '../src/lib/leader-session';
  *
  * This file replaces tests/news-scout-shim-guard.test.ts, whose premise was
  * the opposite: while the scout role existed, the Phase B1 shim mapped it to
- * `news.write`, so converting any News guard to requireCapability('news.write')
+ * `posts.write`, so converting any News guard to requireCapability('posts.write')
  * would have handed a shared-password holder publish and delete. That guard
  * kept News on requireRole() until the role could be removed. The role is now
  * gone, News is converted, and what needs guarding is the reverse — that the

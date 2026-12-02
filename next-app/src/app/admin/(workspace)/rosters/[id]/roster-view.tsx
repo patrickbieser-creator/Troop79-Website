@@ -95,7 +95,7 @@ export type RosterData = Loaded & { entry: NonNullable<Loaded['entry']> };
 export async function loadRoster(signupId: number) {
   // Leader-only: rosters carry guest notes, driving arrangements, payment
   // status and household composition. A scout-role session must not see them.
-  await requireCapability('calendar.write');
+  await requireCapability('posts.write');
   const supabase = createAdminClient();
   const { data: signup } = await supabase
     .from('event_signups')

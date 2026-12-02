@@ -120,7 +120,7 @@ describe('editOrder', () => {
   it('EditOrder_RequiresFinanceManage', async () => {
     const id = await makeOrder();
     const { editOrder } = await actions();
-    state.caps = new Set(['news.write']);
+    state.caps = new Set(['posts.write']);
     await expect(editOrder(id, await asIs(id))).rejects.toThrow(/requires/i);
   });
 
@@ -345,7 +345,7 @@ describe('editOrder', () => {
   it('SetOrderNote_RequiresFinanceManage', async () => {
     const id = await makeOrder();
     const { setOrderNote } = await actions();
-    state.caps = new Set(['news.write']);
+    state.caps = new Set(['posts.write']);
     await expect(setOrderNote(id, 'Not allowed')).rejects.toThrow(/requires/i);
   });
 

@@ -88,7 +88,7 @@ describe('capabilities — Phase A', () => {
 
     const admin = adminClient();
     const personId = await makePerson(admin);
-    await admin.from('person_capabilities').insert({ person_id: personId, capability: 'news.write' });
+    await admin.from('person_capabilities').insert({ person_id: personId, capability: 'posts.write' });
 
     const { data, error } = await anon.from('person_capabilities').select('*');
     expect(data ?? []).toHaveLength(0);
@@ -101,15 +101,15 @@ describe('capabilities — Phase A', () => {
     const admin = adminClient();
     const personId = await makePerson(admin);
     await admin.from('person_capabilities').insert([
-      { person_id: personId, capability: 'news.write' },
-      { person_id: personId, capability: 'calendar.write' }
+      { person_id: personId, capability: 'posts.write' },
+      { person_id: personId, capability: 'advancement.write' }
     ]);
 
     const authz = await loadPersonAuthz(admin, personId);
     expect(authz).not.toBeNull();
     expect(typeof authz!.sessionEpoch).toBe('number');
-    expect(authz!.capabilities.has('news.write')).toBe(true);
-    expect(authz!.capabilities.has('calendar.write')).toBe(true);
+    expect(authz!.capabilities.has('posts.write')).toBe(true);
+    expect(authz!.capabilities.has('advancement.write')).toBe(true);
     expect(authz!.capabilities.has('roster.manage')).toBe(false);
   });
 
@@ -139,25 +139,25 @@ describe('capabilities — Phase A', () => {
   it('Capability_IsRefused_WhenSessionEpochIsStale', async () => {
     const admin = adminClient();
     const personId = await makePerson(admin);
-    await admin.from('person_capabilities').insert({ person_id: personId, capability: 'news.write' });
+    await admin.from('person_capabilities').insert({ person_id: personId, capability: 'posts.write' });
 
     const issued = await loadPersonAuthz(admin, personId);
-    expect(await hasCapability(admin, personId, 'news.write', issued!.sessionEpoch)).toBe(true);
+    expect(await hasCapability(admin, personId, 'posts.write', issued!.sessionEpoch)).toBe(true);
 
     // Revocation: bump the epoch the way a roster deactivation does.
     await admin.from('people').update({ active: false }).eq('id', personId);
-    expect(await hasCapability(admin, personId, 'news.write', issued!.sessionEpoch)).toBe(false);
+    expect(await hasCapability(admin, personId, 'posts.write', issued!.sessionEpoch)).toBe(false);
   });
 
   it('Capability_IsRefused_WhenGrantIsRemoved', async () => {
     const admin = adminClient();
     const personId = await makePerson(admin);
-    await admin.from('person_capabilities').insert({ person_id: personId, capability: 'news.write' });
+    await admin.from('person_capabilities').insert({ person_id: personId, capability: 'posts.write' });
     const authz = await loadPersonAuthz(admin, personId);
 
-    await admin.from('person_capabilities').delete().eq('person_id', personId).eq('capability', 'news.write');
+    await admin.from('person_capabilities').delete().eq('person_id', personId).eq('capability', 'posts.write');
     // No sign-out, no cookie change — the next privileged action just fails.
-    expect(await hasCapability(admin, personId, 'news.write', authz!.sessionEpoch)).toBe(false);
+    expect(await hasCapability(admin, personId, 'posts.write', authz!.sessionEpoch)).toBe(false);
   });
 
   // ── seed invariants (property tests over real data, no names hardcoded) ──

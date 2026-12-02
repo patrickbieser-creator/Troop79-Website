@@ -1,7 +1,7 @@
 /**
  * Search's records half (Plans/Completed/Admin-Portal-Nav.md decision 8, phase 5): people, calendar entries and articles whose
  * names match, at most five of each. Each kind is searched only when the person could open the result: people need
- * roster.manage (the record page's guard), calendar entries calendar.write, articles news.write. Nothing about health
+ * roster.manage (the record page's guard), posts (calendar entries and stories) posts.write. Nothing about health
  * or money is searched, so nothing behind those lists can leak through a name.
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -52,10 +52,10 @@ export async function searchRecords(sb: SupabaseClient, query: string, capabilit
           .order('display_name')
           .limit(RECORDS_PER_KIND)
       : null,
-    capabilities.has('calendar.write')
+    capabilities.has('posts.write')
       ? sb.from('calendar_entries').select('id, title, entry_date').ilike('title', pat).order('entry_date', { ascending: false }).limit(RECORDS_PER_KIND)
       : null,
-    capabilities.has('news.write')
+    capabilities.has('posts.write')
       ? newsPosts(sb, 'id, title, status').ilike('title', pat).is('archived_at', null).order('id', { ascending: false }).limit(RECORDS_PER_KIND)
       : null
   ]);
