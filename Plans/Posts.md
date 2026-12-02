@@ -25,7 +25,7 @@ This plan folds it in and renames the concept "post" everywhere a person sees it
 
 1. **"Post" is the unifying word and the URL.** Every news story, event and meeting is a post at `/posts/<slug>`.
    Admin says Posts. *(Slug rather than id: news URLs are slugs today and they read better when shared. Old
-   `/events/<id>` and `/news/<slug>` links 301 to the post. Confirm at review.)*
+   `/events/<id>` and `/news/<slug>` links 301 to the post. Confirmed by Patrick, 2026-12-01.)*
 2. **One post per real-world thing while it grows.** The HAT planning story becomes the trip and its signups on
    the same post. **The recap is a deliberate fork** (decision 8): the promo version is kept, never overwritten.
 3. **One category per post.** Multiple categories (`article_categories`, the "extra topics") are not used and get
@@ -401,7 +401,7 @@ Migrations wait on a branch until Patrick says ship (D-404).
 
 ## Open Questions
 
-- Slug vs id in the URL. Slug is the default above; confirm.
+- ~~Slug vs id in the URL~~: answered, slug (decision 1).
 - ~~Signup tab label, Bugle link target~~: answered (decision 20).
 - ~~Age-off defaults~~: answered, site settings with per-post override (decisions 7, 9).
 - ~~Dated post home-page default~~: answered, all placement is manual (decision 7).
