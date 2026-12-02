@@ -14,6 +14,7 @@ import { DialogHeader, DialogBody, DialogActions } from '../_components/dialog';
 import { Button } from '../../_components/button';
 import type { CalendarEntryMergePlan } from '@/lib/calendar-admin';
 import { fmtDate } from '@/lib/format-date';
+import { suggestCloneTitle } from '@/lib/post-recap';
 import styles from './calendar.module.css';
 
 type ActionResult = { ok: boolean; error?: string };
@@ -31,7 +32,8 @@ export interface MergeTarget extends EntryRef {
 }
 
 /**
- * Clone dialog — one field, because everything else comes along.
+ * Clone dialog — the title (a suggestion: next year when it has one, Posts decision 18) and the date, because
+ * everything else comes along.
  *
  * Cloning is the primary way entries get created now (Patrick, 2026-08-14):
  * find the campout or meeting that most resembles what you want, copy it whole,
@@ -50,6 +52,7 @@ export function CloneForm({
   onDone: (id: number) => void;
 }) {
   const [date, setDate] = useState('');
+  const [title, setTitle] = useState(() => suggestCloneTitle(source.title));
   const [err, setErr] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -58,6 +61,7 @@ export function CloneForm({
     const fd = new FormData();
     fd.set('source_id', String(source.id));
     fd.set('entry_date', date);
+    fd.set('title', title);
     startTransition(async () => {
       const res = await onClone(fd);
       if (!res.ok || !res.id) {
@@ -81,6 +85,10 @@ export function CloneForm({
 
       <DialogBody>
       <div className={styles.fieldGrid}>
+        <label className={styles.editField}>
+          <span className={styles.editLabel}>Title for the copy</span>
+          <input className={styles.editInput} value={title} onChange={(e) => setTitle(e.target.value)} />
+        </label>
         <label className={styles.editField}>
           <span className={styles.editLabel}>Date for the copy</span>
           <DatePickerField value={date} onChange={setDate} />

@@ -146,6 +146,7 @@ export async function cloneCalendarEntry(
   const session = await requireCapability('posts.write');
   const sourceId = Number(fd.get('source_id'));
   const newDate = String(fd.get('entry_date') ?? '').trim();
+  const newTitle = String(fd.get('title') ?? '').trim().slice(0, 200);
   if (!Number.isInteger(sourceId) || sourceId <= 0) return { ok: false, error: 'Missing source entry.' };
   if (!/^\d{4}-\d{2}-\d{2}$/.test(newDate)) return { ok: false, error: 'Pick a date for the copy.' };
 
@@ -170,6 +171,7 @@ export async function cloneCalendarEntry(
       // The copy belongs to whoever made it, not to whoever wrote the original
       // — the clone is a new entry that someone chose to create today.
       author_name: session.label,
+      title: newTitle || (source.title as string),
       entry_date: newDate,
       end_date: shiftDate(source.end_date as string | null, shift),
       promo_start: shiftDate(source.promo_start as string | null, shift),
@@ -304,7 +306,7 @@ export async function cloneCalendarEntry(
     action: 'clone',
     entityType: 'calendar_entry',
     entityId: newId,
-    summary: `Cloned "${source.title}" to ${newDate}`
+    summary: `Cloned "${source.title}" to ${newDate}${newTitle && newTitle !== source.title ? ` as "${newTitle}"` : ''}`
   });
   revalidateCalendar(newId);
   return problems.length

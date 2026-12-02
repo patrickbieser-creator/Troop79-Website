@@ -29,6 +29,9 @@ import styles from './event-detail.module.css';
 import { loadPostBySlug } from '@/lib/post-lookup';
 import { loadStoryForVisitor, storyMetadata, StoryView } from './story-view';
 import { postPath } from '@/lib/post-paths';
+import { gateAudience } from '@/lib/family-access';
+import { loadAttendees, loadPublishedRecap, loadRecapOriginal, whoWentNames } from '@/lib/post-recap-links';
+import { ReadTheRecap, RecapOf } from './recap-blocks';
 
 /*
  * ONE event page for every event shape (Plans/Event-Signup.md), including
@@ -140,7 +143,19 @@ export default async function EventDetailPage({
   if (post && !post.isDated) {
     const story = await loadStoryForVisitor(slug);
     if (!story.article) notFound();
-    return <StoryView story={{ ...story, article: story.article }} />;
+    // A recap (Posts 4c): link back to the planning page and say who went, from the original's attendance.
+    const original = await loadRecapOriginal(createAdminClient(), post.recapOf);
+    const recap = original
+      ? {
+          original,
+          whoWent: whoWentNames(await loadAttendees(createAdminClient(), original.id), (await gateAudience()) !== null)
+        }
+      : null;
+    return (
+      <StoryView story={{ ...story, article: story.article }}>
+        {recap && <RecapOf original={recap.original} whoWent={recap.whoWent} />}
+      </StoryView>
+    );
   }
   const numeric = post?.id ?? null;
   if (!numeric) notFound();
@@ -185,6 +200,8 @@ export default async function EventDetailPage({
 
   const seoSettings = await loadSiteSettings();
   const origin = siteUrl();
+  // An archived promo points at its published recap (Posts 4c).
+  const recap = post?.archived ? await loadPublishedRecap(createAdminClient(), numeric) : null;
 
   return (
     <main className={styles.page}>
@@ -230,6 +247,7 @@ export default async function EventDetailPage({
         </p>
         <h1 className={styles.title}>{entry.title}</h1>
         {entry.description && <p className={styles.dek}>{entry.description}</p>}
+        {recap && <ReadTheRecap recap={recap} />}
       </header>
 
       {/* The meeting template's glance card carries when/where in its own

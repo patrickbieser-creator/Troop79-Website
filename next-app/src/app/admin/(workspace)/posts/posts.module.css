@@ -68,3 +68,10 @@
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
   overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
 }
+
+/* Write the recap… : a short list of radio choices, each with its hint (Posts 4c). */
+.choiceList { border: 0; margin: 0; padding: 0; display: grid; gap: var(--admin-space-3); }
+.choiceLegend { font-weight: var(--admin-weight-semibold); margin-bottom: var(--admin-space-2); }
+.choice { display: flex; gap: var(--admin-space-2); align-items: flex-start; cursor: pointer; }
+.choice input { margin-top: 3px; }
+.choiceHint { display: block; color: var(--admin-gray-600); font-size: var(--admin-text-sm); }

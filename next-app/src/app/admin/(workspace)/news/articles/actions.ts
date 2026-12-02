@@ -11,6 +11,7 @@ import type { Article, ArticleStatus, AuthorRole } from '@/lib/supabase/types';
 import { centralToday, instantToCentral } from '@/lib/dates';
 import { newsCategory, NEWS_POST_COLUMNS, articleFromPost, type NewsPostRow } from '@/lib/news-posts';
 import { revalidatePostPages } from '@/lib/revalidate-posts';
+import { suggestCloneTitle } from '@/lib/post-recap';
 
 /*
  * Posts Phase 3 (Plans/Posts.md): a news story is an undated post. These actions keep the news editor's shape and
@@ -149,7 +150,7 @@ export async function createArticle(formData: FormData): Promise<ActionResult> {
 }
 
 /**
- * Copies a post, prefixing its title with "(Clone) ".
+ * Copies a post. Its title is the clone suggestion (next year when it has one, else "(copy)"; Posts decision 18).
  *
  * The Calendar's Clone is the primary way entries get created there, and News
  * had no equivalent — starting a similar post meant retyping it. Same idea,
@@ -185,7 +186,7 @@ export async function cloneArticle(id: number): Promise<ActionResult> {
   const row = source as unknown as NewsPostRow;
   const src = articleFromPost(row);
 
-  const title = `(Clone) ${src.title}`;
+  const title = suggestCloneTitle(src.title, { markCopy: true });
   const slug = await uniqueSlug(supabase, title);
 
   const { data: created, error } = await supabase

@@ -33,20 +33,13 @@ import { CalendarEntryForm } from '../calendar/entry-form';
 import {
   cloneCalendarEntry,
   createCalendarEntry,
-  deleteCalendarEntry,
   mergeCalendarEntries,
   setEntryPromoted,
   updateCalendarEntry
 } from '../calendar/actions';
-import {
-  archiveArticle,
-  cloneArticle,
-  deleteArticle,
-  publishArticle,
-  setFeatured,
-  unarchiveArticle
-} from '../news/articles/actions';
-import { loadMergeTargets } from './actions';
+import { cloneArticle, publishArticle, setFeatured } from '../news/articles/actions';
+import { archivePost, deletePost, loadMergeTargets, unarchivePost } from './actions';
+import { RecapDialog } from './recap-dialog';
 import { POSTS_PATH, POST_TABS, postsHref, tabHref, type PostsSearchParams } from './posts-url';
 import calendarStyles from '../calendar/calendar.module.css';
 import styles from './posts.module.css';
@@ -141,9 +134,13 @@ export function PostsList({
   const [mergeFor, setMergeFor] = useState<PostRowVM | null>(null);
   const [mergeTargets, setMergeTargets] = useState<MergeTarget[] | null>(null);
 
-  // Delete: a danger dialog naming the consequence; a dated post adds the calendar's dry run as a second step.
+  // Delete (Posts 4c, designed): the server checks first. A post with history can only be archived; otherwise the
+  // danger dialog names the consequence and a second click deletes.
   const delRef = useRef<HTMLDialogElement>(null);
-  const [del, setDel] = useState<{ row: PostRowVM; dryRun: string | null } | null>(null);
+  const [del, setDel] = useState<
+    { row: PostRowVM; phase: 'checking' | 'confirm' | 'blocked'; message: string } | null
+  >(null);
+  const [recapFor, setRecapFor] = useState<PostRowVM | null>(null);
   const [delBusy, setDelBusy] = useState(false);
   useEffect(() => {
     const dlg = delRef.current;
@@ -190,9 +187,12 @@ export function PostsList({
       case 'publish':
         return run(row, () => publishArticle(row.id));
       case 'archive':
-        return run(row, () => archiveArticle(row.id));
+        return run(row, () => archivePost(row.id));
       case 'unarchive':
-        return run(row, () => unarchiveArticle(row.id));
+        return run(row, () => unarchivePost(row.id));
+      case 'recap':
+        setRowErr(null);
+        return setRecapFor(row);
       case 'clone':
         // A story copies as a draft in one click and opens; a dated post asks for the copy's date first.
         if (row.is_dated) return setCloneFor(row);
@@ -201,31 +201,28 @@ export function PostsList({
         return openMerge(row);
       case 'delete':
         setRowErr(null);
-        return setDel({ row, dryRun: null });
+        setDel({ row, phase: 'checking', message: '' });
+        startTransition(async () => {
+          const res = await deletePost(row.id, false);
+          if (res.archiveInstead) return setDel({ row, phase: 'blocked', message: res.error ?? '' });
+          if (res.needsConfirm) return setDel({ row, phase: 'confirm', message: res.consequence ?? '' });
+          setDel(null);
+          setRowErr({ id: row.id, msg: res.error ?? 'Delete failed.' });
+        });
+        return;
     }
   }
 
   function confirmDelete() {
     if (!del) return;
-    const { row, dryRun } = del;
+    const { row } = del;
     setDelBusy(true);
     startTransition(async () => {
-      const res: Result & { needsConfirm?: boolean } = row.is_dated
-        ? await deleteCalendarEntry(row.id, dryRun !== null)
-        : await deleteArticle(row.id);
+      const res = del.phase === 'blocked' ? await archivePost(row.id) : await deletePost(row.id, true);
       setDelBusy(false);
-      if (res.ok) {
-        setDel(null);
-        router.refresh();
-        return;
-      }
-      // The calendar's dry run found attendance or ledger credit: say what, and ask once more.
-      if (res.needsConfirm) {
-        setDel({ row, dryRun: res.error ?? 'Other records reference this post.' });
-        return;
-      }
       setDel(null);
-      setRowErr({ id: row.id, msg: res.error ?? 'Delete failed.' });
+      if (!res.ok) setRowErr({ id: row.id, msg: res.error ?? 'That didn’t work.' });
+      router.refresh();
     });
   }
 
@@ -373,39 +370,54 @@ export function PostsList({
         )}
       </Dialog>
 
-      <Dialog ref={delRef} danger onClose={() => setDel(null)}>
+      <Dialog ref={delRef} danger={del?.phase !== 'blocked'} onClose={() => setDel(null)}>
         {del && (
           <>
             <DialogHeader
-              title={`Delete “${del.row.title}”${del.row.is_dated ? ` (${fmtDate(del.row.entry_date)})` : ''}?`}
-              sub={
-                del.row.is_dated
-                  ? 'It comes off the site and the calendar, and its address stops working. This can’t be undone.'
-                  : 'It comes off the site and its address stops working. This can’t be undone. Archive hides it and keeps it instead.'
+              title={
+                del.phase === 'blocked'
+                  ? `“${del.row.title}” can’t be deleted`
+                  : `Delete “${del.row.title}”${del.row.is_dated ? ` (${fmtDate(del.row.entry_date)})` : ''}?`
               }
             />
             <DialogBody>
-              {del.dryRun !== null ? (
-                <p>{del.dryRun} Delete anyway?</p>
-              ) : del.row.is_dated && del.row.agendaId !== null ? (
-                <p>This post has a meeting agenda: the agenda and its items go with it. Attendance records are kept.</p>
-              ) : del.row.is_dated ? (
-                <p>We check for attendance and ledger credit first, and ask again if there is any.</p>
+              {del.phase === 'checking' ? (
+                <p>Checking what this post holds…</p>
+              ) : del.phase === 'blocked' ? (
+                <p>{del.message} Archive hides it from the lists and the home page; its page still opens.</p>
               ) : (
-                <p>The story, its category and its home page placement are removed.</p>
+                <p>{del.message}</p>
               )}
             </DialogBody>
             <DialogActions>
               <Button size="sm" onClick={() => setDel(null)} disabled={delBusy}>
                 Cancel
               </Button>
-              <Button variant="dangerSolid" onClick={confirmDelete} disabled={delBusy}>
-                {delBusy ? 'Deleting…' : del.dryRun !== null ? 'Delete anyway' : del.row.is_dated ? 'Check and delete' : 'Delete post'}
-              </Button>
+              {del.phase === 'blocked' ? (
+                del.row.archived_at ? null : (
+                  <Button variant="primary" onClick={confirmDelete} disabled={delBusy}>
+                    {delBusy ? 'Archiving…' : 'Archive it instead'}
+                  </Button>
+                )
+              ) : (
+                <Button variant="dangerSolid" onClick={confirmDelete} disabled={delBusy || del.phase === 'checking'}>
+                  {delBusy ? 'Deleting…' : 'Delete post'}
+                </Button>
+              )}
             </DialogActions>
           </>
         )}
       </Dialog>
+
+      <RecapDialog
+        post={recapFor}
+        onClose={() => setRecapFor(null)}
+        onDone={(recapId) => {
+          setRecapFor(null);
+          if (recapId) router.push(`/admin/news/articles/${recapId}`);
+          else router.refresh();
+        }}
+      />
     </>
   );
 }
@@ -440,18 +452,19 @@ function WhenCell({ row }: { row: PostRowVM }) {
 }
 
 function rowOptions(row: PostRowVM): ActionsMenuOption[] {
+  const archive: ActionsMenuOption = row.archived_at
+    ? { value: 'unarchive', label: 'Unarchive' }
+    : { value: 'archive', label: 'Archive' };
   if (row.is_dated) {
-    return [
-      { value: 'clone', label: 'Clone…' },
-      { value: 'merge', label: 'Merge…' },
-      { value: 'delete', label: 'Delete…' }
-    ];
+    const out: ActionsMenuOption[] = [{ value: 'clone', label: 'Clone…' }];
+    // The recap fork (decision 8) once the post's last day has passed; the server refuses a troop meeting.
+    if (row.stageKey === 'past') out.push({ value: 'recap', label: 'Write the recap…' });
+    out.push(archive, { value: 'merge', label: 'Merge…' }, { value: 'delete', label: 'Delete…' });
+    return out;
   }
   const out: ActionsMenuOption[] = [];
   if (!row.archived_at && row.status !== 'published') out.push({ value: 'publish', label: 'Publish' });
-  out.push(row.archived_at ? { value: 'unarchive', label: 'Unarchive' } : { value: 'archive', label: 'Archive' });
-  out.push({ value: 'clone', label: 'Clone' });
-  out.push({ value: 'delete', label: 'Delete…' });
+  out.push(archive, { value: 'clone', label: 'Clone' }, { value: 'delete', label: 'Delete…' });
   return out;
 }
 

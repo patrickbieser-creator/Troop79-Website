@@ -300,6 +300,26 @@ Each ships on its own, and each one puts in place what the next one needs:
 - **B1. Ship authority.** "Complete the plan" is read as the ship word for steps 1–7 (D-404), under the session-65
   gate: lint, typecheck, full suite, build, tech-lead review, qa-lead PASS, then `db push` before the code push.
   Step 8 drops `article_categories` only; the guarded drop of `articles` waits for the soak.
+- **B2. The merged right is `posts.write`** ("Publish posts and pages"): a new id, because it also gates site pages,
+  media and photo albums, which neither old name describes. Its migration only expands: it grants `posts.write`
+  to every holder of either old right and keeps the old rows, so the code that's live during the deploy keeps
+  working. Step 8 re-runs that grant, deletes the old rows, then narrows the CHECK (QA: in that order).
+- **B3. Steps 1 and 2 ship together**: both are small, and step 2 has no migration.
+- **B4. One recap per post.** `recap_of` is a unique (partial) index, `ON DELETE SET NULL`.
+- **B5. "Part of the record" is one SQL function, `posts_history()`**: sign-ups, attendance, live ledger credit,
+  card payments, money and reimbursements. Delete refuses while it's non-null and offers Archive instead. An empty
+  signup, an agenda or a menu still deletes, and the confirm names them. It's enforced in the server action, not by a
+  DB delete trigger: Merge and test fixtures delete entries legitimately.
+- **B6. A troop meeting has no recap** (its strip leads to roll call; decision 14). Recap is offered from the Past
+  stage only.
+- **B7. Recap title** is "<title> Recap". The recap is an undated draft that copies the story, hero and category, and
+  the promo is archived in the same action.
+- **B8. Clone's title suggestion only bumps a year** ("HAT 2027" → "HAT 2028"). With no year, a dated post keeps
+  its title (its date tells the copies apart, and weekly meetings keep their name), and a story gets "(copy)". The
+  dated Clone dialog gains an editable Title field.
+- **B9. Who went on a recap**: anyone on the scout roster, and any guest (a guest may be a child), is named the
+  scout way (`troopScoutName`); everyone else by full name; test people never.
+- **B10. Archive is one action for every post** (`archivePost`), replacing the story-only archive in the list.
 
 ## Notes
 

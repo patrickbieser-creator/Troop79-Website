@@ -49,7 +49,14 @@ export function storyMetadata({ article, preview }: Story): Metadata {
   };
 }
 
-export async function StoryView({ story }: { story: Story & { article: NonNullable<Story['article']> } }) {
+export async function StoryView({
+  story,
+  children
+}: {
+  story: Story & { article: NonNullable<Story['article']> };
+  /** Below the story: a recap's planning link and who went (Posts 4c). */
+  children?: React.ReactNode;
+}) {
   const { article, preview } = story;
 
   /* Article structured data (2026-08-22) — the node that lets a story appear
@@ -115,6 +122,8 @@ export async function StoryView({ story }: { story: Story & { article: NonNullab
       )}
 
       <ArticleBody body={article.body} />
+
+      {children}
 
       {article.categories.length > 0 && (
         <div className={styles.tagRow}>

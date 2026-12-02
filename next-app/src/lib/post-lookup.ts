@@ -29,10 +29,23 @@ export async function loadPostSlugs(ids: readonly number[]): Promise<Map<number,
 
 /** A post by slug, with whether it has a date: the post page renders a dated post as an event and an undated one as a
  *  story (Phase 3). Any status — each template applies its own visibility rule. */
-export async function loadPostBySlug(slug: string): Promise<{ id: number; isDated: boolean } | null> {
-  const { data, error } = await createAdminClient().from('calendar_entries').select('id, is_dated').eq('slug', slug).maybeSingle();
+export async function loadPostBySlug(
+  slug: string
+): Promise<{ id: number; isDated: boolean; recapOf: number | null; archived: boolean } | null> {
+  const { data, error } = await createAdminClient()
+    .from('calendar_entries')
+    .select('id, is_dated, recap_of, archived_at')
+    .eq('slug', slug)
+    .maybeSingle();
   if (error) throw new Error(`post lookup by slug: ${error.message}`);
-  return data ? { id: data.id as number, isDated: data.is_dated as boolean } : null;
+  return data
+    ? {
+        id: data.id as number,
+        isDated: data.is_dated as boolean,
+        recapOf: (data.recap_of as number | null) ?? null,
+        archived: data.archived_at != null
+      }
+    : null;
 }
 
 /** Where an old /news/<slug> address goes: the post it became (post_redirects, permanent), or a post that now holds
