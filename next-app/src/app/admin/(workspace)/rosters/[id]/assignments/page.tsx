@@ -25,7 +25,7 @@ export default async function AssignmentsPage({
     <>
       <PageTitle
         back={{
-          crumbs: [{ label: 'Calendar', href: '/admin/calendar' }, { label: String(data.entry.title), href: `/admin/calendar/${data.nav.entryId}?tab=signup` }],
+          crumbs: [{ label: 'Posts', href: '/admin/posts' }, { label: String(data.entry.title), href: `/admin/calendar/${data.nav.entryId}?tab=signup` }],
           current: 'Rides & assignments'
         }}
         title={`${data.entry.title} — Rides & assignments`}

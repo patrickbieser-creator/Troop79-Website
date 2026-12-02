@@ -80,5 +80,6 @@ export async function submitStoryAction(formData: FormData): Promise<SubmitResul
   if (error) return { ok: false, error: `Could not save that: ${error.message}` };
 
   revalidatePath('/admin/news/articles');
+  revalidatePath('/admin/posts');
   return { ok: true };
 }

@@ -10,6 +10,7 @@ import { revalidatePostPages } from '@/lib/revalidate-posts';
 
 function revalidateNews() {
   revalidatePath('/admin/news/articles');
+  revalidatePath('/admin/posts');
   revalidatePath('/');
   revalidatePath('/events');
 }

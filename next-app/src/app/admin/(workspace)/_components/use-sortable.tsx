@@ -82,7 +82,8 @@ export function SortHeader<K extends string>({
   toggle,
   align,
   idleArrow = true,
-  title
+  title,
+  className
 }: {
   label: string;
   colKey: K;
@@ -96,12 +97,14 @@ export function SortHeader<K extends string>({
   idleArrow?: boolean;
   /** Header tooltip (a legend for coded columns, e.g. the roster's Class). */
   title?: string;
+  /** Extra class on the <th> — a screen's responsive hide (Posts list). */
+  className?: string;
 }) {
   const active = sortKey === colKey;
   return (
     <th
       aria-sort={active ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
-      className={align === 'right' ? styles.alignRight : undefined}
+      className={[align === 'right' ? styles.alignRight : null, className].filter(Boolean).join(' ') || undefined}
       title={title}
     >
       <button type="button" className={styles.sortBtn} onClick={() => toggle(colKey)}>

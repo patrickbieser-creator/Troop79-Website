@@ -37,7 +37,7 @@ export default async function EventMoneyPage({ params }: { params: Promise<{ id:
     <>
       <PageTitle
         back={{
-          crumbs: [{ label: 'Calendar', href: '/admin/calendar' }, { label: String(s.calendar_entries.title), href: `/admin/calendar/${nav.entryId}?tab=signup` }],
+          crumbs: [{ label: 'Posts', href: '/admin/posts' }, { label: String(s.calendar_entries.title), href: `/admin/calendar/${nav.entryId}?tab=signup` }],
           current: 'Money'
         }}
         title={`${s.calendar_entries.title} — Money`}

@@ -246,7 +246,7 @@ export function MeetingEditor({
               <BackNav
                 back={{
                   crumbs: [
-                    { label: 'Calendar', href: '/admin/calendar' },
+                    { label: 'Posts', href: '/admin/posts' },
                     { label: meeting.title, href: `/admin/calendar/${entry.id}?tab=agenda` }
                   ],
                   current: 'Agenda'

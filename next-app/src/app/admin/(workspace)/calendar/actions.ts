@@ -20,6 +20,7 @@ type ActionResult = { ok: boolean; error?: string };
 
 function revalidateCalendar(entryId?: number) {
   revalidatePath('/admin/calendar');
+  revalidatePath('/admin/posts');
   revalidatePath('/events');
   revalidatePath('/calendar.ics');
   if (entryId) {

@@ -10,5 +10,5 @@
 import { redirect } from 'next/navigation';
 
 export default function EventManagementRedirect() {
-  redirect('/admin/calendar');
+  redirect('/admin/posts');
 }

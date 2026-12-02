@@ -1,0 +1,547 @@
+'use client';
+
+/**
+ * Admin › Posts — the one list (Plans/Posts.md, Phase 4a; UX target prototypes/posts/admin-posts-list.html). Replaces
+ * the News list and the Calendar list: stories and dated posts in one table, tabbed by where each post is in its life.
+ *
+ * Server-listed: every filter is in the URL (useUrlSearch, the News list's pattern), the page reads one tab at a time.
+ * Row actions dispatch to the EXISTING server actions by kind — the news actions for a story, the calendar actions for
+ * a dated post — and reuse the calendar list's Clone dialog, Merge panel and Add Event form.
+ */
+
+import { Fragment, useEffect, useRef, useState, useTransition } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import type { CalendarCategoryRow } from '@/lib/calendar-categories';
+import type { PostsListRow, PostsSort } from '@/lib/posts-list';
+import type { PostTab, StageKey } from '@/lib/post-stage';
+import { dateHover, dateLabel, goingLabel } from '@/lib/calendar-list';
+import { postPath } from '@/lib/post-paths';
+import { fmtDate } from '@/lib/format-date';
+import { useUrlSearch } from '../_components/use-url-search';
+import { TabStrip } from '../_components/tab-strip';
+import { SortHeader } from '../_components/use-sortable';
+import { ActionsMenu, type ActionsMenuOption } from '../_components/actions-menu';
+import { Badge, type BadgeVariant } from '../_components/badge';
+import { Notice } from '../_components/notice';
+import { Dialog, DialogHeader, DialogBody, DialogActions } from '../_components/dialog';
+import { HelpBadge } from '../../_components/help-badge';
+import { Button } from '../../_components/button';
+import { StatusPills } from '../calendar/status-pills';
+import { CloneForm, MergePanel, type MergeTarget } from '../calendar/entry-list-actions';
+import { CalendarEntryForm } from '../calendar/entry-form';
+import {
+  cloneCalendarEntry,
+  createCalendarEntry,
+  deleteCalendarEntry,
+  mergeCalendarEntries,
+  setEntryPromoted,
+  updateCalendarEntry
+} from '../calendar/actions';
+import {
+  archiveArticle,
+  cloneArticle,
+  deleteArticle,
+  publishArticle,
+  setFeatured,
+  unarchiveArticle
+} from '../news/articles/actions';
+import { loadMergeTargets } from './actions';
+import { POSTS_PATH, POST_TABS, postsHref, tabHref, type PostsSearchParams } from './posts-url';
+import calendarStyles from '../calendar/calendar.module.css';
+import styles from './posts.module.css';
+
+/** One row as the page hands it over: the post plus its layers (agenda, signup, roll call) and its derived stage. */
+export interface PostRowVM extends PostsListRow {
+  stageKey: StageKey;
+  stageLabel: string;
+  agendaId: number | null;
+  agendaStatus: string | null;
+  signupId: number | null;
+  signupStatus: string | null;
+  attendance: { scouts: number; adults: number } | null;
+  going: number | null;
+}
+
+const STAGE_TONE: Record<StageKey, BadgeVariant> = {
+  draft: 'neutral',
+  proposed: 'warning',
+  news: 'info',
+  open: 'success',
+  upcoming: 'info',
+  happening: 'success',
+  past: 'muted',
+  archived: 'muted'
+};
+
+/** "Nothing here yet" — the empty state carries what the tab is for. "Nothing matches" is separate. */
+const EMPTY: Record<PostTab, string> = {
+  drafts: 'No drafts. New post starts one.',
+  proposed: 'Nothing waiting. Stories families and scouts send in land here.',
+  news: 'No news posts yet.',
+  upcoming: 'Nothing coming up.',
+  past: 'Nothing past yet.',
+  archived: 'Nothing archived. Archiving hides a post from the site without deleting it.'
+};
+
+type Result = { ok: boolean; error?: string };
+
+interface Props {
+  rows: PostRowVM[];
+  /** The page's query, so tab links keep the search and category. */
+  sp: PostsSearchParams;
+  tab: PostTab;
+  counts: Record<PostTab, number>;
+  q: string;
+  category: string;
+  meetings: boolean;
+  meetingsHidden: number;
+  sort: PostsSort;
+  dir: 'asc' | 'desc';
+  categories: CalendarCategoryRow[];
+  canCalendar: boolean;
+  canNews: boolean;
+  newOpen: boolean;
+}
+
+export function PostsList({
+  rows,
+  sp,
+  tab,
+  counts,
+  q,
+  category,
+  meetings,
+  meetingsHidden,
+  sort,
+  dir,
+  categories,
+  canCalendar,
+  canNews,
+  newOpen
+}: Props) {
+  const router = useRouter();
+  const { setText, push, inputProps } = useUrlSearch({ path: POSTS_PATH, q, resetPage: true, keepScroll: true });
+  const [, startTransition] = useTransition();
+  const [busyId, setBusyId] = useState<number | null>(null);
+  const [rowErr, setRowErr] = useState<{ id: number; msg: string } | null>(null);
+
+  // Clone (dated) and New event share one dialog, as on the Calendar list.
+  const formRef = useRef<HTMLDialogElement>(null);
+  const [cloneFor, setCloneFor] = useState<PostRowVM | null>(null);
+  const formOpen = (newOpen && canCalendar) || cloneFor !== null;
+  useEffect(() => {
+    const dlg = formRef.current;
+    if (!dlg) return;
+    if (formOpen && !dlg.open) dlg.showModal();
+    if (!formOpen && dlg.open) dlg.close();
+  }, [formOpen]);
+  function closeForm() {
+    setCloneFor(null);
+    // Back to the exact list it was opened from (push would also reset the page).
+    if (newOpen) router.push(postsHref(sp, { new: null }), { scroll: false });
+  }
+
+  const [mergeFor, setMergeFor] = useState<PostRowVM | null>(null);
+  const [mergeTargets, setMergeTargets] = useState<MergeTarget[] | null>(null);
+
+  // Delete: a danger dialog naming the consequence; a dated post adds the calendar's dry run as a second step.
+  const delRef = useRef<HTMLDialogElement>(null);
+  const [del, setDel] = useState<{ row: PostRowVM; dryRun: string | null } | null>(null);
+  const [delBusy, setDelBusy] = useState(false);
+  useEffect(() => {
+    const dlg = delRef.current;
+    if (!dlg) return;
+    if (del && !dlg.open) dlg.showModal();
+    if (!del && dlg.open) dlg.close();
+  }, [del]);
+
+  const filtering = q !== '' || category !== '';
+
+  /** Failures render inline on the row, never in an alert you must dismiss before you can see which row it was. */
+  function run(row: PostRowVM, action: () => Promise<Result & { id?: number }>, after?: (id?: number) => void) {
+    setBusyId(row.id);
+    setRowErr(null);
+    startTransition(async () => {
+      const res = await action();
+      setBusyId(null);
+      if (!res.ok) {
+        setRowErr({ id: row.id, msg: res.error ?? 'That action failed.' });
+        return;
+      }
+      if (after) after(res.id);
+      else router.refresh();
+    });
+  }
+
+  function openMerge(row: PostRowVM) {
+    setMergeFor(row);
+    setMergeTargets(null);
+    setRowErr(null);
+    startTransition(async () => {
+      const res = await loadMergeTargets(row.id, row.entry_date);
+      if (!res.ok) {
+        setMergeFor(null);
+        setRowErr({ id: row.id, msg: res.error ?? 'Could not load the entries to merge into.' });
+        return;
+      }
+      setMergeTargets(res.targets ?? []);
+    });
+  }
+
+  function onAction(row: PostRowVM, action: string) {
+    switch (action) {
+      case 'publish':
+        return run(row, () => publishArticle(row.id));
+      case 'archive':
+        return run(row, () => archiveArticle(row.id));
+      case 'unarchive':
+        return run(row, () => unarchiveArticle(row.id));
+      case 'clone':
+        // A story copies as a draft in one click and opens; a dated post asks for the copy's date first.
+        if (row.is_dated) return setCloneFor(row);
+        return run(row, () => cloneArticle(row.id), (id) => (id ? router.push(`/admin/news/articles/${id}`) : router.refresh()));
+      case 'merge':
+        return openMerge(row);
+      case 'delete':
+        setRowErr(null);
+        return setDel({ row, dryRun: null });
+    }
+  }
+
+  function confirmDelete() {
+    if (!del) return;
+    const { row, dryRun } = del;
+    setDelBusy(true);
+    startTransition(async () => {
+      const res: Result & { needsConfirm?: boolean } = row.is_dated
+        ? await deleteCalendarEntry(row.id, dryRun !== null)
+        : await deleteArticle(row.id);
+      setDelBusy(false);
+      if (res.ok) {
+        setDel(null);
+        router.refresh();
+        return;
+      }
+      // The calendar's dry run found attendance or ledger credit: say what, and ask once more.
+      if (res.needsConfirm) {
+        setDel({ row, dryRun: res.error ?? 'Other records reference this post.' });
+        return;
+      }
+      setDel(null);
+      setRowErr({ id: row.id, msg: res.error ?? 'Delete failed.' });
+    });
+  }
+
+  function toggleSort(key: PostsSort) {
+    const next = sort === key ? (dir === 'asc' ? 'desc' : 'asc') : 'asc';
+    push({ sort: key, dir: next });
+  }
+
+  return (
+    <>
+      <TabStrip
+        className={styles.tabsRow}
+        ariaLabel="Posts"
+        activeKey={tab}
+        items={POST_TABS.map((t) => ({ key: t.key, label: t.label, count: counts[t.key], href: tabHref(sp, t.key) }))}
+      />
+
+      <div className={styles.toolbar}>
+        <input
+          type="search"
+          className={styles.search}
+          placeholder="Search by title…"
+          aria-label="Search posts"
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') setText('');
+          }}
+          {...inputProps}
+        />
+        <select
+          className={styles.select}
+          aria-label="Filter by category"
+          value={category}
+          onChange={(e) => push({ category: e.target.value })}
+        >
+          <option value="">All categories</option>
+          {categories.map((c) => (
+            <option key={c.label} value={c.label}>
+              {c.label}
+            </option>
+          ))}
+        </select>
+        {tab === 'upcoming' && (
+          <>
+            <label className={styles.check}>
+              <input type="checkbox" checked={meetings} onChange={(e) => push({ meetings: e.target.checked ? '1' : null })} />
+              Include meetings
+            </label>
+            {!meetings && meetingsHidden > 0 && (
+              <span className={styles.meta} aria-live="polite">
+                {meetingsHidden} {meetingsHidden === 1 ? 'meeting' : 'meetings'} hidden
+              </span>
+            )}
+          </>
+        )}
+      </div>
+
+      <div className={styles.tableWrap} role="tabpanel">
+        <table className={styles.table}>
+          <thead>
+            <tr>
+              <SortHeader label="When" colKey="when" sortKey={sort} sortDir={dir} toggle={toggleSort} />
+              <SortHeader label="Title" colKey="title" sortKey={sort} sortDir={dir} toggle={toggleSort} />
+              <SortHeader label="Category" colKey="category" sortKey={sort} sortDir={dir} toggle={toggleSort} className={styles.hideMd} />
+              <th className={styles.hideSm}>Stage</th>
+              <th className={styles.hideMd}>
+                Status <HelpBadge id="calendar.status" />
+              </th>
+              <th className={`${styles.numCell} ${styles.hideMd}`}>
+                Going <HelpBadge id="calendar.going" />
+              </th>
+              <SortHeader label="Author" colKey="author" sortKey={sort} sortDir={dir} toggle={toggleSort} className={styles.hideMd} />
+              <th className={styles.hideMd}>Home page</th>
+              <th className={styles.actionsCell}>
+                <span className={styles.srOnly}>Actions</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.length === 0 ? (
+              <tr>
+                <td colSpan={9} className={styles.empty}>
+                  {filtering
+                    ? 'No posts match that search or category in this tab.'
+                    : tab === 'upcoming' && meetingsHidden > 0
+                      ? `Nothing coming up but meetings. Tick Include meetings to see ${meetingsHidden === 1 ? 'it' : 'them'}.`
+                      : EMPTY[tab]}
+                </td>
+              </tr>
+            ) : (
+              rows.map((row) => (
+                <Fragment key={row.id}>
+                  <PostRow
+                    row={row}
+                    canCalendar={canCalendar}
+                    canNews={canNews}
+                    busy={busyId === row.id}
+                    error={rowErr?.id === row.id ? rowErr.msg : null}
+                    mergeOpen={mergeFor !== null}
+                    onAction={(a) => onAction(row, a)}
+                    onHomePage={(on) =>
+                      run(row, () => (row.is_dated ? setEntryPromoted(row.id, on) : setFeatured(row.id, on, row.featured_order ?? 0)))
+                    }
+                  />
+                  {mergeFor?.id === row.id && (
+                    <tr className={styles.mergeRow}>
+                      <td colSpan={9}>
+                        <MergePanel
+                          key={row.id}
+                          source={row}
+                          targets={mergeTargets}
+                          onMerge={mergeCalendarEntries}
+                          onCancel={() => setMergeFor(null)}
+                          onDone={() => {
+                            setMergeFor(null);
+                            router.refresh();
+                          }}
+                        />
+                      </td>
+                    </tr>
+                  )}
+                </Fragment>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      <Dialog ref={formRef} onClose={closeForm}>
+        {newOpen && canCalendar && !cloneFor && (
+          <CalendarEntryForm
+            key="new"
+            row={null}
+            categories={categories}
+            onCreate={createCalendarEntry}
+            onUpdate={updateCalendarEntry}
+            onClose={closeForm}
+          />
+        )}
+        {cloneFor && (
+          <CloneForm
+            key={`clone-${cloneFor.id}`}
+            source={cloneFor}
+            onClone={cloneCalendarEntry}
+            onClose={closeForm}
+            onDone={(id) => router.push(`/admin/calendar/${id}`)}
+          />
+        )}
+      </Dialog>
+
+      <Dialog ref={delRef} danger onClose={() => setDel(null)}>
+        {del && (
+          <>
+            <DialogHeader
+              title={`Delete “${del.row.title}”${del.row.is_dated ? ` (${fmtDate(del.row.entry_date)})` : ''}?`}
+              sub={
+                del.row.is_dated
+                  ? 'It comes off the site and the calendar, and its address stops working. This can’t be undone.'
+                  : 'It comes off the site and its address stops working. This can’t be undone. Archive hides it and keeps it instead.'
+              }
+            />
+            <DialogBody>
+              {del.dryRun !== null ? (
+                <p>{del.dryRun} Delete anyway?</p>
+              ) : del.row.is_dated && del.row.agendaId !== null ? (
+                <p>This post has a meeting agenda: the agenda and its items go with it. Attendance records are kept.</p>
+              ) : del.row.is_dated ? (
+                <p>We check for attendance and ledger credit first, and ask again if there is any.</p>
+              ) : (
+                <p>The story, its category and its home page placement are removed.</p>
+              )}
+            </DialogBody>
+            <DialogActions>
+              <Button size="sm" onClick={() => setDel(null)} disabled={delBusy}>
+                Cancel
+              </Button>
+              <Button variant="dangerSolid" onClick={confirmDelete} disabled={delBusy}>
+                {delBusy ? 'Deleting…' : del.dryRun !== null ? 'Delete anyway' : del.row.is_dated ? 'Check and delete' : 'Delete post'}
+              </Button>
+            </DialogActions>
+          </>
+        )}
+      </Dialog>
+    </>
+  );
+}
+
+/** When the post is: its days for a dated post, else where the story is in its life. */
+function WhenCell({ row }: { row: PostRowVM }) {
+  if (row.is_dated) {
+    return (
+      <td className={styles.whenCell} title={dateHover(row)}>
+        {dateLabel(row.entry_date, row.end_date)}
+        {row.status !== 'published' && <span className={styles.sub}>Not published</span>}
+      </td>
+    );
+  }
+  if (row.status === 'pending') {
+    return (
+      <td className={styles.whenCell}>
+        {fmtDate(row.created_at)}
+        {row.author_name && <span className={styles.sub}>by {row.author_name}</span>}
+      </td>
+    );
+  }
+  return (
+    <td className={styles.whenCell}>
+      {row.status === 'published' && row.published_at ? (
+        `Published ${fmtDate(row.published_at)}`
+      ) : (
+        <span className={styles.muted}>Not published</span>
+      )}
+    </td>
+  );
+}
+
+function rowOptions(row: PostRowVM, canCalendar: boolean, canNews: boolean): ActionsMenuOption[] {
+  if (row.is_dated) {
+    if (!canCalendar) return [];
+    return [
+      { value: 'clone', label: 'Clone…' },
+      { value: 'merge', label: 'Merge…' },
+      { value: 'delete', label: 'Delete…' }
+    ];
+  }
+  if (!canNews) return [];
+  const out: ActionsMenuOption[] = [];
+  if (!row.archived_at && row.status !== 'published') out.push({ value: 'publish', label: 'Publish' });
+  out.push(row.archived_at ? { value: 'unarchive', label: 'Unarchive' } : { value: 'archive', label: 'Archive' });
+  out.push({ value: 'clone', label: 'Clone' });
+  out.push({ value: 'delete', label: 'Delete…' });
+  return out;
+}
+
+function PostRow({
+  row,
+  canCalendar,
+  canNews,
+  busy,
+  error,
+  mergeOpen,
+  onAction,
+  onHomePage
+}: {
+  row: PostRowVM;
+  canCalendar: boolean;
+  canNews: boolean;
+  busy: boolean;
+  error: string | null;
+  mergeOpen: boolean;
+  onAction: (action: string) => void;
+  onHomePage: (on: boolean) => void;
+}) {
+  // The title opens the post's editor — by kind, and only for someone who may edit that kind.
+  const editHref = row.is_dated
+    ? canCalendar
+      ? `/admin/calendar/${row.id}`
+      : null
+    : canNews
+      ? `/admin/news/articles/${row.id}`
+      : null;
+  const canHome = row.is_dated ? canCalendar : canNews;
+  const homeOn = row.is_dated ? row.show_on_homepage : row.featured;
+  const options = rowOptions(row, canCalendar, canNews).map((o) =>
+    o.value === 'merge' && mergeOpen ? { ...o, disabled: true } : o
+  );
+
+  return (
+    <tr className={styles.rowLink}>
+      <WhenCell row={row} />
+      <td className={styles.titleCell}>
+        {editHref ? <Link href={editHref}>{row.title}</Link> : <span className={styles.titleText}>{row.title}</span>}
+        <span className={styles.slug}>{postPath(row.slug)}</span>
+        {error && <Notice>{error}</Notice>}
+      </td>
+      <td className={`${styles.muted} ${styles.nowrap} ${styles.hideMd}`}>{row.category}</td>
+      <td className={`${styles.nowrap} ${styles.hideSm}`}>
+        <Badge variant={STAGE_TONE[row.stageKey]}>{row.stageLabel}</Badge>
+      </td>
+      <td className={`${styles.nowrap} ${styles.hideMd}`}>
+        {/* A story has no layers: four empty slots keep the column lined up. */}
+        <StatusPills row={row} empty={!row.is_dated} />
+      </td>
+      <td className={`${styles.numCell} ${styles.hideMd}`} title={row.going ? `${row.going} going` : undefined}>
+        {goingLabel(row.going)}
+      </td>
+      <td className={`${styles.nowrap} ${styles.hideMd}`}>{row.author_name ?? <span className={styles.muted}>—</span>}</td>
+      <td className={`${styles.nowrap} ${styles.hideMd}`}>
+        <input
+          type="checkbox"
+          checked={homeOn}
+          disabled={busy || !canHome}
+          aria-label={row.is_dated ? `Promote ${row.title} to the home page` : `Feature ${row.title} on the home page`}
+          onChange={(e) => onHomePage(e.target.checked)}
+        />
+        {/* Hero is a stronger form of promoted: shown only while promotion is on, where it takes effect. */}
+        {row.is_dated && row.show_on_homepage && row.featured && (
+          <span className={calendarStyles.heroTag} title="Takes the home page hero slot for its promotion window">
+            Hero
+          </span>
+        )}
+      </td>
+      <td className={styles.actionsCell}>
+        {options.length > 0 && (
+          <ActionsMenu
+            options={options}
+            onAction={onAction}
+            placeholder="⋯"
+            ariaLabel={`Actions for ${row.title}${row.is_dated ? `, ${dateLabel(row.entry_date, row.end_date)}` : ''}`}
+            disabled={busy}
+          />
+        )}
+      </td>
+    </tr>
+  );
+}

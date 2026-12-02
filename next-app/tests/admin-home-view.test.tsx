@@ -65,7 +65,7 @@ describe('Home', () => {
   it('Shortcuts_PinsFirst_ThenMostOpened', async () => {
     await renderHome();
     const tiles = screen.getByRole('region', { name: 'Your shortcuts' }).querySelectorAll('a[href]:not([href="/admin/pins"])');
-    expect([...tiles].map((a) => a.textContent)).toEqual(['Financial LedgerMoney · pinned', 'CalendarWebsite Content · opened 9 times in 30 days']);
+    expect([...tiles].map((a) => a.textContent)).toEqual(['Financial LedgerMoney · pinned', 'PostsWebsite Content · opened 9 times in 30 days']);
   });
 
   it('AtAGlance_StreamsBesideTheReportsShelf', async () => {

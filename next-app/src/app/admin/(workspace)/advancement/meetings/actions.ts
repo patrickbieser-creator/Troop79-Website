@@ -18,6 +18,7 @@ type CreateResult = { ok: boolean; error?: string; id?: number };
 function revalidateMeetings(meetingId?: number, entryId?: number) {
   revalidatePath('/admin/advancement/meetings');
   revalidatePath('/admin/calendar');
+  revalidatePath('/admin/posts');
   if (meetingId) revalidatePath(`/admin/advancement/meetings/${meetingId}`);
   if (entryId) {
     revalidatePath(`/admin/calendar/${entryId}`);

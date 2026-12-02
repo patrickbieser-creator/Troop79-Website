@@ -1,0 +1,71 @@
+/* Admin › Posts list (Plans/Posts.md, Phase 4a). DataTable · Card from the shared sheet; this file keeps only the
+   screen's extras: the toolbar row, the two-line title and when cells, and the responsive column hides that keep a
+   375px phone from scrolling sideways. Tokens only. */
+
+.headActions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--admin-space-4); }
+
+.notice { margin-bottom: var(--admin-space-6); }
+
+.tabsRow { margin-bottom: var(--admin-space-4); }
+
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--admin-space-4); margin-bottom: var(--admin-space-6); }
+.search, .select {
+  border: 1px solid var(--admin-gray-300);
+  border-radius: var(--admin-radius-sm);
+  padding: 7px 10px; /* off-scale: matches the News and Calendar toolbars */
+  font-family: inherit;
+  font-size: var(--admin-text-md);
+  background: var(--admin-field-bg);
+  color: var(--admin-gray-700);
+  min-height: 34px; /* off-scale: matches the News and Calendar toolbars */
+  max-width: 100%;
+}
+.search:focus, .select:focus { outline: none; border-color: var(--admin-navy); }
+.search { width: 240px; }
+.check { display: inline-flex; align-items: center; gap: var(--admin-space-3); font-size: var(--admin-text-md); color: var(--admin-gray-700); cursor: pointer; }
+.meta { font-size: var(--admin-text-sm); color: var(--admin-gray-500); }
+
+/* DataTable · Card — shared rules in _components/data-table.module.css. */
+.tableWrap { composes: cardWrap from '../_components/data-table.module.css'; }
+.table { composes: card from '../_components/data-table.module.css'; }
+.rowLink { composes: rowLink from '../_components/data-table.module.css'; }
+.actionsCell { composes: actionsCell from '../_components/data-table.module.css'; }
+.numCell { composes: numCell from '../_components/data-table.module.css'; }
+.empty { composes: empty from '../_components/data-table.module.css'; }
+.table.table td { vertical-align: top; }
+
+.whenCell { white-space: nowrap; color: var(--admin-gray-700); }
+.sub { display: block; font-size: var(--admin-text-xs); color: var(--admin-gray-500); }
+.titleCell { width: 100%; min-width: 0; }
+/* Wide screens: the title gets room before the short columns do (it wrapped to one word a line at 1280). */
+@media (min-width: 901px) {
+  .titleCell { min-width: 16rem; }
+}
+.titleCell a { color: var(--admin-navy); font-weight: var(--admin-weight-semibold); }
+.titleCell a:hover { text-decoration: underline; }
+.titleText { font-weight: var(--admin-weight-semibold); color: var(--admin-gray-900); }
+.slug { display: block; font-family: var(--admin-font-mono); font-size: var(--admin-text-2xs); color: var(--admin-gray-500); overflow-wrap: anywhere; }
+.muted { color: var(--admin-gray-500); }
+.nowrap { white-space: nowrap; }
+.mergeRow td { background: var(--admin-form-bg); }
+
+.pager { display: flex; flex-wrap: wrap; align-items: center; gap: var(--admin-space-5); margin-top: var(--admin-space-8); font-size: var(--admin-text-md); color: var(--admin-gray-500); }
+/* Only pointer-events: it is what actually blocks a disabled Link. */
+.pagerBtnDisabled { pointer-events: none; }
+
+.frontPage { margin-top: var(--admin-space-10); }
+
+/* Secondary columns go first on narrow screens: When · Title · Stage · ⋯ stay; on a phone, When · Title · ⋯. */
+@media (max-width: 900px) {
+  .hideMd { display: none; }
+}
+@media (max-width: 560px) {
+  .hideSm { display: none; }
+  .whenCell { white-space: normal; }
+  .search { width: 100%; }
+}
+
+.srOnly {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}

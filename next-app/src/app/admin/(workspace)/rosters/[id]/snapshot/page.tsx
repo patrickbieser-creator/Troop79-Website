@@ -42,7 +42,7 @@ export default async function SnapshotWorkspacePage({
     <>
       <PageTitle
         back={{
-          crumbs: [{ label: 'Calendar', href: '/admin/calendar' }, { label: String(s.calendar_entries.title), href: `/admin/calendar/${nav.entryId}?tab=signup` }],
+          crumbs: [{ label: 'Posts', href: '/admin/posts' }, { label: String(s.calendar_entries.title), href: `/admin/calendar/${nav.entryId}?tab=signup` }],
           current: 'Snapshot'
         }}
         title={`${s.calendar_entries.title} — Snapshot`}

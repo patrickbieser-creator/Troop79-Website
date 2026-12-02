@@ -13,5 +13,5 @@
 import { redirect } from 'next/navigation';
 
 export default function EventSignupsRedirect() {
-  redirect('/admin/calendar');
+  redirect('/admin/posts');
 }

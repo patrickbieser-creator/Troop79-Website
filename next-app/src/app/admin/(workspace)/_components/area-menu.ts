@@ -160,6 +160,13 @@ const NO_GROUP_PATHS: readonly string[] = ['/admin/everything', '/admin/pins'];
  * under, and that feature's own area), never by a URL prefix rule: Ledger Audit's route is under /admin/utilities but
  * it belongs to Money. Home lights only on /admin itself. Planner links never light a group: they leave the workspace.
  */
+/** Detail screens whose list moved (Posts, Phase 4a): /admin/calendar/<id> and /admin/news/articles/<id> are posts,
+ *  opened from /admin/posts, but their paths no longer sit under that list's href. */
+const DETAIL_PREFIX_AREA: Readonly<Record<string, Area>> = {
+  '/admin/calendar': 'content',
+  '/admin/news/articles': 'content'
+};
+
 export function activeAreaFor(pathname: string, features: readonly Feature[] = FEATURES): Area | null {
   if (pathname === '/admin') return 'home';
   if (NO_GROUP_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return null;
@@ -175,7 +182,9 @@ export function activeAreaFor(pathname: string, features: readonly Feature[] = F
       bestLen = p.length;
     }
   }
-  return best?.area ?? null;
+  if (best) return best.area;
+  const moved = Object.keys(DETAIL_PREFIX_AREA).find((p) => pathname === p || pathname.startsWith(`${p}/`));
+  return moved ? DETAIL_PREFIX_AREA[moved] : null;
 }
 
 /** "Needs you today" rows → the group whose rail entry carries their count. Informational rows count nowhere. */

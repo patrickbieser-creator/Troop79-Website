@@ -6,17 +6,17 @@ import { useRouter } from 'next/navigation';
 import { useUrlSearch } from '../_components/use-url-search';
 import type { CalendarCategoryRow } from '@/lib/calendar-categories';
 import { splitByTab } from '@/lib/calendar-tabs';
-import { PILL_COLUMNS, authorInitials, dateHover, dateLabel, goingLabel, statusPills, truncate } from '@/lib/calendar-list';
-import { DatePickerField } from '../_components/date-picker-field';
+import { authorInitials, dateHover, dateLabel, goingLabel, truncate } from '@/lib/calendar-list';
 import { TabStrip } from '../_components/tab-strip';
 import { AddButton } from '../_components/add-button';
 import { Notice } from '../_components/notice';
-import { Dialog, DialogHeader, DialogBody, DialogActions } from '../_components/dialog';
+import { Dialog } from '../_components/dialog';
 import { SortHeader, useSortable } from '../_components/use-sortable';
 import { HelpBadge } from '../../_components/help-badge';
 import { Button } from '../../_components/button';
 import { CalendarEntryForm, type CalendarEntryRow } from './entry-form';
-import type { CalendarEntryMergePlan } from '@/lib/calendar-admin';
+import { CloneForm, MergePanel, type CloneResult, type MergeResult } from './entry-list-actions';
+import { StatusPills } from './status-pills';
 import styles from './calendar.module.css';
 
 import { fmtDate } from '@/lib/format-date';
@@ -42,8 +42,6 @@ function calendarValue(row: CalendarEntryRow, key: CalColKey): unknown {
 }
 
 type ActionResult = { ok: boolean; error?: string };
-type CloneResult = { ok: boolean; error?: string; id?: number };
-type MergeResult = ActionResult & { needsConfirm?: boolean; plan?: CalendarEntryMergePlan };
 
 interface Props {
   rows: CalendarEntryRow[];
@@ -118,18 +116,9 @@ export function CalendarEditor({
   const [rowErr, setRowErr] = useState<{ id: number; msg: string } | null>(null);
   const [, startTransition] = useTransition();
 
-  /**
-   * Merge — the alternative to Delete for genuine duplicates. The row being
-   * acted on is always the one that goes away (loseId); mergeTarget is the
-   * entry it merges into (keepId). Two stages, like the delete confirm:
-   * a preview (plan=null → plan set) reports exactly what would move before
-   * anything happens, then a second click actually executes it.
-   */
+  /** Merge — the alternative to Delete for genuine duplicates; the flow is
+   *  MergePanel (entry-list-actions.tsx), opened inline under this row. */
   const [mergeFor, setMergeFor] = useState<CalendarEntryRow | null>(null);
-  const [mergeTarget, setMergeTarget] = useState<number | ''>('');
-  const [mergePreview, setMergePreview] = useState<string | null>(null);
-  const [mergeErr, setMergeErr] = useState<string | null>(null);
-  const [mergeBusy, setMergeBusy] = useState(false);
 
   const today = todayLocal();
   // The multi-day rule and the newest-first Past ordering live in
@@ -234,49 +223,6 @@ export function CalendarEditor({
       }
       setBusyId(null);
       setRowErr({ id: row.id, msg: res.error ?? 'Delete failed' });
-    });
-  }
-
-  function onMergeClick(row: CalendarEntryRow) {
-    setMergeFor(row);
-    setMergeTarget('');
-    setMergePreview(null);
-    setMergeErr(null);
-  }
-
-  function onMergeCancel() {
-    setMergeFor(null);
-    setMergeTarget('');
-    setMergePreview(null);
-    setMergeErr(null);
-  }
-
-  /** First click previews (dry run); once a plan is showing, the same
-   *  button becomes the real confirm — mirrors the delete flow's two
-   *  stages, just laid out inline instead of via window.confirm since the
-   *  target picker already needs its own row. */
-  function onMergeSubmit() {
-    if (!mergeFor || mergeTarget === '') return;
-    const loseId = mergeFor.id;
-    const keepId = mergeTarget;
-    setMergeBusy(true);
-    setMergeErr(null);
-    startTransition(async () => {
-      const res = await onMerge(keepId, loseId, mergePreview !== null);
-      setMergeBusy(false);
-      if (res.ok) {
-        onMergeCancel();
-        router.refresh();
-        return;
-      }
-      if (res.needsConfirm) {
-        setMergePreview(res.error ?? 'Ready to merge.');
-        return;
-      }
-      // A real conflict (e.g. both sides have their own signup) — blocking,
-      // no confirm step to offer.
-      setMergePreview(null);
-      setMergeErr(res.error ?? 'Could not merge.');
     });
   }
 
@@ -465,7 +411,7 @@ export function CalendarEditor({
                   </Button>
                   <Button
                     size="sm"
-                    onClick={() => onMergeClick(row)}
+                    onClick={() => setMergeFor(row)}
                     disabled={busyId === row.id || mergeFor !== null}
                     title="Fold this entry into another one — attendance and ledger credit come along, this row goes away"
                   >
@@ -484,44 +430,16 @@ export function CalendarEditor({
               {mergeFor?.id === row.id && (
                 <tr className={styles.editRow}>
                   <td colSpan={8}>
-                    <p>
-                      Merge <strong>&ldquo;{mergeFor.title}&rdquo;</strong> into another entry. Its
-                      attendance and ledger credit move onto the entry you pick below (duplicates are
-                      dropped/superseded, not doubled); &ldquo;{mergeFor.title}&rdquo; is then removed.
-                    </p>
-                    <div className={styles.addRow}>
-                      <select
-                        value={mergeTarget}
-                        disabled={mergeBusy || mergePreview !== null}
-                        onChange={(e) => {
-                          setMergeTarget(e.target.value ? Number(e.target.value) : '');
-                          setMergePreview(null);
-                          setMergeErr(null);
-                        }}
-                      >
-                        <option value="">Merge into…</option>
-                        {rows
-                          .filter((r) => r.id !== mergeFor.id)
-                          .sort((a, b) => (a.entry_date < b.entry_date ? 1 : -1))
-                          .map((r) => (
-                            <option key={r.id} value={r.id}>
-                              {r.title} — {formatDate(r.entry_date)}
-                            </option>
-                          ))}
-                      </select>
-                      <Button
-                        size="sm"
-                        onClick={onMergeSubmit}
-                        disabled={mergeTarget === '' || mergeBusy}
-                      >
-                        {mergeBusy ? '…' : mergePreview !== null ? 'Confirm merge' : 'Preview merge'}
-                      </Button>
-                      <Button size="sm" onClick={onMergeCancel} disabled={mergeBusy}>
-                        Cancel
-                      </Button>
-                    </div>
-                    {mergePreview !== null && <p className={styles.panelHint}>{mergePreview}</p>}
-                    {mergeErr && <p className={styles.err}>{mergeErr}</p>}
+                    <MergePanel
+                      source={mergeFor}
+                      targets={rows}
+                      onMerge={onMerge}
+                      onCancel={() => setMergeFor(null)}
+                      onDone={() => {
+                        setMergeFor(null);
+                        router.refresh();
+                      }}
+                    />
                   </td>
                 </tr>
               )}
@@ -565,122 +483,5 @@ export function CalendarEditor({
         )}
       </Dialog>
     </>
-  );
-}
-
-
-/**
- * Clone dialog — one field, because everything else comes along.
- *
- * Cloning is the primary way entries get created now (Patrick, 2026-08-14):
- * find the campout or meeting that most resembles what you want, copy it whole,
- * then clean it up. So the dialog does not ask WHAT to copy — it copies
- * everything structural and drops every person — it only asks WHEN.
- */
-function CloneForm({
-  source,
-  onClone,
-  onClose,
-  onDone
-}: {
-  source: CalendarEntryRow;
-  onClone: (fd: FormData) => Promise<CloneResult>;
-  onClose: () => void;
-  onDone: (id: number) => void;
-}) {
-  const [date, setDate] = useState('');
-  const [err, setErr] = useState<string | null>(null);
-  const [isPending, startTransition] = useTransition();
-
-  function submit() {
-    setErr(null);
-    const fd = new FormData();
-    fd.set('source_id', String(source.id));
-    fd.set('entry_date', date);
-    startTransition(async () => {
-      const res = await onClone(fd);
-      if (!res.ok || !res.id) {
-        setErr(res.error ?? 'Could not copy that entry.');
-        return;
-      }
-      // A partial copy still opens — the leader can see and fix what is
-      // missing, which beats being told nothing happened.
-      onDone(res.id);
-    });
-  }
-
-  return (
-    <>
-      <DialogHeader
-        title={`Clone: ${source.title}`}
-        sub="The write-up, agenda shape and signup structure come along. People never do — no
-          claims, no payments, no assigned scouts or leaders. A copied signup starts closed until
-          you open it."
-      />
-
-      <DialogBody>
-      <div className={styles.fieldGrid}>
-        <label className={styles.editField}>
-          <span className={styles.editLabel}>Date for the copy</span>
-          <DatePickerField value={date} onChange={setDate} />
-        </label>
-      </div>
-
-      <p className={`${styles.muted} ${styles.mutedFootnote}`}>
-        Dates that hang off the event move with it: a multi-day span keeps its length, and a signup
-        deadline set ten days before stays ten days before.
-      </p>
-
-      {err && <Notice>{err}</Notice>}
-      </DialogBody>
-
-      <DialogActions>
-        <Button size="sm" onClick={onClose} disabled={isPending}>
-          Cancel
-        </Button>
-        <Button
-          variant="primary"
-          onClick={submit}
-          disabled={isPending || !date.trim()}
-        >
-          {isPending ? 'Copying…' : 'Clone and open'}
-        </Button>
-      </DialogActions>
-    </>
-  );
-}
-
-/**
- * What this entry carries, at a glance — and the way into each layer.
- *
- * One letter per layer (Patrick, 2026-08-24, when the Roll Call list folded
- * in here): A agenda, S signup, R roll call taken, O on the calendar. Green is
- * live, yellow is a draft, grey is closed, white is off-calendar. The whole
- * word is on hover; A, S and R open the layer's own screen. Rules and order
- * are `statusPills` in lib/calendar-list.ts. Specimen: /admin/styleguide/admin
- * → Badges & Status Pills.
- */
-function StatusPills({ row }: { row: CalendarEntryRow }) {
-  const tone = { live: styles.pillLive, draft: styles.pillDraft, closed: styles.pillClosed, off: styles.pillOff };
-  const pills = statusPills(row);
-  return (
-    <span className={styles.statusCell}>
-      {/* One slot per letter, always, so A/S/R/O line up down the list; an
-          absent layer leaves its slot empty. */}
-      {PILL_COLUMNS.map((letter) => {
-        const p = pills.find((x) => x.letter === letter);
-        if (!p) return <span key={letter} className={styles.pillSlot} aria-hidden="true" />;
-        const cls = `${styles.pill} ${tone[p.tone]}`;
-        return p.href ? (
-          <Link key={letter} href={p.href} className={cls} title={p.label} aria-label={p.label}>
-            {p.letter}
-          </Link>
-        ) : (
-          <span key={letter} className={cls} title={p.label} aria-label={p.label} role="img">
-            {p.letter}
-          </span>
-        );
-      })}
-    </span>
   );
 }

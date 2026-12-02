@@ -420,7 +420,7 @@ async function loadPendingNews(sb: SupabaseClient): Promise<AttentionCategory> {
     meta: `from ${a.author_name} · submitted ${fmtDate(a.created_at, { year: false })}`,
     href: `/admin/news/articles/${a.id}`
   }));
-  return queue('news-pending', 'News waiting to publish', items, '/admin/news/articles?status=pending', 'pending', count ?? items.length);
+  return queue('news-pending', 'News waiting to publish', items, '/admin/posts?tab=proposed', 'pending', count ?? items.length);
 }
 
 /**

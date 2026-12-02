@@ -31,6 +31,7 @@ export function eventRevalidatePaths(calendarEntryId: number, signupId?: number)
     // The calendar list (status pill + Going count) and the entry workbench,
     // whose Signup tab hosts the builder (2026-08-25).
     { path: '/admin/calendar' },
+    { path: '/admin/posts' },
     { path: `/admin/calendar/${calendarEntryId}` },
     // The post page and the slot-first signup form (the page that actually shows job dates), as route patterns:
     // they live at /posts/<slug> and this knows the id (Posts, Phase 2).

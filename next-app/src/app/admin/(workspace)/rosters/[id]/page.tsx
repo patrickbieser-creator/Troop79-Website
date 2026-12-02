@@ -26,7 +26,7 @@ export default async function EventRosterPage({ params }: { params: Promise<{ id
     <>
       <PageTitle
         back={{
-          crumbs: [{ label: 'Calendar', href: '/admin/calendar' }, { label: String(data.entry.title), href: `/admin/calendar/${data.nav.entryId}?tab=signup` }],
+          crumbs: [{ label: 'Posts', href: '/admin/posts' }, { label: String(data.entry.title), href: `/admin/calendar/${data.nav.entryId}?tab=signup` }],
           current: 'Roster'
         }}
         title={`${String(data.entry.title)} — Roster`}

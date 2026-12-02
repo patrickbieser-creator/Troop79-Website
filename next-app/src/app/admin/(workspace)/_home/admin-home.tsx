@@ -135,7 +135,7 @@ function ThisWeekCard({ week, canPlanner, canCalendar }: { week: ThisWeek | null
           <span className={styles.muted}>No troop meeting on the calendar yet.</span>
           {canCalendar ? (
             <div className={styles.buttons}>
-              <Button size="sm" href="/admin/calendar">
+              <Button size="sm" href="/admin/posts">
                 Open the Calendar
               </Button>
             </div>

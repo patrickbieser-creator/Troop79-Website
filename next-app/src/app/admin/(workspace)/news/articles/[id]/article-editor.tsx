@@ -135,7 +135,7 @@ export function ArticleEditor({ article, selectedCategories, heroMedia, allCateg
           return;
         }
       }
-      router.push('/admin/news/articles');
+      router.push('/admin/posts?tab=news');
       router.refresh();
     });
   }
@@ -143,7 +143,7 @@ export function ArticleEditor({ article, selectedCategories, heroMedia, allCateg
   return (
     <>
       <PageTitle
-        back={{ label: 'News', href: '/admin/news/articles' }}
+        back={{ label: 'Posts', href: '/admin/posts' }}
         title={isNew ? 'New Post' : `Edit: ${article.title}`}
         sub="Write in markdown on the left; see exactly how it will look on the right."
       >

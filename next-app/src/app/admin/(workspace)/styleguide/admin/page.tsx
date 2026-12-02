@@ -674,14 +674,14 @@ export default function StyleguidePage() {
         <div className={sg.specimenGrid}>
           <div className={`${sg.specimen} ${sg.specimenCanonical}`}>
             <div className={sg.specimenLabel}>Depth 2 &mdash; back link</div>
-            <BackNav back={{ label: 'News', href: '/admin/news/articles' }} />
+            <BackNav back={{ label: 'Posts', href: '/admin/posts' }} />
           </div>
           <div className={`${sg.specimen} ${sg.specimenCanonical}`}>
             <div className={sg.specimenLabel}>Depth 3+ &mdash; breadcrumbs</div>
             <BackNav
               back={{
                 crumbs: [
-                  { label: 'Calendar', href: '/admin/calendar' },
+                  { label: 'Posts', href: '/admin/posts' },
                   { label: 'Fall Campout', href: '/admin/calendar/1?tab=signup' }
                 ],
                 current: 'Money'

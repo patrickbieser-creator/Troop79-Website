@@ -131,7 +131,7 @@ describe('AttentionInbox pending news', () => {
 
     const after = find(await load(caps('news.write')), 'news-pending');
     expect(after?.count).toBe(before + 1);
-    expect(after?.href).toBe('/admin/news/articles?status=pending');
+    expect(after?.href).toBe('/admin/posts?tab=proposed');
     expect(find(await load(caps('finance.manage', 'calendar.write')), 'news-pending')).toBeUndefined();
   });
 });

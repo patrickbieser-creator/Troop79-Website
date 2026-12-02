@@ -224,7 +224,7 @@ export function Workbench({
     <>
       <div className={styles.head}>
         <div>
-          <BackNav back={{ label: 'Calendar', href: '/admin/calendar' }} current={entry.title} />
+          <BackNav back={{ label: 'Posts', href: '/admin/posts' }} current={entry.title} />
           <h1>{entry.title}</h1>
           <p className={styles.headMeta}>
             {/* inline: dynamic — per-category color from the lookup table */}

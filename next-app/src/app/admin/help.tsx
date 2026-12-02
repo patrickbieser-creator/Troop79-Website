@@ -138,7 +138,7 @@ export const HELP = {
         </ul>
         <p>
           Money, cars and tents are on the event&rsquo;s own pages, one click from its{' '}
-          <Link href="/admin/calendar">Signup tab</Link>. If the number here and the roster disagree, reload
+          <Link href="/admin/posts">Signup tab</Link>. If the number here and the roster disagree, reload
           the page before reporting it.
         </p>
       </>

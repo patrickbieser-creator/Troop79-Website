@@ -9,7 +9,7 @@
  * `back` is REQUIRED (Patrick, 2026-08-25): the way back lives in one fixed
  * slot above the h1 on every screen, so a page has to say what it is —
  *   back={null}                              a list / root (remembers its URL for children)
- *   back={{ label: 'News', href: '/admin/news/articles' }}         depth 2 → "← Back to News"
+ *   back={{ label: 'Posts', href: '/admin/posts' }}                depth 2 → "← Back to Posts"
  *   back={{ crumbs: [{…}, {…}], current: 'Money' }}                 depth ≥3 → breadcrumbs
  * Never put a back link in `children` or `sub` again — BackNav is the slot.
  *
