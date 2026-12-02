@@ -28,6 +28,7 @@ export default async function ArticleEditPage({ params }: { params: Promise<{ id
         heroMedia={null}
         allCategories={allCategories}
         sessionName={session.label}
+      canAddDate={session.capabilities.has('calendar.write')}
       />
     );
   }
@@ -56,6 +57,7 @@ export default async function ArticleEditPage({ params }: { params: Promise<{ id
       heroMedia={row.hero_media}
       allCategories={allCategories}
       sessionName={session.label}
+      canAddDate={session.capabilities.has('calendar.write')}
     />
   );
 }

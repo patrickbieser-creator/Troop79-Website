@@ -54,6 +54,7 @@ const ALLOWED: Record<string, { count: number; why: string }> = {
   'lib/menu-monster/purchases.ts': { count: 1, why: 'BY-ID: linked outings' },
   'lib/news-posts.ts': { count: 1, why: 'newsPosts(): the undated posts (stories), the twin of datedEntries' },
   'lib/posts-list.ts': { count: 1, why: 'the admin Posts list: Drafts and Archived hold stories and dated posts both; each tab filters is_dated itself' },
+  'app/admin/(workspace)/posts/actions.ts': { count: 4, why: 'Add a date / Remove the date: BY-ID reads and WRITEs of one post' },
   'lib/post-lookup.ts': { count: 4, why: 'BY-ID / by slug: one post, or the slugs for known ids' },
   'lib/signup-confirmation-send.ts': { count: 1, why: 'BY-ID' }
 };

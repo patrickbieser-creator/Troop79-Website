@@ -54,6 +54,7 @@ import type { BuilderData } from '../../events/[id]/load-builder';
 import styles from './workbench.module.css';
 import { fmtDate, fmtRange } from '@/lib/format-date';
 import { postPath } from '@/lib/post-paths';
+import { RemoveDateButton } from '../../posts/post-date-controls';
 
 type ActionResult = { ok: boolean; error?: string };
 
@@ -239,6 +240,8 @@ export function Workbench({
           <p className={styles.templateNote}>{TEMPLATE_NOTE[template]}</p>
         </div>
         <div className={styles.headActions}>
+          {/* Back to a story, while nothing hangs off the date (Posts Phase 4b). */}
+          <RemoveDateButton postId={entry.id} />
           <PublicPageLink href={postPath(entry.slug)} />
         </div>
       </div>

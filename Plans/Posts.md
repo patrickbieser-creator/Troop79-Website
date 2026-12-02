@@ -1,7 +1,7 @@
 # Posts: News, Events and Meetings as One Thing That Grows
 
-**Status:** Phases 1-3 shipped 2026-12-01 (864f2e17, ee171c05, 65d819d0, 7a45b7ce). Phase 4a (Posts list) in
-progress on `feat/posts-phase4` (worktree `.claude/worktrees/posts-phase1`). Decisions locked 2026-12-01; prototypes in `prototypes/posts/`.
+**Status:** Phases 1-3 shipped 2026-12-01 (864f2e17, ee171c05, 65d819d0, 7a45b7ce). Phase 4a (Posts list) shipped
+2026-12-01 (60218522). Phase 4b on `feat/posts-phase4b`. Decisions locked 2026-12-01; prototypes in `prototypes/posts/`.
 **Started:** 2026-12-01
 **Priority:** High (Patrick asked for the plan and prototypes the same day)
 **Supersedes:** the "events are never articles" rule from Event→News promotion (D-079..D-084). It also absorbs the
@@ -444,8 +444,15 @@ Written before the implementation steps by design. Test names follow `{Persona}_
      Delete (calendar dry-run + confirm; news confirm), inline row errors, empty states (no match vs empty).
    - **4b, the editor takes a dateless post:** story fields, "Add a date" / "Remove date" (only while nothing hangs
      off the date); Approve publishes a proposal as News (decision 11); signup and agenda once dated.
+   **4b as built (2026-12-02):** the two editors stay, joined by Add a date (story editor → the workbench) and Remove
+   the date (workbench → the story editor; refused with the reason while anything hangs off the date, or while the
+   category is the meeting one). Proposals: "Approve & publish", and no date until approved. **One editor screen**
+   (the workbench taking story fields) is deferred to **4e**, after 4c/4d, so the layer rules settle first; the Posts
+   list keeps "New event with a date" until then.
    - **4c, Recap fork, Clone on any post, designed delete** (leader-only; a post with signups or money retires).
    - **4d, the three standards fixes** (decision 20).
+   - **4e, one editor:** the workbench takes the story fields (markdown + preview, hero, byline, slug, published on,
+     auto-archive, category) so /admin/news/articles retires; "New event with a date" goes.
 6. **Phase 5, home page:** the unified order and age-off rules.
 7. **Phase 6, cleanup:** drop `article_categories`; after a soak, the guarded drop of `articles`.
 

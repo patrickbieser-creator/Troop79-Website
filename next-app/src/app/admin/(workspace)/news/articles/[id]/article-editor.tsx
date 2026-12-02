@@ -21,6 +21,7 @@ import { Button } from '../../../../_components/button';
 import { PublicPageLink } from '../../../../_components/public-page-link';
 import { FormSection } from '../../../../_components/form-panel';
 import { postPath } from '@/lib/post-paths';
+import { AddDateButton } from '../../../posts/post-date-controls';
 
 /** A category from the ONE taxonomy (calendar_categories) — the same list
  *  events and photo albums pick from (Patrick, 2026-08-21). */
@@ -36,9 +37,11 @@ interface Props {
   heroMedia: Media | null;
   allCategories: CategoryOption[];
   sessionName: string;
+  /** A calendar writer may give a story a date (Posts Phase 4b: only a leader adds a date, signup or agenda). */
+  canAddDate?: boolean;
 }
 
-export function ArticleEditor({ article, selectedCategories, heroMedia, allCategories }: Props) {
+export function ArticleEditor({ article, selectedCategories, heroMedia, allCategories, canAddDate = false }: Props) {
   const router = useRouter();
   // See ArticlesTable: news.write is the only way onto this screen now.
   const isLeader = true;
@@ -147,6 +150,8 @@ export function ArticleEditor({ article, selectedCategories, heroMedia, allCateg
         title={isNew ? 'New Post' : `Edit: ${article.title}`}
         sub="Write in markdown on the left; see exactly how it will look on the right."
       >
+        {/* A proposal is approved before it can take a date (decision 4). */}
+        {!isNew && article && canAddDate && article.status !== 'pending' && <AddDateButton postId={article.id} unsaved={dirty} />}
         {!isNew && article && <PublicPageLink href={postPath(article.slug)} draft={!published} />}
       </PageTitle>
 
@@ -378,8 +383,9 @@ export function ArticleEditor({ article, selectedCategories, heroMedia, allCateg
                 dirty={dirty || !published}
                 pending={isSaving}
                 isNew={isNew}
+                // Approving a family or scout proposal publishes it as News (decision 11).
                 newLabel="Save & Publish"
-                dirtyLabel="Save & Publish"
+                dirtyLabel={article?.status === 'pending' ? 'Approve & publish' : 'Save & Publish'}
                 savedLabel="Published"
                 blocked={!title.trim()}
                 blockedReason="A title is required"
