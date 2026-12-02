@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Post editor with the growth strip</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&amp;family=Playfair+Display:wght@700&amp;family=Lora:ital,wght@0,400;0,600;1,400&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1e3a4a}a:hover{color:#3d7a4a}
+button,input,select,textarea{font-family:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid #1e3a4a;outline-offset:1px}
+</style>
+</helmet>
+<div style="font-family: 'Open Sans', Arial, sans-serif; font-size: 13px; color: #3a3f47; background: #f5f6f8; min-height: 100%; box-sizing: border-box">
+
+  <div style="background: #fff8db; border-bottom: 2px dashed #c9a227; color: #5a4500; font-size: 12px">
+    <div style="max-width: 1180px; margin: 0 auto; padding: 8px 24px; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center">
+      <strong>Prototype</strong>
+      <span>Post at stage:</span>
+      <sc-for list="{{ pcStages }}" as="p" hint-placeholder-count="5">
+        <button type="button" onClick="{{ p.pick }}" style="{{ p.style }}">{{ p.label }}</button>
+      </sc-for>
+      <span style="margin-left: auto">Today is {{ today }}</span>
+    </div>
+  </div>
+
+  <header style="background: #1e3a4a; color: #fff">
+    <div style="max-width: 1180px; margin: 0 auto; padding: 10px 24px; display: flex; justify-content: space-between; align-items: center; gap: 12px">
+      <span style="font-family: 'Playfair Display', Georgia, serif; font-size: 17px; font-weight: 700">Troop 79 <span style="font-family: 'Open Sans', Arial, sans-serif; font-size: 11px; font-weight: 600; opacity: .75; margin-left: 6px; letter-spacing: .06em">LEADER WORKSPACE</span></span>
+      <span style="font-size: 12px; opacity: .9">Patrick Bieser · View site</span>
+    </div>
+  </header>
+  <nav aria-label="Admin sections" style="background: #fff; border-bottom: 1px solid #e2e4e8">
+    <div style="max-width: 1180px; margin: 0 auto; padding: 0 24px; display: flex; gap: 2px; overflow-x: auto">
+      <a href="#" style="padding: 10px 12px; font-weight: 600; color: #3a3f47; text-decoration: none; border-bottom: 3px solid transparent">Home</a>
+      <a href="Posts.dc.html" aria-current="page" style="padding: 10px 12px; font-weight: 600; color: #1e3a4a; text-decoration: none; border-bottom: 3px solid #1e3a4a">Posts</a>
+      <a href="#" style="padding: 10px 12px; font-weight: 600; color: #3a3f47; text-decoration: none; border-bottom: 3px solid transparent">Advancement</a>
+      <a href="#" style="padding: 10px 12px; font-weight: 600; color: #3a3f47; text-decoration: none; border-bottom: 3px solid transparent">Roster</a>
+      <a href="#" style="padding: 10px 12px; font-weight: 600; color: #3a3f47; text-decoration: none; border-bottom: 3px solid transparent">Money</a>
+      <a href="#" style="padding: 10px 12px; font-weight: 600; color: #3a3f47; text-decoration: none; border-bottom: 3px solid transparent">Library</a>
+      <a href="#" style="padding: 10px 12px; font-weight: 600; color: #3a3f47; text-decoration: none; border-bottom: 3px solid transparent">Site</a>
+    </div>
+  </nav>
+
+  <main style="max-width: 1180px; margin: 0 auto; padding: 18px 24px 80px">
+    <nav aria-label="Back" style="font-size: 12px; margin-bottom: 4px"><a href="Posts.dc.html" style="color: #3a3f47; text-decoration: none">← Posts</a></nav>
+
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; margin-bottom: 12px; flex-wrap: wrap">
+      <div style="min-width: 0">
+        <span style="font-size: 11px; font-weight: 700; letter-spacing: .1em; color: #6d7580">EDITING</span>
+        <h1 style="font-family: 'Playfair Display', Georgia, serif; font-size: 24px; margin: 2px 0 4px; line-height: 1.2; color: #1a1d21">{{ title }}</h1>
+        <p style="display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; color: #3a3f47; margin: 0">
+          <span style="{{ chipStyle }}">{{ stageLabel }}</span>
+          <span style="display: inline-flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #2d6a4f"></span>High Adventure</span>
+          <sc-if value="{{ dated }}" hint-placeholder-val="{{ true }}"><span>Jul 17, 2027 – Jul 24, 2027</span></sc-if>
+          <span style="border: 1px solid #e2e4e8; border-radius: 3px; padding: 1px 6px; font-size: 11px; letter-spacing: .08em; color: #3a3f47">{{ placeFlag }}</span>
+          <sc-if value="{{ archived }}" hint-placeholder-val="{{ false }}"><a href="#" style="color: #1e3a4a; font-weight: 600">Read the recap →</a></sc-if>
+        </p>
+      </div>
+      <a href="#" style="font-size: 12px; font-weight: 600; padding: 7px 14px; border-radius: 3px; border: 1px solid #cdd1d6; background: #fff; color: #3a3f47; text-decoration: none; white-space: nowrap">View public page</a>
+    </div>
+
+    <section aria-label="Where this post is, and what comes next" style="background: #fff; border: 1px solid #e2e4e8; border-radius: 4px; padding: 10px 12px; margin-bottom: 12px; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center">
+      <ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; align-items: center">
+        <sc-for list="{{ track }}" as="s" hint-placeholder-count="5">
+          <li style="{{ s.style }}"><span style="{{ s.dotStyle }}" aria-hidden="true">{{ s.mark }}</span><span>{{ s.label }}</span><span style="position: absolute; left: -9999px">{{ s.sr }}</span></li>
+        </sc-for>
+      </ol>
+      <span style="flex: 1 1 auto"></span>
+      <span style="color: #3a3f47; max-width: 420px; line-height: 1.4">{{ next.text }}</span>
+      <sc-if value="{{ next.has }}" hint-placeholder-val="{{ true }}">
+        <button type="button" onClick="{{ next.act }}" style="background: #3d7a4a; border: 1px solid #3d7a4a; color: #fff; border-radius: 3px; padding: 7px 14px; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap">{{ next.label }}</button>
+      </sc-if>
+    </section>
+
+    <div role="region" aria-label="Save bar" style="position: sticky; top: 0; z-index: 50; background: #fff; border: 1px solid #e2e4e8; border-radius: 4px; box-shadow: 0 2px 8px rgba(0,0,0,.1); padding: 8px 12px; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-bottom: 14px">
+      <button type="button" onClick="{{ save }}" style="{{ saveStyle }}">{{ saveLabel }}</button>
+      <button type="button" onClick="{{ discard }}" style="{{ discardStyle }}">Discard changes</button>
+      <span style="{{ statusStyle }}">{{ statusText }}</span>
+      <span style="flex: 1"></span>
+      <sc-if value="{{ showRecapBtn }}" hint-placeholder-val="{{ false }}">
+        <button type="button" onClick="{{ openRecap }}" style="font-size: 12px; font-weight: 600; padding: 7px 14px; border-radius: 3px; border: 1px solid #cdd1d6; background: #fff; color: #3a3f47; cursor: pointer">Write the recap…</button>
+      </sc-if>
+      <div style="position: relative">
+        <button type="button" onClick="{{ toggleMenu }}" aria-haspopup="true" aria-expanded="{{ menuOpenStr }}" style="font-size: 12px; font-weight: 600; padding: 7px 14px; border-radius: 3px; border: 1px solid #cdd1d6; background: #fff; color: #3a3f47; cursor: pointer">More actions…</button>
+        <sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}">
+          <ul role="menu" style="position: absolute; right: 0; top: 36px; z-index: 60; list-style: none; margin: 0; padding: 4px 0; width: 280px; background: #fff; border: 1px solid #e2e4e8; border-radius: 4px; box-shadow: 0 2px 8px rgba(0,0,0,.1)">
+            <li><button type="button" role="menuitem" style="width: 100%; text-align: left; background: none; border: 0; padding: 8px 14px; font-size: 13px; color: #1a1d21; cursor: pointer">Clone…</button></li>
+            <li><button type="button" role="menuitem" style="width: 100%; text-align: left; background: none; border: 0; padding: 8px 14px; font-size: 13px; color: #1a1d21; cursor: pointer">Unpublish (back to draft)</button></li>
+            <li><button type="button" role="menuitem" style="width: 100%; text-align: left; background: none; border: 0; padding: 8px 14px; font-size: 13px; color: #1a1d21; cursor: pointer">Merge…</button></li>
+            <li><button type="button" role="menuitem" style="width: 100%; text-align: left; background: none; border: 0; padding: 8px 14px; font-size: 13px; color: #1a1d21; cursor: pointer">{{ archiveLabel }}</button></li>
+            <li style="border-top: 1px solid #f0f1f3; margin: 4px 0"></li>
+            <li><button type="button" role="menuitem" disabled="{{ deleteOff }}" style="{{ deleteStyle }}">Delete…<sc-if value="{{ deleteOff }}" hint-placeholder-val="{{ false }}"><span style="display: block; font-size: 11px; color: #6d7580; font-weight: 400">Has sign-ups, money or attendance: archive it instead</span></sc-if></button></li>
+          </ul>
+        </sc-if>
+      </div>
+    </div>
+
+    <div role="tablist" aria-label="Post layers" style="display: flex; gap: 2px; background: #f0f1f3; border-radius: 4px; padding: 2px; margin: 0 0 14px; overflow-x: auto">
+      <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="8">
+        <button type="button" role="tab" aria-selected="{{ t.sel }}" aria-disabled="{{ t.off }}" title="{{ t.why }}" onClick="{{ t.pick }}" style="{{ t.style }}">{{ t.label }}<sc-if value="{{ t.hasCount }}" hint-placeholder-val="{{ false }}"><span style="margin-left: 6px; font-size: 11px; font-weight: 700; background: #e2e4e8; color: #3a3f47; border-radius: 999px; padding: 1px 7px">{{ t.count }}</span></sc-if></button>
+      </sc-for>
+    </div>
+
+    <sc-if value="{{ showPost }}" hint-placeholder-val="{{ true }}">
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start">
+        <form style="background: #eef1f5; border: 1px solid #e2e4e8; border-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,.08); padding: 16px 18px 6px">
+
+          <section aria-labelledby="h-story" style="position: relative; padding: 0 0 14px 34px">
+            <span aria-hidden="true" style="position: absolute; left: 0; top: 0; width: 22px; height: 22px; border-radius: 50%; background: #1e3a4a; color: #fff; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center">1</span>
+            <h2 id="h-story" style="margin: 0 0 10px; min-height: 22px; font-size: 12px; font-weight: 700; letter-spacing: .12em; color: #3d7a4a">STORY</h2>
+            <label for="f-title" style="display: block; font-size: 11px; font-weight: 700; letter-spacing: .06em; color: #3a3f47; margin-bottom: 5px">TITLE</label>
+            <input id="f-title" value="{{ title }}" style="width: 100%; box-sizing: border-box; font-family: 'Playfair Display', Georgia, serif; font-size: 20px; font-weight: 700; color: #1a1d21; border: 1px solid #cdd1d6; border-radius: 2px; padding: 8px 10px; background: #fff; margin-bottom: 12px">
+            <label for="f-body" style="display: block; font-size: 11px; font-weight: 700; letter-spacing: .06em; color: #3a3f47; margin-bottom: 5px">STORY</label>
+            <div role="toolbar" aria-label="Insert" style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px">
+              <button type="button" style="font-size: 11px; font-weight: 600; padding: 4px 10px; border: 1px solid #cdd1d6; border-radius: 3px; background: #fff; color: #3a3f47">Insert Image</button>
+              <button type="button" style="font-size: 11px; font-weight: 600; padding: 4px 10px; border: 1px solid #cdd1d6; border-radius: 3px; background: #fff; color: #3a3f47">Insert Gallery</button>
+              <button type="button" style="font-size: 11px; font-weight: 600; padding: 4px 10px; border: 1px solid #cdd1d6; border-radius: 3px; background: #fff; color: #3a3f47">Insert Gallery Link</button>
+              <button type="button" style="font-size: 11px; font-weight: 600; padding: 4px 10px; border: 1px solid #cdd1d6; border-radius: 3px; background: #fff; color: #3a3f47">Insert Video</button>
+              <button type="button" style="font-size: 11px; font-weight: 600; padding: 4px 10px; border: 1px solid #cdd1d6; border-radius: 3px; background: #fff; color: #3a3f47">Insert Table</button>
+            </div>
+            <textarea id="f-body" rows="12" style="width: 100%; box-sizing: border-box; font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-size: 13px; line-height: 1.55; color: #1a1d21; border: 1px solid #cdd1d6; border-radius: 2px; padding: 8px 10px; background: #fff; min-height: 190px; resize: vertical">{{ body }}</textarea>
+            <details style="margin-top: 8px; border: 1px solid #e2e4e8; border-radius: 2px; background: #fafbfc; margin-bottom: 12px">
+              <summary style="cursor: pointer; padding: 7px 10px; font-size: 11px; font-weight: 700; letter-spacing: .04em; color: #1e3a4a">MARKDOWN CHEAT SHEET</summary>
+              <div style="padding: 4px 12px 10px; display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: 12px">
+                <code style="color: #3d7a4a">## Heading</code><span style="color: #6d7580">Section heading</span>
+                <code style="color: #3d7a4a">**bold**</code><span style="color: #6d7580">Bold text</span>
+                <code style="color: #3d7a4a">[text](url)</code><span style="color: #6d7580">Link</span>
+                <code style="color: #3d7a4a">- item</code><span style="color: #6d7580">Bulleted list</span>
+              </div>
+            </details>
+            <label for="f-summary" style="display: block; font-size: 11px; font-weight: 700; letter-spacing: .06em; color: #3a3f47; margin-bottom: 5px">SUMMARY</label>
+            <textarea id="f-summary" rows="2" style="width: 100%; box-sizing: border-box; font-size: 14px; color: #1a1d21; border: 1px solid #cdd1d6; border-radius: 2px; padding: 8px 10px; background: #fff; min-height: 64px">{{ summary }}</textarea>
+            <div style="font-size: 11px; color: #6d7580; margin: 4px 0 12px; line-height: 1.45">Markdown works for a link, [text](https://…): clickable in the headline slot; cards show just the words; search results get plain text.</div>
+            <span style="display: block; font-size: 11px; font-weight: 700; letter-spacing: .06em; color: #3a3f47; margin-bottom: 5px">HERO IMAGE</span>
+            <div role="img" aria-label="Hero image: scouts at a trail map" style="width: 100%; max-width: 300px; aspect-ratio: 16/9; border-radius: 2px; margin-bottom: 8px; background: linear-gradient(160deg, #6f8f7a, #3d5a3e)"></div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px">
+              <button type="button" style="font-size: 12px; font-weight: 600; padding: 7px 14px; border-radius: 3px; border: 1px solid #cdd1d6; background: #fff; color: #3a3f47">Change hero image</button>
+              <button type="button" style="font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 3px; border: 1px solid #cdd1d6; background: #fff; color: #3a3f47">Remove</button>
+            </div>
+            <label style="display: flex; gap: 8px; align-items: flex-start; font-size: 13px"><input type="checkbox" style="margin-top: 3px"><span>Show at the top of the post</span></label>
+            <div style="font-size: 11px; color: #6d7580; margin: 4px 0 12px">Still the card thumbnail and the social preview image when hidden here.</div>
+            <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+              <label style="display: block"><span style="display: block; font-size: 11px; font-weight: 700; letter-spacing: .06em; color: #3a3f47; margin-bottom: 5px">CATEGORY</span><select style="width: 100%; font-size: 14px; color: #1a1d21; border: 1px solid #cdd1d6; border-radius: 2px; padding: 8px 10px; background: #fff"><option>High Adventure</option><option>News</option><option>Troop Meeting</option><option>Campout / Overnight</option></select><span style="display: block; font-size: 11px; color: #6d7580; margin-top: 4px">Picks the page template and the signup defaults.</span></label>
+              <label style="display: block"><span style="display: block; font-size: 11px; font-weight: 700; letter-spacing: .06em; color: #3a3f47; margin-bottom: 5px">WRITTEN BY A</span><select style="width: 100%; font-size: 14px; color: #1a1d21; border: 1px solid #cdd1d6; border-radius: 2px; padding: 8px 10px; background: #fff"><option>Leader</option><option>Scout</option></select></label>
+              <label style="display: block"><span style="display: block; font-size: 11px; font-weight: 700; letter-spacing: .06em; color: #3a3f47; margin-bottom: 5px">BYLINE</span><input value="Dan Kowalski" style="width: 100%; box-sizing: border-box; font-size: 14px; color: #1a1d21; border: 1px solid #cdd1d6; border-radius: 2px; padding: 8px 10px; background: #fff"><span style="display: block; font-size: 11px; color: #6d7580; margin-top: 4px">Defaults to you. Leave it blank to keep the current byline.</span></label>
+              <label style="display: block"><span style="display: block; font-size: 11px; font-weight: 700; letter-spacing: .06em; color: #3a3f47; margin-bottom: 5px">PUBLISHED ON</span><input value="{{ publishedOn }}" style="width: 100%; box-sizing: border-box; font-size: 14px; color: #1a1d21; border: 1px solid #cdd1d6; border-radius: 2px; padding: 8px 10px; background: #fff"><span style="display: block; font-size: 11px; color: #6d7580; margin-top: 4px">Change it to backdate; feeds sort by this date.</span></label>
+            </div>
+            <label style="display: block; margin-top: 12px"><span style="display: block; font-size: 11px; font-weight: 700; letter-spacing: .06em; color: #3a3f47; margin-bottom: 5px">WEB ADDRESS</span>
+              <span style="display: flex"><span style="font-family: ui-monospace, Consolas, monospace; font-size: 13px; background: #f0f1f3; border: 1px solid #cdd1d6; border-right: 0; border-radius: 2px 0 0 2px; padding: 8px; color: #3a3f47">/posts/</span><input value="{{ slug }}" style="flex: 1; min-width: 0; font-family: ui-monospace, Consolas, monospace; font-size: 13px; color: #1a1d21; border: 1px solid #cdd1d6; border-radius: 0 2px 2px 0; padding: 8px 10px; background: #fff"></span>
+              <span style="display: block; font-size: 11px; color: #6d7580; margin-top: 4px"><strong style="color: #3a3f47">Live at /posts/{{ slug }}.</strong> Editing the title no longer moves it. Links already shared go through a redirect.</span></label>
+          </section>
+
+          <section aria-labelledby="h-date" style="position: relative; padding: 14px 0 14px 34px; border-top: 1px solid #e2e4e8">
+            <span aria-hidden="true" style="position: absolute; left: 0; top: 14px; width: 22px; height: 22px; border-radius: 50%; background: #1e3a4a; color: #fff; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center">2</span>
+            <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 10px; min-height: 22px">
+              <h2 id="h-date" style="margin: 0; font-size: 12px; font-weight: 700; letter-spacing: .12em; color: #3d7a4a">DATE &amp; PLACE</h2>
+              <sc-if value="{{ dated }}" hint-placeholder-val="{{ true }}">
+                <span><button type="button" onClick="{{ removeDate }}" disabled="{{ dateLocked }}" aria-describedby="why-date" style="{{ removeStyle }}">Remove date</button><sc-if value="{{ dateLocked }}" hint-placeholder-val="{{ false }}"><span id="why-date" style="font-size: 11px; color: #6d7580; margin-left: 6px">Remove signup, agenda and attendance first</span></sc-if></span>
+              </sc-if>
+            </div>
+            <sc-if value="{{ notDated }}" hint-placeholder-val="{{ false }}">
+              <div style="padding: 0 0 4px"><button type="button" onClick="{{ addDate }}" style="background: none; border: 0; padding: 4px 0; color: #1e3a4a; font-weight: 600; font-size: 13px; cursor: pointer">+ Add a date</button>
+              <span style="font-size: 11px; color: #6d7580; margin-left: 8px">Puts it on the troop calendar and opens Signup, Agenda and Roll Call.</span></div>
+            </sc-if>
+            <sc-if value="{{ dated }}" hint-placeholder-val="{{ true }}">
+              <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+                <label style="display: block"><span style="display: block; font-size: 11px; font-weight: 700; letter-spacing: .06em; color: #3a3f47; margin-bottom: 5px">DATE</span><input value="Jul 17, 2027" style="width: 100%; box-sizing: border-box; font-size: 14px; color: #1a1d21; border: 1px solid #cdd1d6; border-radius: 2px; padding: 8px 10px; background: #fff"></label>
+                <label style="display: block"><span style="display: block; font-size: 11px; font-weight: 700; letter-spacing: .06em; color: #3a3f47; margin-bottom: 5px">END DATE <span style="font-weight: 400; letter-spacing: 0; color: #6d7580">optional</span></span><input value="Jul 24, 2027" style="width: 100%; box-sizing: border-box; font-size: 14px; color: #1a1d21; border: 1px solid #cdd1d6; border-radius: 2px; padding: 8px 10px; background: #fff"></label>
+              </div>
+              <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 12px">
+                <label style="display: block"><span style="display: block; font-size: 11px; font-weight: 700; letter-spacing: .06em; color: #3a3f47; margin-bottom: 5px">START TIME <span style="font-weight: 400; letter-spacing: 0; color: #6d7580">optional</span></span><input value="5:00 AM" style="width: 100%; box-sizing: border-box; font-size: 14px; color: #1a1d21; border: 1px solid #cdd1d6; border-radius: 2px; padding: 8px 10px; background: #fff"></label>
+                <label style="display: block"><span style="display: block; font-size: 11px; font-weight: 700; letter-spacing: .06em; color: #3a3f47; margin-bottom: 5px">END TIME <span style="font-weight: 400; letter-spacing: 0; color: #6d7580">optional</span></span><input value="9:00 PM" style="width: 100%; box-sizing: border-box; font-size: 14px; color: #1a1d21; border: 1px solid #cdd1d6; border-radius: 2px; padding: 8px 10px; background: #fff"></label>
+                <label style="display: block"><span style="display: block; font-size: 11px; font-weight: 700; letter-spacing: .06em; color: #3a3f47; margin-bottom: 5px">DAY NOTE <span style="font-weight: 400; letter-spacing: 0; color: #6d7580">optional</span></span><input value="Sat" style="width: 100%; box-sizing: border-box; font-size: 14px; color: #1a1d21; border: 1px solid #cdd1d6; border-radius: 2px; padding: 8px 10px; background: #fff"></label>
+              </div>
+              <label style="display: block; margin-top: 12px"><span style="display: block; font-size: 11px; font-weight: 700; letter-spacing: .06em; color: #3a3f47; margin-bottom: 5px">LOCATION <span style="font-weight: 400; letter-spacing: 0; color: #6d7580">optional</span></span><input value="Rocky Mountain National Park, Estes Park, CO" style="width: 100%; box-sizing: border-box; font-size: 14px; color: #1a1d21; border: 1px solid #cdd1d6; border-radius: 2px; padding: 8px 10px; background: #fff"></label>
+            </sc-if>
+          </section>
+
+          <section aria-labelledby="h-place" style="position: relative; padding: 14px 0 14px 34px; border-top: 1px solid #e2e4e8">
+            <span aria-hidden="true" style="position: absolute; left: 0; top: 14px; width: 22px; height: 22px; border-radius: 50%; background: #1e3a4a; color: #fff; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center">3</span>
+            <h2 id="h-place" style="margin: 0 0 10px; min-height: 22px; font-size: 12px; font-weight: 700; letter-spacing: .12em; color: #3d7a4a">PLACEMENT</h2>
+            <fieldset style="border: 0; padding: 0; margin: 0 0 10px">
+              <legend style="font-size: 11px; font-weight: 700; letter-spacing: .06em; color: #3a3f47; margin-bottom: 5px; padding: 0">HOME PAGE</legend>
+              <sc-for list="{{ placements }}" as="p" hint-placeholder-count="3">
+                <label style="{{ p.style }}"><input type="radio" name="placement" checked="{{ p.on }}" onChange="{{ p.pick }}" style="margin-right: 8px">{{ p.label }}<small style="display: block; margin: 4px 0 0 22px; color: #6d7580; font-size: 12px; line-height: 1.45">{{ p.hint }}</small></label>
+              </sc-for>
+            </fieldset>
+            <sc-if value="{{ onHome }}" hint-placeholder-val="{{ true }}">
+              <div role="group" aria-labelledby="fp-h" style="background: #fff; border: 1px solid #e2e4e8; border-radius: 4px; padding: 10px 12px; margin: 0 0 12px">
+                <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap">
+                  <span id="fp-h" style="font-size: 11px; font-weight: 700; letter-spacing: .06em; color: #3a3f47">FRONT PAGE ORDER</span>
+                  <a href="Posts.dc.html" style="font-size: 12px; font-weight: 600; text-decoration: none">Arrange the whole front page ›</a>
+                </div>
+                <ol aria-label="{{ fpListName }}" style="list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 3px">
+                  <sc-for list="{{ fpRows }}" as="f" hint-placeholder-count="4">
+                    <li style="{{ f.style }}"><span style="width: 18px; text-align: right; color: #6d7580; font-variant-numeric: tabular-nums">{{ f.n }}</span><span style="flex: 1; min-width: 0">{{ f.title }}</span><span style="font-size: 11px; color: #6d7580; white-space: nowrap">{{ f.note }}</span></li>
+                  </sc-for>
+                </ol>
+                <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px">
+                  <button type="button" onClick="{{ fpUp }}" disabled="{{ fpUpOff }}" aria-label="Move this post up" style="{{ fpUpStyle }}">↑ Move up</button>
+                  <button type="button" onClick="{{ fpDown }}" disabled="{{ fpDownOff }}" aria-label="Move this post down" style="{{ fpDownStyle }}">↓ Move down</button>
+                  <span style="font-size: 12px; color: #3a3f47">{{ fpSummary }}</span>
+                  <sc-if value="{{ fpArranged }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ fpReset }}" style="background: none; border: 0; padding: 0; color: #1e3a4a; font-weight: 600; font-size: 12px; cursor: pointer">Back to date order</button></sc-if>
+                </div>
+                <div style="font-size: 11px; color: #6d7580; margin-top: 6px; line-height: 1.45">{{ fpHint }}</div>
+              </div>
+            </sc-if>
+            <sc-if value="{{ onHome }}" hint-placeholder-val="{{ true }}">
+              <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px">
+                <label style="display: block"><span style="display: block; font-size: 11px; font-weight: 700; letter-spacing: .06em; color: #3a3f47; margin-bottom: 5px">SHOW FROM <span style="font-weight: 400; letter-spacing: 0; color: #6d7580">optional</span></span><input placeholder="When published" style="width: 100%; box-sizing: border-box; font-size: 14px; border: 1px solid #cdd1d6; border-radius: 2px; padding: 8px 10px; background: #fff"></label>
+                <label style="display: block"><span style="display: block; font-size: 11px; font-weight: 700; letter-spacing: .06em; color: #3a3f47; margin-bottom: 5px">SHOW UNTIL <span style="font-weight: 400; letter-spacing: 0; color: #6d7580">optional</span></span><input placeholder="{{ untilPh }}" style="width: 100%; box-sizing: border-box; font-size: 14px; border: 1px solid #cdd1d6; border-radius: 2px; padding: 8px 10px; background: #fff"></label>
+              </div>
+            </sc-if>
+            <sc-if value="{{ dated }}" hint-placeholder-val="{{ true }}">
+              <label style="display: flex; gap: 8px; align-items: flex-start; font-size: 13px; margin: 0 0 12px"><input type="checkbox" checked="checked" style="margin-top: 3px"><span>Troop calendar <span style="color: #6d7580">month grid, sidebar and the .ics feed. Untick for outside opportunities: they keep their page, never the calendar.</span></span></label>
+            </sc-if>
+            <label style="display: block"><span style="display: block; font-size: 11px; font-weight: 700; letter-spacing: .06em; color: #3a3f47; margin-bottom: 5px">ARCHIVE ON <span style="font-weight: 400; letter-spacing: 0; color: #6d7580">optional</span></span><input style="width: 100%; box-sizing: border-box; font-size: 14px; border: 1px solid #cdd1d6; border-radius: 2px; padding: 8px 10px; background: #fff"><span style="display: block; font-size: 11px; color: #6d7580; margin-top: 4px">Hidden from lists after this date; the link still works.</span></label>
+          </section>
+        </form>
+
+        <div aria-live="polite" style="position: sticky; top: 72px; background: #f7f3ea; border: 1px solid #e2e4e8; border-radius: 4px; padding: 16px 18px 24px">
+          <div style="display: flex; align-items: center; gap: 8px; font-size: 10px; font-weight: 700; letter-spacing: .12em; color: #6b6b6b; margin-bottom: 10px"><span aria-hidden="true" style="width: 7px; height: 7px; border-radius: 50%; background: #3d7a4a; box-shadow: 0 0 0 3px rgba(61,122,74,.18)"></span>LIVE PREVIEW</div>
+          <div style="background: #fff; border: 1px solid #e2d9cc; border-radius: 3px; box-shadow: 0 1px 3px rgba(0,0,0,.08); padding: 20px 22px 26px; font-family: Lora, Georgia, serif; color: #363636">
+            <span style="display: inline-block; font-family: 'Open Sans', Arial, sans-serif; font-size: 12px; font-weight: 700; padding: 3px 7px; border-radius: 1px; background: #2d6a4f; color: #fff">High Adventure</span>
+            <div style="font-family: 'Playfair Display', Georgia, serif; font-size: 26px; font-weight: 700; line-height: 1.2; color: #1a1a1a; margin: 8px 0 6px">{{ title }}</div>
+            <p style="font-style: italic; color: #787060; font-size: 16px; line-height: 1.55; margin: 0 0 10px">{{ summaryPlain }}</p>
+            <p style="font-family: 'Open Sans', Arial, sans-serif; font-size: 11px; color: #787060; border-top: 1px solid #e2d9cc; padding-top: 8px; margin: 0 0 14px">By Dan Kowalski · {{ publishedOn }}</p>
+            <sc-if value="{{ dated }}" hint-placeholder-val="{{ true }}">
+              <div style="margin: 0 0 16px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: #fff; border: 1px solid #e2d9cc; border-top: 3px solid #3d5a3e; border-radius: 2px; font-family: 'Open Sans', Arial, sans-serif; font-size: 13px; line-height: 1.45">
+                <div style="padding: 12px 14px"><b style="display: block; font-size: 10px; letter-spacing: .08em; color: #787060; margin-bottom: 3px">WHEN</b>Jul 17 – 24, 2027<br>5:00 AM</div>
+                <div style="padding: 12px 14px; border-left: 1px solid #e2d9cc"><b style="display: block; font-size: 10px; letter-spacing: .08em; color: #787060; margin-bottom: 3px">WHERE</b>Rocky Mountain NP</div>
+                <div style="padding: 12px 14px; border-left: 1px solid #e2d9cc"><b style="display: block; font-size: 10px; letter-spacing: .08em; color: #787060; margin-bottom: 3px">SIGNUP</b>{{ factSignup }}</div>
+                <div style="padding: 12px 14px; border-left: 1px solid #e2d9cc"><b style="display: block; font-size: 10px; letter-spacing: .08em; color: #787060; margin-bottom: 3px">COST</b>{{ factCost }}</div>
+              </div>
+            </sc-if>
+            <p style="font-size: 15px; line-height: 1.7; margin: 0 0 14px">Next summer's high adventure trip is <strong>Rocky Mountain National Park</strong>: four nights backpacking in the Wild Basin area, a day on Trail Ridge Road, and two long days of driving each way.</p>
+            <div style="font-family: 'Playfair Display', Georgia, serif; font-size: 20px; font-weight: 700; color: #1a1a1a; margin: 20px 0 10px">Who can go</div>
+            <p style="font-size: 15px; line-height: 1.7; margin: 0">Scouts who are 14 by July 1 and have reached First Class. Two shakedown hikes in the spring are required.</p>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ showSignup }}" hint-placeholder-val="{{ false }}">
+      <div style="background: #eef1f5; border: 1px solid #e2e4e8; border-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,.08); padding: 14px 16px">
+        <sc-if value="{{ noSignup }}" hint-placeholder-val="{{ true }}">
+          <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 8px">
+            <h3 style="margin: 0; font-size: 12px; font-weight: 700; letter-spacing: .12em; color: #3d7a4a">SIGNUP</h3>
+            <button type="button" onClick="{{ enableSignup }}" style="font-size: 12px; font-weight: 600; padding: 7px 14px; border-radius: 3px; border: 1px solid #1e3a4a; background: #1e3a4a; color: #fff; cursor: pointer">Enable a signup</button>
+          </div>
+          <p style="margin: 0; color: #3a3f47">No signup on this post. Not every event needs one — some you just come to.</p>
+        </sc-if>
+        <sc-if value="{{ signup }}" hint-placeholder-val="{{ false }}">
+          <h3 style="margin: 0 0 8px; font-size: 12px; font-weight: 700; letter-spacing: .12em; color: #3d7a4a">SIGNUP <span style="font-size: 12px; letter-spacing: 0; font-weight: 600; color: #6d7580; margin-left: 8px">Open · 11 families · closes Feb 15</span></h3>
+          <div style="font-size: 12px; color: #3a3f47; background: #fff; border: 1px dashed #cdd1d6; border-radius: 4px; padding: 8px 10px">Unchanged. Today's builder renders here as-is: blocks and settings, price tiers, jobs, questions, assignment sets, the confirmation email and the Bugle link.</div>
+        </sc-if>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ showAgenda }}" hint-placeholder-val="{{ false }}">
+      <div style="background: #eef1f5; border: 1px solid #e2e4e8; border-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,.08); padding: 14px 16px">
+        <h3 style="margin: 0 0 8px; font-size: 12px; font-weight: 700; letter-spacing: .12em; color: #3d7a4a">AGENDA <span style="font-size: 12px; letter-spacing: 0; font-weight: 600; color: #6d7580; margin-left: 8px">Draft · its own Draft / Published status</span></h3>
+        <div style="font-size: 12px; color: #3a3f47; background: #fff; border: 1px dashed #cdd1d6; border-radius: 4px; padding: 8px 10px">Unchanged. Today's agenda editor: logistics, sessions, reorder. Agenda only on a High Adventure post: no planner, board or invites (decision 17).</div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ showRoll }}" hint-placeholder-val="{{ false }}">
+      <div style="background: #eef1f5; border: 1px solid #e2e4e8; border-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,.08); padding: 14px 16px">
+        <h3 style="margin: 0 0 8px; font-size: 12px; font-weight: 700; letter-spacing: .12em; color: #3d7a4a">ROLL CALL</h3>
+        <p style="margin: 0 0 10px; font-size: 11px; color: #6d7580">Who was at this event. Seeded from the signup where there is one, and correctable by hand. Every check saves as you go.</p>
+        <div style="font-size: 12px; color: #3a3f47; background: #fff; border: 1px dashed #cdd1d6; border-radius: 4px; padding: 8px 10px">Unchanged. Today's roll call sheet: one tab per directory group, "+ Mark everyone who signed up", the mismatch box, and nights credit for this category.</div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ showOther }}" hint-placeholder-val="{{ false }}">
+      <div style="background: #eef1f5; border: 1px solid #e2e4e8; border-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,.08); padding: 14px 16px">
+        <h3 style="margin: 0 0 8px; font-size: 12px; font-weight: 700; letter-spacing: .12em; color: #3d7a4a">{{ otherTitle }}</h3>
+        <div style="font-size: 12px; color: #3a3f47; background: #fff; border: 1px dashed #cdd1d6; border-radius: 4px; padding: 8px 10px">Unchanged. This tab renders today's screen as-is, under the post's tab bar.</div>
+      </div>
+    </sc-if>
+  </main>
+
+  <sc-if value="{{ recapOpen }}" hint-placeholder-val="{{ false }}">
+    <div style="position: fixed; inset: 0; z-index: 100; background: rgba(26,29,33,.45); display: flex; align-items: center; justify-content: center; padding: 24px">
+      <div role="alertdialog" aria-modal="true" aria-labelledby="rc-h" style="background: #fff; border-radius: 8px; box-shadow: 0 8px 28px rgba(0,0,0,.2); padding: 20px 22px; max-width: 560px; width: 100%">
+        <h2 id="rc-h" style="margin: 0 0 8px; font-size: 16px; color: #1a1d21">Write the recap</h2>
+        <p style="margin: 0 0 12px; line-height: 1.5">The trip is over. Nothing changes until you choose. The planning post keeps its date, signups, money, attendance and address either way.</p>
+        <label style="display: block; border: 1px solid #1e3a4a; box-shadow: inset 3px 0 0 #1e3a4a; border-radius: 4px; padding: 10px 12px; margin-bottom: 8px; cursor: pointer"><input type="radio" name="rcopt" checked="checked" style="margin-right: 8px">Archive this post and start a recap from a copy <span style="color: #2e6038; font-weight: 600">(recommended)</span><small style="display: block; margin: 4px 0 0 22px; color: #6d7580; font-size: 12px">Copies the story, hero and category into a new draft, linked both ways.</small></label>
+        <label style="display: block; border: 1px solid #e2e4e8; border-radius: 4px; padding: 10px 12px; margin-bottom: 14px; cursor: pointer"><input type="radio" name="rcopt" style="margin-right: 8px">Archive only<small style="display: block; margin: 4px 0 0 22px; color: #6d7580; font-size: 12px">You write a new post yourself.</small></label>
+        <div style="display: flex; justify-content: flex-end; gap: 8px">
+          <button type="button" onClick="{{ closeRecap }}" style="font-size: 12px; font-weight: 600; padding: 7px 14px; border-radius: 3px; border: 1px solid #cdd1d6; background: #fff; color: #3a3f47; cursor: pointer">Cancel</button>
+          <button type="button" onClick="{{ doRecap }}" style="font-size: 12px; font-weight: 600; padding: 7px 14px; border-radius: 3px; border: 1px solid #1e3a4a; background: #1e3a4a; color: #fff; cursor: pointer">Archive and start the recap</button>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { stage: 'news', tab: 'post', dated: false, signup: false, agenda: false, att: false, archived: false, placement: 'other', dirty: 0, flash: '', menuOpen: false, recapOpen: false };
+  }
+  go(stage) {
+    const base = { stage, tab: 'post', dirty: 0, flash: '', menuOpen: false, recapOpen: false, archived: false, fpPos: null };
+    const map = {
+      news: { dated: false, signup: false, agenda: false, att: false, placement: 'other' },
+      dated: { dated: true, signup: false, agenda: false, att: false, placement: 'other' },
+      open: { dated: true, signup: true, agenda: false, att: false, placement: 'headline' },
+      past: { dated: true, signup: true, agenda: true, att: true, placement: 'headline' },
+      archived: { dated: true, signup: true, agenda: true, att: true, placement: 'none', archived: true }
+    };
+    this.setState(Object.assign(base, map[stage]));
+  }
+  renderVals() {
+    const s = this.state;
+    const set = (p) => () => this.setState(p);
+    const todays = { news: 'Oct 14, 2026', dated: 'Nov 3, 2026', open: 'Jan 10, 2027', past: 'Jul 26, 2027', archived: 'Aug 3, 2027' };
+    const past = s.stage === 'past' || s.stage === 'archived';
+    const stageKey = s.archived ? 'archived' : past ? 'past' : s.signup ? 'open' : s.dated ? 'upcoming' : 'news';
+    const stageNames = { news: 'News', upcoming: 'Upcoming', open: 'Signups open', past: 'Past', archived: 'Archived' };
+    const chip = { news: ['#f3ecdd', '#5c4708'], upcoming: ['#eef3f8', '#1e3a4a'], open: ['#f0f6f1', '#2e6038'], past: ['#f0f1f3', '#3a3f47'], archived: ['#f0f1f3', '#3a3f47'] }[stageKey];
+
+    const pcList = [['news', 'News (no date)'], ['dated', 'Dated'], ['open', 'Signups open'], ['past', 'Past'], ['archived', 'Archived + recap']];
+    const pcStages = pcList.map(([k, l]) => ({ label: l, pick: () => this.go(k), style: 'border:1px dashed #c9a227;border-radius:3px;padding:3px 9px;font-size:12px;font-weight:600;cursor:pointer;' + (s.stage === k ? 'background:#5a4500;color:#fff;' : 'background:#fff;color:#5a4500;') }));
+
+    const steps = [['Story', true], ['Dated', s.dated], ['Signups open', s.signup], ['Happened', past], ['Recap', s.archived]];
+    let cur = steps.map((x) => x[1]).lastIndexOf(true);
+    const track = steps.map(([label, done], i) => {
+      const isCur = i === cur, isDone = done && !isCur;
+      return {
+        label, mark: isDone ? '✓' : String(i + 1), sr: isCur ? '(now)' : isDone ? '(done)' : '(not yet)',
+        style: 'position:relative;display:flex;align-items:center;gap:6px;padding:4px 10px 4px 5px;border-radius:999px;font-size:12px;font-weight:600;' + (isCur ? 'background:#1e3a4a;color:#fff;' : isDone ? 'background:#f0f6f1;color:#2e6038;' : 'background:#fff;color:#6d7580;box-shadow:inset 0 0 0 1px #e2e4e8;'),
+        dotStyle: 'display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:999px;font-size:11px;' + (isCur ? 'background:#fff;color:#1e3a4a;' : isDone ? 'background:#3d7a4a;color:#fff;' : 'background:#f0f1f3;color:#6d7580;')
+      };
+    });
+
+    let next;
+    if (!s.dated) next = { text: 'News until it has a date. A date puts it on the calendar and opens Signup, Agenda and Roll Call.', label: '+ Add a date', act: set({ dated: true, tab: 'post', dirty: s.dirty + 1, flash: '' }) };
+    else if (!s.signup) next = { text: 'Dated. Open a signup when families can start committing.', label: 'Enable a signup', act: set({ tab: 'signup' }) };
+    else if (!past) next = { text: '11 families signed up. Roll Call opens Jul 17; the recap after Jul 24.', label: 'Open the roster', act: set({ tab: 'roster' }) };
+    else if (!s.archived) next = { text: 'The trip is over. Take roll call, then write the recap.', label: 'Write the recap…', act: set({ recapOpen: true, menuOpen: false }) };
+    else next = { text: 'Archived as the record and next year\'s template. The recap is a new draft.', label: 'Open the recap', act: set({}) };
+    next.has = true;
+
+    const noDate = 'Add a date first';
+    const tab = (key, label, off, why, act, count) => ({
+      label, sel: s.tab === key ? 'true' : 'false', off: off ? 'true' : 'false', why: off ? why : '',
+      count: count || '', hasCount: !!count,
+      pick: off ? set({}) : (act || set({ tab: key, menuOpen: false })),
+      style: 'border:0;border-radius:3px;padding:6px 13px;font-size:13px;font-weight:600;white-space:nowrap;' +
+        (s.tab === key ? 'background:#fff;color:#1e3a4a;box-shadow:0 1px 2px rgba(0,0,0,.08);cursor:pointer;' : off ? 'background:none;color:#9ba1aa;cursor:not-allowed;' : (label.charAt(0) === '+' ? 'background:none;color:#1e3a4a;cursor:pointer;' : 'background:none;color:#666;cursor:pointer;'))
+    });
+    const canAddAgenda = s.dated && !past;
+    const tabs = [
+      tab('post', 'Post'),
+      s.agenda ? tab('agenda', 'Agenda') : tab('agenda', canAddAgenda ? '+ Add agenda' : 'Agenda', !canAddAgenda, past ? 'The date has passed' : noDate, set({ agenda: true, tab: 'agenda' })),
+      tab('signup', 'Signup', !s.dated, noDate),
+      tab('roster', 'Roster', !s.signup, 'Needs a signup', null, s.signup ? '15' : ''),
+      tab('assign', 'Assignments', true, s.signup ? 'No assignment sets yet — add one under Signup' : 'Needs a signup'),
+      tab('money', 'Money', !s.signup, 'Needs a signup'),
+      tab('snapshot', 'Snapshot', !s.signup, 'Needs a signup'),
+      tab('roll', 'Roll Call', !s.dated, noDate, null, s.att ? '15' : '')
+    ];
+
+    const names = { headline: 'Headline', other: 'In Other News', none: 'Not on the home page' };
+    const hints = { headline: 'Joins the headline queue in Front page order; the first live one shows.', other: 'A card below the headline.', none: '' };
+    const placements = ['headline', 'other', 'none'].map((k) => ({
+      label: names[k], hint: hints[k], on: s.placement === k,
+      pick: set({ placement: k, fpPos: null, dirty: s.dirty + 1, flash: '' }),
+      style: 'display:block;border:1px solid ' + (s.placement === k ? '#1e3a4a;box-shadow:inset 3px 0 0 #1e3a4a;' : '#e2e4e8;') + 'border-radius:4px;padding:8px 12px;margin-bottom:6px;cursor:pointer;background:#fff;font-size:13px;'
+    }));
+
+    // Front page order: this post's place in its list (Headline queue or In Other News).
+    const isHead = s.placement === 'headline';
+    const others = isHead
+      ? [['Christmas Party', 'until Dec 20'], ['Winter Camp ’27 – Long Lake', 'until Feb 21']]
+      : [['District Merit Badge Clinic', 'Upcoming · Jan 23'], ['Winter Camp ’27 – Long Lake', 'Queued headline · here until its turn'], ['Summer Camp ’27', 'Upcoming · Jun 27'], ['Wreath Sale Wraps Up: 412 Wreaths Sold', 'News · Nov 24'], ['Membership Fee Increase for 2027', 'News · Nov 20']];
+    const defPos = isHead ? others.length : (s.dated ? 3 : others.length);
+    const pos = s.fpPos === null || s.fpPos === undefined ? defPos : s.fpPos;
+    const listLen = others.length + 1;
+    const ordered = others.slice(0, pos).concat([['THIS', '']], others.slice(pos));
+    const ord = (n) => n + (n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th');
+    const fpRows = ordered.map(([t, note], i) => {
+      const me = t === 'THIS';
+      return {
+        n: String(i + 1), title: me ? 'HAT 2027: Rocky Mountain National Park' : t,
+        note: me ? 'This post' : isHead ? (i === 0 ? 'Showing now · ' + note : 'Then · ' + note) : note,
+        style: 'display:flex;gap:8px;align-items:center;padding:4px 6px;border-radius:3px;font-size:12px;' + (me ? 'background:#eef3f8;color:#1e3a4a;font-weight:700;box-shadow:inset 3px 0 0 #1e3a4a;' : 'color:#3a3f47;')
+      };
+    });
+    const prev = pos > 0 ? ordered[pos - 1][0] : '';
+    const mvBtn = (off) => 'font-size:11px;font-weight:600;padding:4px 10px;border-radius:3px;border:1px solid #cdd1d6;background:#fff;color:#3a3f47;' + (off ? 'opacity:.5;cursor:not-allowed;' : 'cursor:pointer;');
+    const fpUpOff = pos === 0, fpDownOff = pos === listLen - 1;
+    const dateLocked = s.signup || s.agenda || s.att;
+    const dirty = s.dirty > 0;
+    return {
+      fpListName: isHead ? 'Headline queue' : 'In Other News order',
+      fpRows, fpUpOff, fpDownOff, fpUpStyle: mvBtn(fpUpOff), fpDownStyle: mvBtn(fpDownOff),
+      fpUp: fpUpOff ? set({}) : set({ fpPos: pos - 1, dirty: s.dirty + 1, flash: '' }),
+      fpDown: fpDownOff ? set({}) : set({ fpPos: pos + 1, dirty: s.dirty + 1, flash: '' }),
+      fpArranged: pos !== defPos,
+      fpReset: set({ fpPos: null, dirty: s.dirty + 1, flash: '' }),
+      fpSummary: ord(pos + 1) + ' of ' + listLen + (isHead ? ' in the headline queue' + (pos === 0 ? ' · shows now' : ' · takes over when ' + prev + ' ends') : ' in In Other News' + (pos === defPos ? ' · date order' : ' · arranged by hand')),
+      fpHint: isHead ? 'The first headline inside its show window is the one shown; when it ends, the next takes over. Queued headlines also appear in In Other News until their turn.' : 'By default, upcoming posts soonest first, then news newest first. Moving it arranges it by hand; it still leaves the page on its Show until date.',
+      pcStages, today: todays[s.stage], track, next, tabs, placements,
+      title: 'HAT 2027: Rocky Mountain National Park', slug: 'hat-2027-rocky-mountain', publishedOn: 'Oct 14, 2026',
+      body: "Next summer's high adventure trip is **Rocky Mountain National Park**: four nights backpacking in the Wild Basin area, a day on Trail Ridge Road, and two long days of driving each way.\n\n## Who can go\n\nScouts who are 14 by July 1 and have reached First Class. Two shakedown hikes in the spring are required.",
+      summary: 'Eight days in the Colorado Rockies next July, for scouts 14 and up. [Interest meeting](/posts/troop-meeting-2026-11-15) after the Nov 15 meeting.',
+      summaryPlain: 'Eight days in the Colorado Rockies next July, for scouts 14 and up. Interest meeting after the Nov 15 meeting.',
+      stageLabel: stageNames[stageKey],
+      chipStyle: 'display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:' + chip[0] + ';color:' + chip[1] + ';',
+      placeFlag: s.placement === 'headline' ? 'HEADLINE' : s.placement === 'other' ? 'IN OTHER NEWS' : 'NOT ON HOME PAGE',
+      dated: s.dated, notDated: !s.dated, archived: s.archived,
+      dateLocked,
+      removeStyle: 'background:none;border:0;padding:4px 0;font-weight:600;font-size:13px;' + (dateLocked ? 'color:#9ba1aa;cursor:not-allowed;' : 'color:#1e3a4a;cursor:pointer;'),
+      addDate: set({ dated: true, dirty: s.dirty + 1, flash: '' }),
+      removeDate: dateLocked ? set({}) : set({ dated: false, dirty: s.dirty + 1, flash: '' }),
+      isOther: s.placement === 'other', onHome: s.placement !== 'none',
+      untilPh: s.dated ? 'The last day (Jul 24, 2027)' : '30 days after publishing (Nov 13, 2026)',
+      factSignup: s.signup ? 'Open until Feb 15' : 'No signup needed',
+      factCost: s.signup ? '$1,150 scout · $950 adult' : 'Free',
+      showPost: s.tab === 'post', showSignup: s.tab === 'signup', showAgenda: s.tab === 'agenda', showRoll: s.tab === 'roll',
+      showOther: ['roster', 'assign', 'money', 'snapshot'].indexOf(s.tab) > -1,
+      otherTitle: { roster: 'ROSTER', assign: 'ASSIGNMENTS', money: 'MONEY', snapshot: 'SNAPSHOT' }[s.tab] || '',
+      noSignup: !s.signup, signup: s.signup,
+      enableSignup: set({ signup: true, stage: s.stage === 'dated' ? 'open' : s.stage }),
+      saveLabel: dirty ? 'Save changes' : 'Saved',
+      saveStyle: 'font-size:12px;font-weight:600;padding:7px 14px;border-radius:3px;cursor:pointer;' + (dirty ? 'border:1px solid #1e3a4a;background:#1e3a4a;color:#fff;' : 'border:1px solid #cdd1d6;background:#fff;color:#3a3f47;opacity:.55;'),
+      discardStyle: 'font-size:12px;font-weight:600;padding:7px 14px;border-radius:3px;border:1px solid #cdd1d6;background:#fff;color:#3a3f47;cursor:pointer;' + (dirty ? '' : 'opacity:.55;'),
+      statusText: s.flash ? s.flash : dirty ? s.dirty + ' unsaved change' + (s.dirty > 1 ? 's' : '') + ' — Save to keep ' + (s.dirty > 1 ? 'them' : 'it') : 'All changes saved',
+      statusStyle: 'font-size:12px;' + (s.flash ? 'color:#2e6038;font-weight:700;' : dirty ? 'color:#8b6914;font-weight:600;' : 'color:#6d7580;'),
+      save: dirty ? set({ dirty: 0, flash: 'Done', stage: s.dated && s.stage === 'news' ? 'dated' : !s.dated && s.stage === 'dated' ? 'news' : s.stage }) : set({}),
+      discard: dirty ? () => this.go(s.stage) : set({}),
+      showRecapBtn: past && !s.archived,
+      openRecap: set({ recapOpen: true, menuOpen: false }), closeRecap: set({ recapOpen: false }),
+      doRecap: () => this.go('archived'),
+      recapOpen: s.recapOpen,
+      menuOpen: s.menuOpen, menuOpenStr: s.menuOpen ? 'true' : 'false', toggleMenu: set({ menuOpen: !s.menuOpen }),
+      archiveLabel: s.archived ? 'Unarchive' : 'Archive',
+      deleteOff: s.signup || s.att,
+      deleteStyle: 'width:100%;text-align:left;background:none;border:0;padding:8px 14px;font-size:13px;font-weight:600;' + (s.signup || s.att ? 'color:#9ba1aa;cursor:not-allowed;' : 'color:#8c2f2f;cursor:pointer;')
+    };
+  }
+}
+</script>
+</body>
+</html>

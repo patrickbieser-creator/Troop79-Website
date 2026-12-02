@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Posts list with feature pills</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700;800&amp;family=Playfair+Display:wght@700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1e3a4a}a:hover{color:#3d7a4a}
+button,input,select{font-family:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid #1e3a4a;outline-offset:1px}
+</style>
+</helmet>
+<div style="font-family: 'Open Sans', Arial, sans-serif; font-size: 13px; color: #3a3f47; background: #f5f6f8; min-height: 100%; box-sizing: border-box">
+  <header style="background: #1e3a4a; color: #fff">
+    <div style="max-width: 1360px; margin: 0 auto; padding: 10px 24px; display: flex; justify-content: space-between; align-items: center; gap: 12px">
+      <span style="font-family: 'Playfair Display', Georgia, serif; font-size: 17px; font-weight: 700">Troop 79 <span style="font-family: 'Open Sans', Arial, sans-serif; font-size: 11px; font-weight: 600; opacity: .75; margin-left: 6px; letter-spacing: .06em">LEADER WORKSPACE</span></span>
+      <span style="font-size: 12px; opacity: .9">Patrick Bieser · View site</span>
+    </div>
+  </header>
+  <nav aria-label="Admin sections" style="background: #fff; border-bottom: 1px solid #e2e4e8">
+    <div style="max-width: 1360px; margin: 0 auto; padding: 0 24px; display: flex; gap: 2px; overflow-x: auto">
+      <a href="#" style="padding: 10px 12px; font-weight: 600; color: #3a3f47; text-decoration: none; border-bottom: 3px solid transparent">Home</a>
+      <a href="Posts.dc.html" aria-current="page" style="padding: 10px 12px; font-weight: 600; color: #1e3a4a; text-decoration: none; border-bottom: 3px solid #1e3a4a">Posts</a>
+      <a href="#" style="padding: 10px 12px; font-weight: 600; color: #3a3f47; text-decoration: none; border-bottom: 3px solid transparent">Advancement</a>
+      <a href="#" style="padding: 10px 12px; font-weight: 600; color: #3a3f47; text-decoration: none; border-bottom: 3px solid transparent">Roster</a>
+      <a href="#" style="padding: 10px 12px; font-weight: 600; color: #3a3f47; text-decoration: none; border-bottom: 3px solid transparent">Money</a>
+      <a href="#" style="padding: 10px 12px; font-weight: 600; color: #3a3f47; text-decoration: none; border-bottom: 3px solid transparent">Library</a>
+      <a href="#" style="padding: 10px 12px; font-weight: 600; color: #3a3f47; text-decoration: none; border-bottom: 3px solid transparent">Site</a>
+    </div>
+  </nav>
+
+  <main style="max-width: 1360px; margin: 0 auto; padding: 18px 24px 48px">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; flex-wrap: wrap; margin-bottom: 12px">
+      <div>
+        <h1 style="font-family: 'Playfair Display', Georgia, serif; font-size: 24px; margin: 2px 0 4px; color: #1a1d21">Posts</h1>
+        <p style="margin: 0; color: #3a3f47">Every news story, event and meeting. The pills show what each post has switched on; click one to open that tab.</p>
+      </div>
+      <a href="Main.dc.html" style="font-size: 12px; font-weight: 600; padding: 7px 14px; border-radius: 3px; border: 1px solid #3d7a4a; background: #3d7a4a; color: #fff; text-decoration: none; white-space: nowrap">+ New post</a>
+    </div>
+
+    <div role="status" style="border-radius: 4px; padding: 9px 12px; margin-bottom: 14px; background: #fdf3d6"><strong>2 proposed</strong> by families and scouts, waiting for a leader. <button type="button" onClick="{{ goProposed }}" style="background: none; border: 0; padding: 0; color: #1e3a4a; font-weight: 600; font-size: 13px; cursor: pointer">Review</button></div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 10px">
+      <div role="tablist" aria-label="Which posts" style="display: inline-flex; flex-wrap: wrap; gap: 2px; background: #f0f1f3; border-radius: 4px; padding: 2px">
+        <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="7">
+          <button type="button" role="tab" aria-selected="{{ t.sel }}" onClick="{{ t.pick }}" style="{{ t.style }}">{{ t.label }}<span style="font-size: 11px; font-weight: 700; background: #e2e4e8; color: #3a3f47; border-radius: 999px; padding: 1px 7px">{{ t.count }}</span></button>
+        </sc-for>
+      </div>
+      <label style="flex: 1 1 220px; max-width: 320px"><span style="position: absolute; left: -9999px">Search posts</span><input type="search" placeholder="Search title, summary, place, address" style="width: 100%; box-sizing: border-box; font-size: 14px; border: 1px solid #cdd1d6; border-radius: 2px; padding: 7px 10px; background: #fff"></label>
+      <label><span style="position: absolute; left: -9999px">Category</span><select style="font-size: 14px; border: 1px solid #cdd1d6; border-radius: 2px; padding: 7px 10px; background: #fff; color: #1a1d21"><option>All categories</option></select></label>
+      <label style="display: flex; gap: 8px; align-items: center; font-size: 13px; cursor: pointer"><input type="checkbox" checked="{{ showMeetings }}" onChange="{{ toggleMeetings }}">Include meetings<sc-if value="{{ hasHidden }}" hint-placeholder-val="{{ true }}"><span style="color: #6d7580">({{ hiddenCount }} hidden)</span></sc-if></label>
+      <span style="flex: 1 1 auto"></span>
+      <a href="#front-page" style="font-weight: 600; font-size: 12px; text-decoration: none">Front page order ↓</a>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; font-size: 11px; color: #6d7580; margin-bottom: 10px">
+      <span style="font-weight: 700; letter-spacing: .06em">KEY</span>
+      <span style="display: inline-flex; gap: 5px; align-items: center"><span style="width: 10px; height: 10px; border-radius: 2px; background: #f0f6f1; border: 1px solid #a9c8b0"></span>Live / open / published</span>
+      <span style="display: inline-flex; gap: 5px; align-items: center"><span style="width: 10px; height: 10px; border-radius: 2px; background: #fdf3d6; border: 1px solid #dcc58e"></span>Draft</span>
+      <span style="display: inline-flex; gap: 5px; align-items: center"><span style="width: 10px; height: 10px; border-radius: 2px; background: #f0f1f3; border: 1px solid #e2e4e8"></span>Closed</span>
+      <span style="display: inline-flex; gap: 5px; align-items: center"><span style="width: 10px; height: 10px; border-radius: 2px; background: #fdf0ef; border: 1px solid #e3a59e"></span>Off the calendar</span>
+      <span>An empty slot means that feature isn't on.</span>
+    </div>
+
+    <div style="background: #fff; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.08); overflow-x: auto">
+      <table style="width: 100%; min-width: 1180px; border-collapse: collapse; font-size: 13px">
+        <thead>
+          <tr style="border-bottom: 1px solid #e2e4e8">
+            <th scope="col" style="text-align: left; padding: 9px 10px 9px 14px; font-size: 11px; font-weight: 700; letter-spacing: .06em; color: #6d7580; white-space: nowrap">WHEN ▲</th>
+            <th scope="col" style="text-align: left; padding: 9px 10px; font-size: 11px; font-weight: 700; letter-spacing: .06em; color: #6d7580">TITLE</th>
+            <th scope="col" style="text-align: left; padding: 9px 10px; font-size: 11px; font-weight: 700; letter-spacing: .06em; color: #6d7580">CATEGORY</th>
+            <th scope="col" style="text-align: left; padding: 9px 10px; font-size: 11px; font-weight: 700; letter-spacing: .06em; color: #6d7580">STAGE</th>
+            <th scope="col" style="text-align: left; padding: 9px 10px; font-size: 11px; font-weight: 700; letter-spacing: .06em; color: #6d7580">
+              <span style="display: flex; gap: 4px">
+                <span style="width: 96px">HOME</span><span style="width: 66px">CALENDAR</span><span style="width: 56px">SIGNUP</span><span style="width: 58px">AGENDA</span><span style="width: 52px">MONEY</span><span style="width: 74px">ROLL CALL</span><span style="width: 50px">RECAP</span>
+              </span>
+            </th>
+            <th scope="col" style="text-align: right; padding: 9px 10px; font-size: 11px; font-weight: 700; letter-spacing: .06em; color: #6d7580">GOING</th>
+            <th scope="col" style="text-align: left; padding: 9px 10px; font-size: 11px; font-weight: 700; letter-spacing: .06em; color: #6d7580">AUTHOR</th>
+            <th scope="col" style="padding: 9px 14px 9px 10px"><span style="position: absolute; left: -9999px">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <sc-for list="{{ rows }}" as="r" hint-placeholder-count="12">
+            <tr style="border-top: 1px solid #f0f1f3">
+              <td style="padding: 8px 10px 8px 14px; white-space: nowrap; vertical-align: top">{{ r.when }}<sc-if value="{{ r.hasWhenNote }}" hint-placeholder-val="{{ false }}"><small style="display: block; color: #6d7580; font-size: 11px">{{ r.whenNote }}</small></sc-if></td>
+              <td style="padding: 8px 10px; vertical-align: top"><a href="Main.dc.html" style="font-weight: 700; color: #1a1d21; text-decoration: none">{{ r.title }}</a><small style="display: block; color: #6d7580; font-size: 11px; font-family: ui-monospace, Consolas, monospace">/posts/{{ r.slug }}</small></td>
+              <td style="padding: 8px 10px; vertical-align: top; white-space: nowrap"><span style="display: inline-flex; align-items: center; gap: 6px"><span aria-hidden="true" style="{{ r.dotStyle }}"></span>{{ r.cat }}</span></td>
+              <td style="padding: 8px 10px; vertical-align: top"><span style="{{ r.chipStyle }}">{{ r.stage }}</span></td>
+              <td style="padding: 8px 10px; vertical-align: top">
+                <span style="display: flex; gap: 4px">
+                  <sc-for list="{{ r.pills }}" as="p" hint-placeholder-count="7">
+                    <span style="{{ p.slot }}"><sc-if value="{{ p.on }}" hint-placeholder-val="{{ true }}"><a href="Main.dc.html" title="{{ p.title }}" style="{{ p.style }}">{{ p.text }}</a></sc-if></span>
+                  </sc-for>
+                </span>
+              </td>
+              <td style="padding: 8px 10px; vertical-align: top; text-align: right; font-variant-numeric: tabular-nums">{{ r.going }}</td>
+              <td style="padding: 8px 10px; vertical-align: top; white-space: nowrap">{{ r.author }}</td>
+              <td style="padding: 6px 14px 6px 10px; vertical-align: top"><button type="button" aria-label="More actions for {{ r.title }}" style="background: none; border: 1px solid transparent; border-radius: 3px; color: #3a3f47; font-size: 15px; padding: 0 6px; cursor: pointer">⋯</button></td>
+            </tr>
+          </sc-for>
+        </tbody>
+      </table>
+    </div>
+    <p style="margin: 8px 2px 0; font-size: 12px; color: #6d7580">{{ footer }}</p>
+
+    <section id="front-page" aria-labelledby="fp-title" style="margin-top: 22px">
+      <div role="region" aria-label="Front page save bar" style="position: sticky; top: 0; z-index: 20; background: #fff; border: 1px solid #e2e4e8; border-radius: 4px; box-shadow: 0 2px 8px rgba(0,0,0,.1); padding: 8px 12px; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-bottom: 12px">
+        <h2 id="fp-title" style="margin: 0 8px 0 0; font-family: 'Playfair Display', Georgia, serif; font-size: 18px; color: #1a1d21">Front page order</h2>
+        <button type="button" onClick="{{ fpSave }}" style="{{ fpSaveStyle }}">{{ fpSaveLabel }}</button>
+        <button type="button" onClick="{{ fpDiscard }}" style="{{ fpDiscardStyle }}">Discard changes</button>
+        <span style="{{ fpStatusStyle }}">{{ fpStatus }}</span>
+        <span style="flex: 1"></span>
+        <span style="font-size: 12px; color: #6d7580">Drag to arrange, or use the arrows. The home page follows these two lists.</span>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start">
+        <sc-for list="{{ fpPanels }}" as="pn" hint-placeholder-count="2">
+          <section aria-labelledby="{{ pn.hid }}" style="background: #eef1f5; border: 1px solid #e2e4e8; border-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,.08); padding: 14px 16px">
+            <h3 id="{{ pn.hid }}" style="margin: 0 0 6px; font-size: 12px; font-weight: 700; letter-spacing: .12em; color: #3d7a4a; display: flex; justify-content: space-between; gap: 10px; align-items: baseline; flex-wrap: wrap">{{ pn.title }}<span style="font-size: 12px; letter-spacing: 0; font-weight: 600; color: #6d7580">{{ pn.aside }}</span></h3>
+            <p style="margin: 0 0 10px; font-size: 11px; color: #6d7580; line-height: 1.45">{{ pn.hint }}</p>
+            <ol aria-label="{{ pn.title }}" style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px">
+              <sc-for list="{{ pn.items }}" as="it" hint-placeholder-count="4">
+                <li draggable="true" onDragStart="{{ it.dragStart }}" onDragOver="{{ it.dragOver }}" onDrop="{{ it.drop }}" onDragEnd="{{ it.dragEnd }}" style="{{ it.style }}">
+                  <span aria-hidden="true" style="color: #9ba1aa; cursor: grab; letter-spacing: -2px; font-size: 14px; padding: 0 2px">⋮⋮</span>
+                  <span style="width: 20px; text-align: right; color: #6d7580; font-weight: 700; font-variant-numeric: tabular-nums">{{ it.n }}</span>
+                  <span style="flex: 1; min-width: 0">
+                    <a href="Main.dc.html" style="display: block; font-weight: 700; color: #1a1d21; text-decoration: none">{{ it.title }}</a>
+                    <span style="{{ it.noteStyle }}">{{ it.note }}</span>
+                  </span>
+                  <button type="button" onClick="{{ it.up }}" disabled="{{ it.upOff }}" aria-label="Move {{ it.title }} up" style="{{ it.upStyle }}">↑</button>
+                  <button type="button" onClick="{{ it.down }}" disabled="{{ it.downOff }}" aria-label="Move {{ it.title }} down" style="{{ it.downStyle }}">↓</button>
+                  <button type="button" onClick="{{ it.remove }}" aria-label="Take {{ it.title }} off the home page" title="Take off the home page" style="width: 26px; height: 24px; border: 1px solid transparent; background: none; color: #6d7580; font-size: 15px; border-radius: 3px; cursor: pointer">×</button>
+                </li>
+              </sc-for>
+            </ol>
+            <sc-if value="{{ pn.hasOff }}" hint-placeholder-val="{{ false }}">
+              <p style="margin: 12px 0 4px; font-size: 11px; font-weight: 700; letter-spacing: .06em; color: #6d7580">NOT SHOWING NOW</p>
+              <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px">
+                <sc-for list="{{ pn.off }}" as="o" hint-placeholder-count="2">
+                  <li style="display: flex; gap: 8px; align-items: center; padding: 6px 8px; border: 1px dashed #cdd1d6; border-radius: 4px; background: #fafbfc; font-size: 12px; color: #6d7580"><span style="flex: 1; min-width: 0"><span style="display: block; font-weight: 600; color: #3a3f47">{{ o.title }}</span>{{ o.note }}</span><a href="Main.dc.html" style="font-weight: 600; font-size: 12px; text-decoration: none; white-space: nowrap">Change Show until ›</a></li>
+                </sc-for>
+              </ul>
+            </sc-if>
+            <div style="display: flex; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap">
+              <label style="display: flex; gap: 8px; align-items: center; flex: 1 1 220px"><span style="font-size: 13px; font-weight: 600; color: #3d7a4a; white-space: nowrap">+ Add</span><select onChange="{{ pn.pickAdd }}" style="flex: 1; min-width: 0; font-size: 13px; border: 1px solid #cdd1d6; border-radius: 2px; padding: 6px 8px; background: #fff; color: #1a1d21"><option value="">Choose a published post…</option><sc-for list="{{ addable }}" as="a" hint-placeholder-count="2"><option value="{{ a.id }}">{{ a.label }}</option></sc-for></select></label>
+              <button type="button" onClick="{{ pn.add }}" style="font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 3px; border: 1px solid #cdd1d6; background: #fff; color: #3a3f47; cursor: pointer">{{ pn.addLabel }}</button>
+              <sc-if value="{{ pn.canReset }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ pn.reset }}" style="background: none; border: 0; padding: 0; color: #1e3a4a; font-weight: 600; font-size: 12px; cursor: pointer">Back to date order</button></sc-if>
+            </div>
+          </section>
+        </sc-for>
+      </div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1960}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    const fp = { head: ['xmas', 'winter'], other: null, placed: { district: 'other', summer: 'other', hat: 'other', wreaths: 'other', fee: 'other', eagle: 'other', fallrecap: 'other', thanks: 'other', xmas: 'headline', winter: 'headline' } };
+    this.state = { tab: 'all', meetings: false, fp: fp, saved: JSON.parse(JSON.stringify(fp)), drag: null, addPick: { headline: '', other: '' }, flash: '' };
+  }
+  renderVals() {
+    const s = this.state;
+    const TODAY = 20261202;
+    const C = { 'News': '#8b6914', 'Troop Meeting': '#1e3a4a', 'Campout / Overnight': '#3d5a3e', 'High Adventure': '#2d6a4f', 'Summer Camp': '#527554', 'Fundraiser': '#8b6914', 'Advancement Event': '#2f6b7a', 'Recognition': '#5a3d6a', 'Social': '#a04a3d' };
+    // start/end/until are YYYYMMDD. until = when it leaves the home page (dated: last day; news: 30 days; recap: 60 days).
+    const P = [
+      { id: 'swim', tab: 'proposed', when: 'Nov 29, 2026', note: 'by Owen Martinez (scout)', title: 'Owen M. Finishes Swimming Merit Badge', slug: 'owen-swimming-mb', cat: 'Recognition', author: 'Owen Martinez' },
+      { id: 'pantry', tab: 'proposed', when: 'Nov 18, 2026', note: 'by Maria Okafor', title: 'Food Pantry Service Day at St. Vincent de Paul', slug: 'food-pantry-service-day', cat: 'News', author: 'Maria Okafor' },
+      { id: 'camporee', tab: 'drafts', when: 'Apr 23 – 25, 2027', title: 'Spring Camporee 2027: Save the Date', slug: 'spring-camporee-2027', cat: 'Campout / Overnight', author: 'Tom Brennan', cal: true },
+      { id: 'thanks', tab: 'drafts', when: 'Not published', title: 'Thank You, Wreath Families', slug: 'thank-you-wreath-families', cat: 'News', author: 'Patrick Bieser' },
+      { id: 'mtg1206', tab: 'upcoming', when: 'Sun, Dec 6', title: 'Troop Meeting', slug: 'troop-meeting-2026-12-06', cat: 'Troop Meeting', author: 'Liam Brennan', cal: true, agenda: 'published', meeting: true, start: 20261206, until: 20261206, short: 'Dec 6' },
+      { id: 'mtg1213', tab: 'upcoming', when: 'Sun, Dec 13', title: 'Troop Meeting', slug: 'troop-meeting-2026-12-13', cat: 'Troop Meeting', author: 'Liam Brennan', cal: true, agenda: 'draft', meeting: true, start: 20261213, until: 20261213, short: 'Dec 13' },
+      { id: 'xmas', tab: 'upcoming', when: 'Sun, Dec 20', title: 'Christmas Party', slug: 'christmas-party-2026', cat: 'Social', author: 'Rachel Martinez', cal: true, signup: 'open', going: 41, start: 20261220, until: 20261220, short: 'Dec 20', untilLabel: 'Dec 20' },
+      { id: 'district', tab: 'upcoming', when: 'Sat, Jan 23, 2027', title: 'District Merit Badge Clinic (outside event)', slug: 'district-mb-clinic', cat: 'Advancement Event', author: 'Tom Brennan', cal: false, start: 20270123, until: 20270123, short: 'Jan 23', untilLabel: 'Jan 23' },
+      { id: 'winter', tab: 'upcoming', when: 'Feb 19 – 21, 2027', title: 'Winter Camp ’27 – Long Lake', slug: 'winter-camp-2027', cat: 'Campout / Overnight', author: 'Tom Brennan', cal: true, signup: 'open', going: 23, agenda: 'draft', money: '$2,875 paid', start: 20270219, until: 20270221, short: 'Feb 19', untilLabel: 'Feb 21' },
+      { id: 'summer', tab: 'upcoming', when: 'Jun 27 – Jul 3, 2027', title: 'Summer Camp ’27', slug: 'summer-camp-2027', cat: 'Summer Camp', author: 'Dan Kowalski', cal: true, start: 20270627, until: 20270703, short: 'Jun 27', untilLabel: 'Jul 3' },
+      { id: 'hat', tab: 'upcoming', when: 'Jul 17 – 24, 2027', title: 'HAT 2027: Rocky Mountain National Park', slug: 'hat-2027-rocky-mountain', cat: 'High Adventure', author: 'Dan Kowalski', cal: true, start: 20270717, until: 20270724, short: 'Jul 17', untilLabel: 'Jul 24' },
+      { id: 'wreaths', tab: 'news', when: 'Nov 24, 2026', title: 'Wreath Sale Wraps Up: 412 Wreaths Sold', slug: 'wreath-sale-wraps-up', cat: 'Fundraiser', author: 'Patrick Bieser', pub: 20261124, until: 20261224, short: 'Nov 24', untilLabel: 'Dec 24' },
+      { id: 'fee', tab: 'news', when: 'Nov 20, 2026', title: 'Membership Fee Increase for 2027', slug: 'membership-fee-2027', cat: 'News', author: 'Patrick Bieser', pub: 20261120, until: 20261220, short: 'Nov 20', untilLabel: 'Dec 20' },
+      { id: 'eagle', tab: 'news', when: 'Oct 25, 2026', title: 'Eagle Court of Honor: Samuel R.', slug: 'eagle-coh-samuel', cat: 'Recognition', author: 'Dan Kowalski', pub: 20261025, until: 20261124, short: 'Oct 25', untilLabel: 'Nov 24', why: '30 days after publishing' },
+      { id: 'fallrecap', tab: 'news', when: 'Oct 2, 2026', note: 'Recap of Fall Camporee 2026', title: 'Fall Camporee: Rain, Mud and a First-Place Gateway', slug: 'fall-camporee-recap', cat: 'Campout / Overnight', author: 'Tom Brennan', pub: 20261002, until: 20261201, short: 'Oct 2', untilLabel: 'Dec 1', why: '60 days, a recap' },
+      { id: 'mtg1129', tab: 'past', when: 'Sun, Nov 29', title: 'Troop Meeting', slug: 'troop-meeting-2026-11-29', cat: 'Troop Meeting', author: 'Liam Brennan', cal: true, agenda: 'published', rc: 24, meeting: true },
+      { id: 'mtg1122', tab: 'past', when: 'Sun, Nov 22', title: 'Troop Meeting', slug: 'troop-meeting-2026-11-22', cat: 'Troop Meeting', author: 'Liam Brennan', cal: true, agenda: 'published', rc: 21, meeting: true },
+      { id: 'pickup', tab: 'past', when: 'Sat, Nov 21', title: 'Wreath Pickup Day', slug: 'wreath-pickup-2026', cat: 'Fundraiser', author: 'Patrick Bieser', cal: true, signup: 'closed', going: 31, rc: 18 },
+      { id: 'fallcamp', tab: 'archived', when: 'Sep 25 – 27, 2026', title: 'Fall Camporee 2026', slug: 'fall-camporee-2026', cat: 'Campout / Overnight', author: 'Tom Brennan', cal: true, signup: 'closed', going: 19, money: '$1,140 paid', rc: 19, recap: true },
+      { id: 'popcorn', tab: 'archived', when: 'Sun, Aug 30', title: 'Popcorn Kickoff', slug: 'popcorn-kickoff-2026', cat: 'Fundraiser', author: 'Patrick Bieser', cal: true, signup: 'closed', going: 12, rc: 12 }
+    ];
+    const byId = {}; P.forEach((p) => { byId[p.id] = p; });
+    const fp = s.fp;
+    const live = (id) => byId[id].tab !== 'drafts' && byId[id].tab !== 'proposed' && byId[id].tab !== 'archived';
+    const showing = (id) => live(id) && byId[id].until >= TODAY;
+
+    // Headline queue: arranged by hand. Queued headlines (not the first showing one) also sit in In Other News until their turn.
+    const head = fp.head.filter((id) => fp.placed[id] === 'headline');
+    const headShowing = head.filter(showing);
+    const queued = headShowing.slice(1);
+    const otherMembers = Object.keys(fp.placed).filter((id) => fp.placed[id] === 'other' && showing(id)).concat(queued);
+    const dateKey = (id) => byId[id].start ? [0, byId[id].start] : [1, -byId[id].pub];
+    const dateOrder = otherMembers.slice().sort((a, b) => { const x = dateKey(a), y = dateKey(b); return x[0] - y[0] || x[1] - y[1]; });
+    let other;
+    if (fp.other) { other = fp.other.filter((id) => otherMembers.indexOf(id) > -1); dateOrder.forEach((id) => { if (other.indexOf(id) < 0) other.push(id); }); }
+    else other = dateOrder;
+    const offHead = head.filter((id) => !showing(id) && live(id));
+    const offOther = Object.keys(fp.placed).filter((id) => fp.placed[id] === 'other' && live(id) && !showing(id));
+
+    const update = (nfp) => this.setState({ fp: nfp, flash: '' });
+    const clone = () => JSON.parse(JSON.stringify(fp));
+    const moveTo = (kind, id, to) => {
+      const n = clone();
+      const arr = kind === 'head' ? head.slice() : other.slice();
+      const from = arr.indexOf(id); if (from < 0) return;
+      arr.splice(from, 1); arr.splice(Math.max(0, Math.min(arr.length, to)), 0, id);
+      if (kind === 'head') n.head = arr.concat(fp.head.filter((x) => arr.indexOf(x) < 0)); else n.other = arr;
+      update(n);
+    };
+    const mv = (off) => 'width:26px;height:24px;border:1px solid #cdd1d6;background:#fff;color:#3a3f47;border-radius:3px;font-size:12px;' + (off ? 'opacity:.45;cursor:not-allowed;' : 'cursor:pointer;');
+    const item = (kind, arr, id, i) => {
+      const p = byId[id];
+      let note, warn = false;
+      if (kind === 'head') {
+        if (i === 0) note = 'Showing now · until ' + p.untilLabel;
+        else {
+          const prev = byId[arr[i - 1]];
+          if (p.until <= prev.until) { note = 'Ends ' + p.untilLabel + ', before its turn: it would never show'; warn = true; }
+          else note = 'Next · takes over after ' + prev.untilLabel + ' · until ' + p.untilLabel;
+        }
+      } else {
+        note = fp.placed[id] === 'headline' ? 'Headline queue · here until its turn' : p.start ? 'Upcoming · ' + p.short + ' · until ' + p.untilLabel : 'News · ' + p.short + ' · until ' + p.untilLabel;
+      }
+      const dragging = s.drag && s.drag.id === id;
+      return {
+        n: String(i + 1), title: p.title, note,
+        noteStyle: 'display:block;font-size:11px;' + (warn ? 'color:#8c2f2f;font-weight:600;' : 'color:#6d7580;'),
+        style: 'display:flex;gap:8px;align-items:center;padding:7px 8px;border-radius:4px;font-size:13px;background:#fff;border:1px solid ' + (kind === 'head' && i === 0 ? '#1e3a4a;box-shadow:inset 3px 0 0 #1e3a4a;' : '#e2e4e8;') + (dragging ? 'opacity:.45;' : ''),
+        upOff: i === 0, downOff: i === arr.length - 1, upStyle: mv(i === 0), downStyle: mv(i === arr.length - 1),
+        up: () => { if (i > 0) moveTo(kind, id, i - 1); },
+        down: () => { if (i < arr.length - 1) moveTo(kind, id, i + 1); },
+        remove: () => { const n = clone(); n.placed[id] = kind === 'head' && fp.placed[id] !== 'headline' ? fp.placed[id] : 'none'; if (kind === 'other' && fp.placed[id] === 'headline') n.placed[id] = 'none'; update(n); },
+        dragStart: (e) => { try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', id); } catch (err) {} this.setState({ drag: { kind, id } }); },
+        dragOver: (e) => { if (s.drag && s.drag.kind === kind) e.preventDefault(); },
+        drop: (e) => { e.preventDefault(); if (s.drag && s.drag.kind === kind && s.drag.id !== id) moveTo(kind, s.drag.id, arr.indexOf(id)); this.setState({ drag: null }); },
+        dragEnd: () => this.setState({ drag: null })
+      };
+    };
+    const addable = P.filter((p) => live(p.id) && p.tab !== 'past' && (!fp.placed[p.id] || fp.placed[p.id] === 'none')).map((p) => ({ id: p.id, label: p.title + ' · ' + (p.short || p.when) }));
+    const addTo = (kind) => () => {
+      const id = s.addPick[kind === 'head' ? 'headline' : 'other']; if (!id) return;
+      const n = clone(); n.placed[id] = kind === 'head' ? 'headline' : 'other';
+      if (kind === 'head') n.head = fp.head.filter((x) => x !== id).concat([id]);
+      else if (fp.other) n.other = fp.other.concat([id]);
+      this.setState({ fp: n, flash: '', addPick: { headline: '', other: '' } });
+    };
+    const pickAdd = (key) => (e) => { const v = e && e.target ? e.target.value : ''; const ap = Object.assign({}, s.addPick); ap[key] = v; this.setState({ addPick: ap }); };
+    const fpPanels = [
+      { hid: 'fp-head', title: 'HEADLINE QUEUE', aside: head.length + ' queued', hint: 'Posts placed as Headline, in your order. The first one inside its show window is the headline; when it ends, the next takes over. Queued ones also show in In Other News until their turn.',
+        items: head.filter(showing).map((id, i, arr) => item('head', arr, id, i)), off: offHead.map((id) => ({ title: byId[id].title, note: 'Ended ' + byId[id].untilLabel })), hasOff: offHead.length > 0,
+        add: addTo('head'), pickAdd: pickAdd('headline'), addLabel: 'Add to the queue', canReset: false, reset: () => {} },
+      { hid: 'fp-other', title: 'IN OTHER NEWS', aside: fp.other ? 'Arranged by hand' : 'Date order', hint: 'Cards below the headline. By default: upcoming posts soonest first, then news newest first. Drag to override; a post still leaves on its Show until date.',
+        items: other.map((id, i, arr) => item('other', arr, id, i)), off: offOther.map((id) => ({ title: byId[id].title, note: 'Ended ' + byId[id].untilLabel + ' (' + (byId[id].why || 'its Show until date') + ')' })), hasOff: offOther.length > 0,
+        add: addTo('other'), pickAdd: pickAdd('other'), addLabel: 'Add to In Other News', canReset: !!fp.other, reset: () => { const n = clone(); n.other = null; update(n); } }
+    ];
+    const dirty = JSON.stringify(fp) !== JSON.stringify(s.saved);
+
+    // The table.
+    const stageOf = (p) => {
+      if (p.tab === 'proposed') return ['Proposed', '#fdf3d6', '#6b4b0b', ''];
+      if (p.tab === 'drafts') return ['Draft', '#fff', '#6d7580', 'box-shadow:inset 0 0 0 1px #cdd1d6;'];
+      if (p.tab === 'news') return ['News', '#f3ecdd', '#5c4708', ''];
+      if (p.tab === 'archived') return ['Archived', '#f0f1f3', '#3a3f47', ''];
+      if (p.tab === 'past') return ['Past', '#f0f1f3', '#3a3f47', ''];
+      return p.signup === 'open' ? ['Signups open', '#f0f6f1', '#2e6038', ''] : ['Upcoming', '#eef3f8', '#1e3a4a', ''];
+    };
+    const TONE = { live: 'background:#f0f6f1;color:#3d7a4a;border-color:#a9c8b0;', draft: 'background:#fdf3d6;color:#8b6914;border-color:#dcc58e;', closed: 'background:#f0f1f3;color:#6d7580;border-color:#e2e4e8;', off: 'background:#fdf0ef;color:#8c2f2f;border-color:#e3a59e;', info: 'background:#eef3f8;color:#1e3a4a;border-color:#b9cbd8;' };
+    const W = [96, 66, 56, 58, 52, 74, 50];
+    const pill = (i, on, text, tone, title) => ({
+      on: !!on, text: text || '', title: title || '',
+      slot: 'display:inline-flex;width:' + W[i] + 'px;flex:none;',
+      style: 'display:inline-flex;align-items:center;height:20px;padding:0 6px;font-size:11px;font-weight:700;border:1px solid;border-radius:3px;text-decoration:none;white-space:nowrap;' + (TONE[tone] || '')
+    });
+    const homeOf = (id) => {
+      const pl = fp.placed[id];
+      if (!pl || pl === 'none') return null;
+      if (pl === 'headline') { const i = head.filter(showing).indexOf(id); return i < 0 ? ['Headline', 'closed', 'Headline, not showing now'] : ['Headline ' + (i + 1), 'info', i === 0 ? 'Home page: the headline now' : 'Home page: #' + (i + 1) + ' in the headline queue']; }
+      const j = other.indexOf(id);
+      if (!live(id)) return ['Other news', 'closed', 'In Other News once published'];
+      return j < 0 ? ['Other news', 'closed', 'In Other News, past its Show until date'] : ['Other news ' + (j + 1), 'info', 'Home page: #' + (j + 1) + ' in In Other News'];
+    };
+    const pillsFor = (p) => {
+      const h = homeOf(p.id);
+      return [
+        pill(0, h, h ? h[0] : '', h ? h[1] : '', h ? h[2] : ''),
+        pill(1, p.cal !== undefined, p.cal ? 'Calendar' : 'Off cal.', p.cal ? 'live' : 'off', p.cal ? 'On the troop calendar and .ics feed' : 'Dated, but kept off the troop calendar'),
+        pill(2, p.signup, 'Signup', p.signup === 'open' ? 'live' : p.signup === 'draft' ? 'draft' : 'closed', 'Signup ' + p.signup),
+        pill(3, p.agenda, 'Agenda', p.agenda === 'published' ? 'live' : 'draft', 'Agenda ' + p.agenda),
+        pill(4, p.money, 'Money', 'live', p.money),
+        pill(5, p.rc, 'Roll call ' + (p.rc || ''), 'live', 'Roll call taken: ' + p.rc + ' present'),
+        pill(6, p.recap, 'Recap', 'live', 'Has a recap post')
+      ];
+    };
+    const visibleBase = P.filter((p) => s.meetings || !p.meeting);
+    const inTab = (t) => visibleBase.filter((p) => t === 'all' ? p.tab !== 'archived' : p.tab === t);
+    const TABS = [['all', 'All'], ['drafts', 'Drafts'], ['proposed', 'Proposed'], ['news', 'News'], ['upcoming', 'Upcoming'], ['past', 'Past'], ['archived', 'Archived']];
+    const tabs = TABS.map(([k, l]) => ({
+      label: l, count: String(inTab(k).length), sel: s.tab === k ? 'true' : 'false',
+      pick: () => this.setState({ tab: k }),
+      style: 'border:0;border-radius:3px;padding:6px 12px;font-size:13px;font-weight:600;cursor:pointer;display:inline-flex;gap:7px;align-items:center;' + (s.tab === k ? 'background:#fff;color:#1e3a4a;box-shadow:0 1px 2px rgba(0,0,0,.08);' : 'background:none;color:#666;')
+    }));
+    const rows = inTab(s.tab).map((p) => {
+      const st = stageOf(p);
+      return {
+        when: p.when, whenNote: p.note || '', hasWhenNote: !!p.note, title: p.title, slug: p.slug, cat: p.cat, author: p.author,
+        dotStyle: 'width:8px;height:8px;border-radius:50%;background:' + (C[p.cat] || '#6d7580') + ';',
+        stage: st[0], chipStyle: 'display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap;background:' + st[1] + ';color:' + st[2] + ';' + st[3],
+        going: p.going ? String(p.going) : '',
+        pills: pillsFor(p)
+      };
+    });
+    const hidden = P.filter((p) => p.meeting && (s.tab === 'all' ? p.tab !== 'archived' : p.tab === s.tab)).length;
+    return {
+      tabs, rows, fpPanels, addable,
+      showMeetings: s.meetings, toggleMeetings: () => this.setState({ meetings: !s.meetings }),
+      hasHidden: !s.meetings && hidden > 0, hiddenCount: String(hidden),
+      goProposed: () => this.setState({ tab: 'proposed' }),
+      footer: s.tab === 'all' ? 'All shows every post that is not archived, grouped by stage: proposed, drafts, upcoming, news, past.' : rows.length + ' posts',
+      fpSaveLabel: dirty ? 'Save order' : 'Saved',
+      fpSaveStyle: 'font-size:12px;font-weight:600;padding:7px 14px;border-radius:3px;cursor:pointer;' + (dirty ? 'border:1px solid #1e3a4a;background:#1e3a4a;color:#fff;' : 'border:1px solid #cdd1d6;background:#fff;color:#3a3f47;opacity:.55;'),
+      fpDiscardStyle: 'font-size:12px;font-weight:600;padding:7px 14px;border-radius:3px;border:1px solid #cdd1d6;background:#fff;color:#3a3f47;cursor:pointer;' + (dirty ? '' : 'opacity:.55;'),
+      fpSave: dirty ? () => this.setState({ saved: JSON.parse(JSON.stringify(fp)), flash: 'Done' }) : () => {},
+      fpDiscard: dirty ? () => this.setState({ fp: JSON.parse(JSON.stringify(s.saved)), flash: '' }) : () => {},
+      fpStatus: s.flash ? s.flash : dirty ? 'Order changed — Save order to put it on the home page' : 'The home page matches this order',
+      fpStatusStyle: 'font-size:12px;' + (s.flash ? 'color:#2e6038;font-weight:700;' : dirty ? 'color:#8b6914;font-weight:600;' : 'color:#6d7580;')
+    };
+  }
+}
+</script>
+</body>
+</html>
