@@ -11,12 +11,12 @@ import {
 import { LEADER_PRESETS } from '@/lib/leader-columns';
 import type { SlotClaimant, QuestionAnswerRow } from '@/lib/event-signup-admin';
 import { jobDateNote } from '@/lib/event-signup-shared';
-import { deriveJobCode, resolveJobCodes, JOB_CODE_MAX } from '@/lib/job-codes';
+import { deriveJobCode, resolveJobCodes, JOB_CODE_MAX, jobWhen } from '@/lib/job-codes';
 import { SET_KINDS, SET_KIND_LABEL, presetSetsFor, type SetKind } from '@/lib/group-sets';
 import { GUEST_MODES, isGuestMode, type GuestMode } from '@/lib/guest-mode';
 import { GUEST_MODE_LABEL, GUEST_MODE_HINT, COUNT_MODE_PRICE_WARNING, defaultGuestPrompt } from '@/lib/guest-mode';
 import { Notice } from '../../_components/notice';
-import { SaveButton, SaveFeedback, useSavePhase } from '../../_components/save-state';
+import { SaveButton, SaveFeedback, SaveProblem, useSavePhase } from '../../_components/save-state';
 import { DatePickerField } from '../../_components/date-picker-field';
 import { DateTimeField } from '../../_components/date-time-field';
 import { TabStrip } from '../../_components/tab-strip';
@@ -27,6 +27,8 @@ import { BugleLinkField } from './bugle-link-field';
 import type { EmailTemplateRow } from '../../advancement/lookups/email-template-actions';
 import type { ConfirmationContext } from '@/lib/signup-confirmation';
 import styles from '../events-admin.module.css';
+import marks from '../../_components/save-state.module.css';
+import { QuestionEditRow, SetEditRow } from './builder-edit-rows';
 
 /*
  * Block checklist + sub-editors. Toggling a block saves immediately — a
@@ -198,6 +200,10 @@ export function BuilderPanels({
   const [editSlot, setEditSlot] = useState<number | null>(null);
   const [eSlot, setESlot] = useState<Record<string, string>>({});
   const [editPrice, setEditPrice] = useState<number | null>(null);
+  // Which inline edit row ("p<id>" price, "j<id>" job) has had a Save pressed while incomplete: its problem shows.
+  const [triedEdit, setTriedEdit] = useState<string | null>(null);
+  const [editQuestion, setEditQuestion] = useState<number | null>(null);
+  const [editSet, setEditSet] = useState<number | null>(null);
   const [dangerArmed, setDangerArmed] = useState(false);
   const [dangerWarning, setDangerWarning] = useState<string | null>(null);
   const [ePrice, setEPrice] = useState<Record<string, string>>({});
@@ -488,6 +494,9 @@ export function BuilderPanels({
                           <input
                             value={ePrice.label ?? ''}
                             placeholder="Label"
+                            aria-label="Tier label"
+                            aria-invalid={triedEdit === `p${pid}` && !(ePrice.label ?? '').trim() ? true : undefined}
+                            className={triedEdit === `p${pid}` && !(ePrice.label ?? '').trim() ? marks.bad : undefined}
                             onChange={(ev) => setEPrice((v) => ({ ...v, label: ev.target.value }))}
                           />
                           <input
@@ -516,7 +525,7 @@ export function BuilderPanels({
                             dirty={!sameDraft(ePrice, priceDraft(p))}
                             pending={pending}
                             blocked={!(ePrice.label ?? '').trim()}
-                            blockedReason="A label is required"
+                            onBlocked={() => setTriedEdit(`p${pid}`)}
                             onClick={() => {
                               feedback.start();
                               start(async () => {
@@ -541,6 +550,9 @@ export function BuilderPanels({
                               });
                             }}
                           />
+                          {triedEdit === `p${pid}` && !(ePrice.label ?? '').trim() && (
+                            <SaveProblem reason="a tier needs a label" />
+                          )}
                           <button type="button" className={styles.rowDel} onClick={() => setEditPrice(null)}>
                             Cancel
                           </button>
@@ -702,6 +714,9 @@ export function BuilderPanels({
                           <input
                             value={eSlot.label ?? ''}
                             placeholder="Job name"
+                            aria-label="Job name"
+                            aria-invalid={triedEdit === `j${id}` && !(eSlot.label ?? '').trim() ? true : undefined}
+                            className={triedEdit === `j${id}` && !(eSlot.label ?? '').trim() ? marks.bad : undefined}
                             onChange={(ev) => setESlot((v) => ({ ...v, label: ev.target.value }))}
                           />
                           <input
@@ -777,7 +792,7 @@ export function BuilderPanels({
                             dirty={!sameDraft(eSlot, slotDraft(sl))}
                             pending={pending}
                             blocked={!(eSlot.label ?? '').trim()}
-                            blockedReason="A job name is required"
+                            onBlocked={() => setTriedEdit(`j${id}`)}
                             onClick={() => {
                               feedback.start();
                               start(async () => {
@@ -807,6 +822,9 @@ export function BuilderPanels({
                               });
                             }}
                           />
+                          {triedEdit === `j${id}` && !(eSlot.label ?? '').trim() && (
+                            <SaveProblem reason="a job needs a name" />
+                          )}
                           <button type="button" className={styles.rowDel} onClick={() => setEditSlot(null)}>
                             Cancel
                           </button>
@@ -905,10 +923,11 @@ export function BuilderPanels({
                       )}
                     </td>
                     <td className={styles.nowrap}>
-                      {s(sl.slot_date) || '—'}{' '}
-                      {s(sl.starts_at)
-                        ? `${s(sl.starts_at).slice(0, 5)}–${s(sl.ends_at).slice(0, 5)}`
-                        : ''}
+                      {jobWhen({
+                        slotDate: s(sl.slot_date) || null,
+                        startsAt: s(sl.starts_at) || null,
+                        endsAt: s(sl.ends_at) || null
+                      }) || '—'}{' '}
                       {/* A job outside its event is often correct — the Thursday
                           shopping run before a Friday campout — so this NOTES it
                           rather than blocking. It exists because the difference
@@ -1150,6 +1169,26 @@ export function BuilderPanels({
                     </tr>
                   );
                 }
+                if (editQuestion === qid) {
+                  return (
+                    <QuestionEditRow
+                      key={qid}
+                      colSpan={5}
+                      signupId={signupId}
+                      calendarEntryId={calendarEntryId}
+                      onClose={() => setEditQuestion(null)}
+                      question={{
+                        id: qid,
+                        prompt: s(q.prompt),
+                        input_type: (s(q.input_type) || 'text') as 'text' | 'number' | 'choice',
+                        choices: Array.isArray(q.choices) ? (q.choices as string[]) : [],
+                        applies_to: (s(q.applies_to) || 'both') as 'scouts' | 'adults' | 'both',
+                        required: b(q.required),
+                        leader_only: b(q.leader_only)
+                      }}
+                    />
+                  );
+                }
                 return (
                   <tr key={qid}>
                     <td>
@@ -1179,7 +1218,15 @@ export function BuilderPanels({
                     </td>
                     <td>{Array.isArray(q.choices) ? (q.choices as string[]).join(' / ') : '—'}</td>
                     <td>{s(q.applies_to)}</td>
-                    <td>
+                    <td className={styles.rowActions}>
+                      <button
+                        type="button"
+                        className={styles.rowEdit}
+                        disabled={pending}
+                        onClick={() => setEditQuestion(qid)}
+                      >
+                        Edit
+                      </button>
                       <button
                         type="button"
                         className={styles.rowDel}
@@ -1388,6 +1435,22 @@ export function BuilderPanels({
                       </tr>
                     );
                   }
+                  if (editSet === id) {
+                    return (
+                      <SetEditRow
+                        key={id}
+                        colSpan={4}
+                        signupId={signupId}
+                        calendarEntryId={calendarEntryId}
+                        onClose={() => setEditSet(null)}
+                        set={{
+                          id,
+                          label: s(x.label),
+                          default_capacity: x.default_capacity != null ? Number(x.default_capacity) : null
+                        }}
+                      />
+                    );
+                  }
                   return (
                     <tr key={id}>
                       <td>
@@ -1432,7 +1495,15 @@ export function BuilderPanels({
                           families see it
                         </label>
                       </td>
-                      <td>
+                      <td className={styles.rowActions}>
+                        <button
+                          type="button"
+                          className={styles.rowEdit}
+                          disabled={pending}
+                          onClick={() => setEditSet(id)}
+                        >
+                          Edit
+                        </button>
                         <button
                           type="button"
                           className={styles.rowDel}

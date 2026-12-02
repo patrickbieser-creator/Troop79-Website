@@ -19,6 +19,7 @@ import { siteUrl } from '@/lib/site-url';
 import { loadSiteText, reminderEmailCopy, paymentReminderEmailCopy } from '@/lib/site-text';
 import { fmtDateTime } from '@/lib/format-date';
 import { postPath } from '@/lib/post-paths';
+import { questionEditProblem } from '@/lib/signup-question-edit';
 import {
   backfillEventPrices,
   slotClaimants,
@@ -373,6 +374,55 @@ export async function addQuestion(
     leader_only: leaderOnly,
     print_allowed: leaderOnly && q.input_type === 'text' ? q.print_allowed === true : true
   });
+  if (error) return { ok: false, error: error.message };
+  revalidateEvent(calendarEntryId, signupId);
+  return { ok: true };
+}
+
+/** Edit a question in place. What would orphan a recorded answer is refused (lib/signup-question-edit). */
+export async function updateQuestion(
+  questionId: number,
+  signupId: number,
+  calendarEntryId: number,
+  q: {
+    prompt: string;
+    input_type: 'text' | 'number' | 'choice';
+    choices: string[];
+    applies_to: 'scouts' | 'adults' | 'both';
+    required: boolean;
+    leader_only: boolean;
+  }
+): Promise<Result> {
+  await requireCapability('posts.write');
+  const supabase = createAdminClient();
+  const { data: row } = await supabase
+    .from('signup_questions')
+    .select('prompt, input_type, choices, leader_only, print_allowed')
+    .eq('id', questionId)
+    .eq('event_signup_id', signupId)
+    .maybeSingle();
+  const before = row as
+    | { prompt: string; input_type: 'text' | 'number' | 'choice'; choices: string[] | null; leader_only: boolean; print_allowed: boolean }
+    | null;
+  if (!before) return { ok: false, error: 'That question is not on this signup.' };
+  const choices = q.input_type === 'choice' ? q.choices.map((c) => c.trim()).filter(Boolean) : [];
+  const after = { prompt: q.prompt, input_type: q.input_type, choices, leader_only: q.leader_only };
+  const answers = (await questionAnswers(supabase, questionId)).map((a) => a.value);
+  const problem = questionEditProblem({ ...before, choices: before.choices ?? [] }, after, answers);
+  if (problem) return { ok: false, error: problem };
+  const { error } = await supabase
+    .from('signup_questions')
+    .update({
+      prompt: q.prompt.trim(),
+      input_type: q.input_type,
+      choices: q.input_type === 'choice' ? choices : null,
+      applies_to: q.applies_to,
+      required: q.leader_only ? false : q.required,
+      leader_only: q.leader_only,
+      print_allowed: q.leader_only && q.input_type === 'text' ? before.print_allowed : true
+    })
+    .eq('id', questionId)
+    .eq('event_signup_id', signupId);
   if (error) return { ok: false, error: error.message };
   revalidateEvent(calendarEntryId, signupId);
   return { ok: true };
