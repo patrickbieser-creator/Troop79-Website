@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Session 91 — Posts admin UX shipped</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --nw-green: #3d5a3e;
+            --nw-gray: #81827e;
+            --nw-teal: #1e3a4a;
+            --nw-dark-gray: #4b4b4b;
+            --nw-dark-green: #3d5a3e;
+            --nw-brown: #55392a;
+            --nw-gold: #ddb027;
+            --nw-orange: #a95b28;
+            --nw-slate-blue: #4c7887;
+            --nw-teal-green: #418c7d;
+            --nw-pale-green: #e1e6d2;
+            --nw-cream: #f0eecd;
+            --nw-light-gray: #e6e6e6;
+            --nw-sage: #d7e1d7;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Montserrat', Arial, sans-serif; color: var(--nw-dark-gray); line-height: 1.7; background: #f8f9fa; }
+        header { background: linear-gradient(135deg, var(--nw-teal) 0%, var(--nw-dark-green) 100%); color: white; padding: 2.5rem 2rem; }
+        header h1 { font-size: 2rem; font-weight: 700; margin-bottom: 0.25rem; }
+        header .subtitle { font-size: 1rem; font-weight: 300; opacity: 0.9; }
+        header .meta { display: flex; gap: 1.5rem; margin-top: 1rem; font-size: 0.85rem; opacity: 0.8; flex-wrap: wrap; }
+        header .meta span { display: flex; align-items: center; gap: 0.35rem; }
+        .container { max-width: 900px; margin: 0 auto; padding: 2rem; }
+        h2 { color: var(--nw-teal); font-size: 1.5rem; font-weight: 600; margin: 2rem 0 0.75rem; padding-bottom: 0.4rem; border-bottom: 3px solid var(--nw-green); }
+        h3 { color: var(--nw-teal); font-size: 1.1rem; font-weight: 500; margin: 1.25rem 0 0.5rem; }
+        p, li { margin-bottom: 0.5rem; font-size: 0.95rem; }
+        ul { padding-left: 1.25rem; }
+        .stats { display: flex; gap: 1rem; flex-wrap: wrap; margin: 1.5rem 0; }
+        .stat { background: white; border: 1px solid var(--nw-light-gray); border-radius: 10px; padding: 1rem 1.25rem; text-align: center; flex: 1; min-width: 120px; }
+        .stat .number { font-size: 1.75rem; font-weight: 700; color: var(--nw-teal); }
+        .stat .label { font-size: 0.75rem; color: var(--nw-gray); text-transform: uppercase; letter-spacing: 0.05em; margin-top: 0.15rem; }
+        .callout { border-left: 4px solid; padding: 0.75rem 1rem; margin: 1rem 0; border-radius: 0 6px 6px 0; font-size: 0.9rem; }
+        .callout-green { border-color: var(--nw-green); background: #f0f7e6; }
+        .callout-gold { border-color: var(--nw-gold); background: #fdf8e8; }
+        .callout-orange { border-color: var(--nw-orange); background: #fdf0e8; }
+        .callout-teal { border-color: var(--nw-teal); background: #e8f4f5; }
+        .callout strong { font-weight: 600; }
+        table { width: 100%; border-collapse: collapse; margin: 0.75rem 0 1.25rem; font-size: 0.9rem; }
+        thead { background: var(--nw-pale-green); }
+        th { text-align: left; padding: 0.6rem 0.75rem; font-size: 0.8rem; font-weight: 600; color: var(--nw-teal); border-bottom: 2px solid var(--nw-green); text-transform: uppercase; letter-spacing: 0.03em; }
+        td { padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--nw-light-gray); vertical-align: top; }
+        tr:hover { background: var(--nw-sage); }
+        .badge { display: inline-block; padding: 0.1rem 0.5rem; border-radius: 1rem; font-size: 0.7rem; font-weight: 700; }
+        .badge-green { background: #dcfce7; color: #166534; }
+        .badge-blue { background: #dbeafe; color: #1e40af; }
+        .badge-gold { background: #fef3c7; color: #92400e; }
+        .badge-red { background: #fecaca; color: #991b1b; }
+        .file-path { font-family: 'Courier New', monospace; font-size: 0.85rem; color: var(--nw-teal); }
+        code { font-family: 'Courier New', monospace; font-size: 0.85em; background: var(--nw-light-gray); padding: 0 0.3em; border-radius: 3px; }
+        footer { text-align: center; padding: 1.5rem; color: var(--nw-gray); font-size: 0.8rem; border-top: 1px solid var(--nw-light-gray); margin-top: 2rem; }
+        @media print { body { background: white; } header { padding: 1.5rem; } .container { padding: 1rem; } .stat { break-inside: avoid; } }
+        @media (max-width: 600px) { header h1 { font-size: 1.5rem; } .stats { flex-direction: column; } }
+    </style>
+<body>
+    <header>
+        <h1>Posts admin: the whole order of work, shipped</h1>
+        <p class="subtitle">Session 91. All eight steps of the Posts admin redesign are live: one editing right, one editor, a list with feature pills, a front page built from a headline and the news around it, and the old rights retired. Meetings are back in plain sight after Patrick's review.</p>
+        <div class="meta">
+            <span>&#128197; December 2&ndash;3, 2026</span>
+            <span>&#129302; Operator (Opus 5.5)</span>
+            <span>&#128204; Troop79-Website</span>
+            <span>&#128640; v1.277.0</span>
+        </div>
+    </header>
+    <div class="container">
+        <h2>Key Metrics</h2>
+        <div class="stats">
+            <div class="stat"><div class="number">9,395</div><div class="label">Tests on the last full run</div></div>
+            <div class="stat"><div class="number">11</div><div class="label">Feature/fix commits to main, v1.277.0</div></div>
+            <div class="stat"><div class="number">5</div><div class="label">Production migrations</div></div>
+            <div class="stat"><div class="number">8 of 8</div><div class="label">Steps of the order of work shipped</div></div>
+        </div>
+        <h2>What Was Accomplished</h2>
+        <div class="callout callout-teal">
+            <strong>The outcome:</strong> news, events and meetings are managed in one place. A leader edits any post in one editor, sees each post's place on the home page in the list, and arranges the front page in one panel with one Save.
+        </div>
+        <h3>Steps 1&ndash;6: one right, one editor, one list</h3>
+        <ul>
+            <li>One editing right for posts replaces the separate news and calendar rights.</li>
+            <li>Signup builder standards fixes; recap fork, Clone, Archive any post, and a delete that names what it removes.</li>
+            <li>The Posts list gained feature pills (Agenda, Signup, Attendance, Money, Recap, Home) and an All tab.</li>
+            <li>One editor for every post, with a growth strip that adds a date, an agenda or a signup in place. Leadership and planning meetings can carry agendas.</li>
+        </ul>
+        <h3>Step 7: the home page</h3>
+        <ul>
+            <li>The home page is the headline plus up to nine In Other News items, with "More news and events" in place of the pager.</li>
+            <li>The Front page order panel under the Posts list: two dragged lists (Headline queue, In Other News), one Save, Back to date order, and ended posts listed so they can be found.</li>
+            <li>Rehearsed against the production mirror before shipping: the same headline and cards; upcoming events now soonest first.</li>
+        </ul>
+        <h3>Step 8: cleanup</h3>
+        <ul>
+            <li>The old news and calendar rights and the article categories table are gone. The articles table and the old home-page flags wait for a soak period.</li>
+        </ul>
+        <h3>After Patrick's review</h3>
+        <ul>
+            <li>Meetings show in the Posts list by default (Hide meetings to drop them), and the Meetings menu has a Meetings screen listing them.</li>
+        </ul>
+        <h2>Decisions</h2>
+        <table>
+            <thead><tr><th>ID</th><th>Decision</th></tr></thead>
+            <tbody>
+                <tr><td>D-516</td><td>The plan's build decisions B1&ndash;B33 stand as built: read-only placement line in the editor, headline plus 9 with no pager, Home pill wording, stories always in the feed.</td></tr>
+                <tr><td>D-517</td><td>home_placement is the home page's record; a trigger mirrors the old flags until the soak contract, which first moves the row-menu toggles.</td></tr>
+                <tr><td>D-518</td><td>Meetings show by default; the Meetings menu lists them. Don't hide a whole kind of post by default.</td></tr>
+            </tbody>
+        </table>
+        <h2>Next Steps</h2>
+        <ul>
+            <li>Patrick: look over the new Posts admin in production (front page panel, Home pills, editor, Meetings).</li>
+            <li>After the soak: move the row-menu home toggles, then drop the legacy home columns, the mirror trigger and the articles table.</li>
+            <li>An independent QA pass over Posts phases 1&ndash;4b.</li>
+            <li>Switch the main checkout from the merged docs branch back to main.</li>
+        </ul>
+        <h2>Files Changed</h2>
+        <table>
+            <thead><tr><th>File</th><th>Change</th></tr></thead>
+            <tbody>
+                <tr><td>next-app/supabase/migrations/20270112100000&ndash;20270116100000</td><td>posts.write, recap + history, list layers, home_placement + save_front_page, cleanup</td></tr>
+                <tr><td>next-app/src/lib/feed-logic.ts, home-feed.ts, front-page.ts, home-place.ts, posts-list.ts</td><td>Home composition, placement rules, pills, list reads</td></tr>
+                <tr><td>next-app/src/app/admin/(workspace)/posts/</td><td>Posts list, one editor, Front page order panel, actions, URL state</td></tr>
+                <tr><td>next-app/src/app/(public)/page.tsx</td><td>Headline + In Other News, no pager</td></tr>
+                <tr><td>next-app/src/app/admin/(workspace)/_components/feature-registry.ts</td><td>Meetings screen in the Meetings menu</td></tr>
+                <tr><td>next-app/tests/ (many new and updated)</td><td>Placement, panel, RPC, cleanup, list, URL, nav</td></tr>
+                <tr><td>changelog.html, Plans/Posts-Admin-UX.md, Plans/Posts.md</td><td>v1.277.0; build decisions B26&ndash;B33, status shipped</td></tr>
+            </tbody>
+        </table>
+    </div>
+</body>
+</html>
