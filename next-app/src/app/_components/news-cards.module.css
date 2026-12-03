@@ -106,6 +106,9 @@
 .pager { display: flex; align-items: center; gap: 14px; justify-content: center; margin-top: 32px; font-family: var(--font-ui); font-size: 13px; color: var(--text-meta); }
 .pagerBtn { padding: 7px 16px; border: 1px solid var(--border-mid); border-radius: 2px; color: var(--text-body); font-weight: 600; }
 .pagerBtn:hover { border-color: var(--navy); color: var(--navy); }
+/* The home page's way on to older posts (Posts Phase 5: the page is the headline plus 9, no pager). */
+.morePosts { margin-top: var(--sp-8); text-align: center; font-family: var(--font-ui); font-size: var(--fs-sm); font-weight: 600; }
+.morePosts a { color: var(--navy); }
 .pagerBtnDisabled { pointer-events: none; opacity: .4; }
 
 @media (max-width: 900px) {

@@ -52,7 +52,6 @@
 /* Only pointer-events: it is what actually blocks a disabled Link. */
 .pagerBtnDisabled { pointer-events: none; }
 
-.frontPage { margin-top: var(--admin-space-10); }
 
 /* Secondary columns go first on narrow screens: When · Title · Stage · ⋯ stay; on a phone, When · Title · ⋯.
    Author goes first of all (below 1600px), then Category (below 1400px), so the seven feature slots fit a laptop screen (step 4); the

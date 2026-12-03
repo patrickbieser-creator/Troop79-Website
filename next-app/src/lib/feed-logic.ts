@@ -208,3 +208,201 @@ export function plainSummary(text: string | null, max = EXCERPT_MAX): string | n
 export function eventCardExcerpt(entry: PromotedEntryBase): string | null {
   return plainSummary(entry.description);
 }
+
+// ── The home page's two lists (Posts Phase 5, Plans/Posts-Admin-UX.md step 7) ─────────────────────────────────────────
+//
+// Every post the home page could show, reduced to what places it. The Headline queue is posts placed as Headline,
+// inside their show window, in featured_order (unordered last, then newest first: orderFrontPage's tie-break, so the
+// headline handoff is unchanged). In Other News follows: the queued headlines until their turn, the hand-arranged
+// posts, then upcoming dated posts soonest first, then news newest first (decision 7). The page is the headline plus
+// up to 9 more (decision 6); when every headline has ended, the first of In Other News takes the spot (decision 5).
+
+export type HomeList = 'headline' | 'other_news';
+
+export interface HomePost<T> {
+  item: T;
+  id: number;
+  placement: 'none' | HomeList;
+  featuredOrder: number | null;
+  otherNewsOrder: number | null;
+  isDated: boolean;
+  /** A dated post's first and last day ('YYYY-MM-DD'); null for a story. */
+  entryDate: string | null;
+  lastDay: string | null;
+  promoStart: string | null;
+  promoEnd: string | null;
+  autoArchiveAt: string | null;
+  /** The newest-first instant (published day for a story, Show from or created for a dated post). */
+  sortMs: number;
+}
+
+/** The headline plus this many more. */
+export const HOME_MORE = 9;
+
+/**
+ * The home page's "today" as the Date its window math expects: local midnight of a Central calendar day. Pass
+ * homeDay(centralToday()), never new Date(): on a UTC server new Date() is tomorrow from 7 PM Central, so a post would
+ * show (or end) a few hours early and the panel's string checks would disagree with these lists (tech-lead, step 7).
+ */
+export function homeDay(isoDay: string): Date {
+  return parseDateOnly(isoDay);
+}
+
+/** What a post needs for the two lists, beyond the feed card. */
+export interface HomeFieldsBase {
+  home_placement: 'none' | HomeList;
+  other_news_order: number | null;
+  promo_start: string | null;
+  promo_end: string | null;
+  auto_archive_at: string | null;
+}
+
+/** Story cards and promoted-entry cards as HomePosts, with orderFrontPage's own sort instants. */
+export function toHomePosts<A extends FeedArticleBase & HomeFieldsBase, E extends PromotedEntryBase & HomeFieldsBase>(
+  articles: A[],
+  entries: E[]
+): HomePost<FeedItem<A, E>>[] {
+  const fromArticle = (article: A): HomePost<FeedItem<A, E>> => ({
+    item: { kind: 'article', article },
+    id: article.id,
+    placement: article.home_placement,
+    featuredOrder: article.featured_order,
+    otherNewsOrder: article.other_news_order,
+    isDated: false,
+    entryDate: null,
+    lastDay: null,
+    promoStart: article.promo_start,
+    promoEnd: article.promo_end,
+    autoArchiveAt: article.auto_archive_at,
+    sortMs: feedItemMs({ kind: 'article', article })
+  });
+  const fromEntry = (entry: E): HomePost<FeedItem<A, E>> => ({
+    item: { kind: 'event', entry },
+    id: entry.id,
+    placement: entry.home_placement,
+    featuredOrder: entry.featured_order,
+    otherNewsOrder: entry.other_news_order,
+    isDated: true,
+    entryDate: entry.entry_date,
+    lastDay: entry.end_date ?? entry.entry_date,
+    promoStart: entry.promo_start,
+    promoEnd: entry.promo_end,
+    autoArchiveAt: entry.auto_archive_at,
+    sortMs: entryFeedMs(entry)
+  });
+  return [...articles.map(fromArticle), ...entries.map(fromEntry)];
+}
+
+/**
+ * Is the post on the home page today? Placed, not auto-archived, after its Show from, and before its Show until; with
+ * no Show until, a dated post ends after its last day (decision 19) and a story stays until newer posts push it off.
+ */
+export function inShowWindow(p: HomePost<unknown>, today: Date): boolean {
+  if (p.placement === 'none') return false;
+  if (isAutoArchivedOn(p.autoArchiveAt, today)) return false;
+  const t = dayStart(today);
+  if (p.promoStart && parseDateOnly(p.promoStart).getTime() > t) return false;
+  if (p.promoEnd) return parseDateOnly(p.promoEnd).getTime() >= t;
+  if (p.isDated && p.lastDay) return parseDateOnly(p.lastDay).getTime() >= t;
+  return true;
+}
+
+/** The day a post stops showing ('YYYY-MM-DD'), or null for a story with no Show until. */
+export function showUntil(p: HomePost<unknown>): string | null {
+  return p.promoEnd ?? (p.isDated ? p.lastDay : null);
+}
+
+function byQueueOrder(x: HomePost<unknown>, y: HomePost<unknown>): number {
+  const ox = x.featuredOrder;
+  const oy = y.featuredOrder;
+  if (ox != null && oy != null && ox !== oy) return ox - oy;
+  if (ox != null && oy == null) return -1;
+  if (ox == null && oy != null) return 1;
+  return y.sortMs - x.sortMs;
+}
+
+/** The live Headline queue, in order; the first is the headline. */
+export function headlineQueue<T>(posts: HomePost<T>[], today: Date): HomePost<T>[] {
+  return posts.filter((p) => p.placement === 'headline' && inShowWindow(p, today)).sort(byQueueOrder);
+}
+
+/** In Other News, in order: queued headlines, arranged posts, upcoming soonest, news newest. */
+export function otherNews<T>(posts: HomePost<T>[], today: Date): HomePost<T>[] {
+  const queued = headlineQueue(posts, today).slice(1);
+  const live = posts.filter((p) => p.placement === 'other_news' && inShowWindow(p, today));
+  const arranged = live.filter((p) => p.otherNewsOrder != null).sort((x, y) => x.otherNewsOrder! - y.otherNewsOrder!);
+  const rest = live.filter((p) => p.otherNewsOrder == null);
+  const upcoming = rest
+    .filter((p) => p.isDated)
+    .sort((x, y) => (x.entryDate! < y.entryDate! ? -1 : x.entryDate! > y.entryDate! ? 1 : y.sortMs - x.sortMs));
+  const news = rest.filter((p) => !p.isDated).sort((x, y) => y.sortMs - x.sortMs);
+  return [...queued, ...arranged, ...upcoming, ...news];
+}
+
+/** The page: the headline (the queue's first, else the first of In Other News) and up to HOME_MORE more. */
+export function composeHome<T>(posts: HomePost<T>[], today: Date): { hero: HomePost<T> | null; more: HomePost<T>[] } {
+  const queue = headlineQueue(posts, today);
+  const list = otherNews(posts, today);
+  const hero = queue[0] ?? list[0] ?? null;
+  const rest = queue[0] ? list : list.slice(1);
+  return { hero, more: rest.slice(0, HOME_MORE) };
+}
+
+export type HomeState = 'showing' | 'queued' | 'beyond' | 'not-yet' | 'ended';
+
+export interface HomePosition {
+  list: HomeList;
+  /** 0 = the headline spot; 1..HOME_MORE = its card in In Other News; past that it is beyond the page. Null when the
+   *  post is not showing today. */
+  position: number | null;
+  state: HomeState;
+}
+
+/** Where each placed post is today: what the Home pill and the editor's Placement box say. */
+export function homePositions<T>(posts: HomePost<T>[], today: Date): Map<number, HomePosition> {
+  const out = new Map<number, HomePosition>();
+  const queue = headlineQueue(posts, today);
+  const list = otherNews(posts, today);
+  const hero = queue[0] ?? list[0];
+  const feed = queue[0] ? list : list.slice(1);
+  if (hero) out.set(hero.id, { list: queue[0] ? 'headline' : 'other_news', position: 0, state: 'showing' });
+  feed.forEach((p, i) => {
+    if (out.has(p.id)) return;
+    const n = i + 1;
+    const state: HomeState = n > HOME_MORE ? 'beyond' : p.placement === 'headline' ? 'queued' : 'showing';
+    out.set(p.id, { list: p.placement as HomeList, position: n, state });
+  });
+  const t = dayStart(today);
+  for (const p of posts) {
+    if (p.placement === 'none' || out.has(p.id)) continue;
+    const notYet = p.promoStart != null && parseDateOnly(p.promoStart).getTime() > t;
+    out.set(p.id, { list: p.placement, position: null, state: notYet ? 'not-yet' : 'ended' });
+  }
+  return out;
+}
+
+export interface HeadlineTurn {
+  id: number;
+  /** showing = the headline now; next = takes over when the one before ends; never = ends before its turn; waiting =
+   *  the one before has no end date, so it waits until that one is taken off. */
+  status: 'showing' | 'next' | 'never' | 'waiting';
+  /** The day the queue ahead of it stops showing (its turn starts the day after); null for the first or when waiting. */
+  after: string | null;
+  until: string | null;
+}
+
+/** The Headline queue's handoffs, for the front page panel ("Next · takes over after Dec 20 · until Feb 21"). */
+export function headlineSchedule<T>(queue: HomePost<T>[]): HeadlineTurn[] {
+  const out: HeadlineTurn[] = [];
+  let prevEnd: string | null = null;
+  let open = false;
+  queue.forEach((p, i) => {
+    const until = showUntil(p);
+    if (i === 0) out.push({ id: p.id, status: 'showing', after: null, until });
+    else if (open) out.push({ id: p.id, status: 'waiting', after: null, until });
+    else out.push({ id: p.id, status: until != null && prevEnd != null && until <= prevEnd ? 'never' : 'next', after: prevEnd, until });
+    if (until == null) open = true;
+    else if (prevEnd == null || until > prevEnd) prevEnd = until;
+  });
+  return out;
+}

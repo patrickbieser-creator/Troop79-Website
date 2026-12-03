@@ -199,3 +199,36 @@ export async function writeRecap(id: number, mode: 'copy' | 'archive'): Promise<
   revalidatePostEverywhere();
   return { ok: true, id: recapId as number };
 }
+
+// ── Front page order (Posts Phase 5, step 7) ─────────────────────────────────────────────────────────────────────────
+
+/**
+ * The Front page order panel's Save: the Headline queue, In Other News (its first `arrangedCount` rows arranged by
+ * hand, the rest in date order) and the posts taken off, in one transaction (save_front_page).
+ */
+export async function saveFrontPage(input: { headline: number[]; otherNews: number[]; removed: number[]; arrangedCount: number }): Promise<Result> {
+  await requireCapability('posts.write');
+  // The panel lists a few dozen posts at most; anything longer isn't from it.
+  const ok = (xs: unknown) => Array.isArray(xs) && xs.length <= 200 && xs.every((x) => Number.isInteger(x) && (x as number) > 0);
+  if (!ok(input.headline) || !ok(input.otherNews) || !ok(input.removed) || !Number.isInteger(input.arrangedCount) || input.arrangedCount < 0) {
+    return { ok: false, error: 'That order didn’t come through. Reload and try again.' };
+  }
+  const { error } = await createAdminClient().rpc('save_front_page', {
+    p_headline: input.headline,
+    p_other_news: input.otherNews,
+    p_removed: input.removed,
+    p_arranged_count: Math.min(input.arrangedCount, input.otherNews.length)
+  });
+  // Only save_front_page's own messages ("Post 12 no longer exists.") are written for a leader; anything else is a
+  // database error, said plainly.
+  if (error) return { ok: false, error: error.code === 'P0001' ? error.message : 'The order didn’t save. Reload and try again.' };
+  await recordAudit({
+    area: 'news',
+    action: 'reorder',
+    entityType: 'calendar_entry',
+    entityId: null,
+    summary: `Front page order: ${input.headline.length} headline${input.headline.length === 1 ? '' : 's'}, ${input.arrangedCount} arranged in Other News${input.removed.length ? `, ${input.removed.length} taken off` : ''}`
+  });
+  revalidatePostEverywhere();
+  return { ok: true };
+}

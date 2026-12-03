@@ -38,6 +38,31 @@ function toCard(row: RawArticleRow): ArticleCard {
 
 const CARD_SELECT = `${NEWS_POST_COLUMNS}, hero_media:hero_media_id(*), calendar_categories(label, slug, color)`;
 
+/* The home page's two lists (Posts Phase 5) also need each story's placement and Show window. */
+const HOME_STORY_SELECT = `${CARD_SELECT}, home_placement, other_news_order, promo_start, promo_end`;
+type HomeStoryRow = RawArticleRow & {
+  home_placement: 'none' | 'headline' | 'other_news';
+  other_news_order: number | null;
+  promo_start: string | null;
+  promo_end: string | null;
+};
+
+/** Published, live stories as home page cards, narrowed by `narrow` (a bounded query: callers limit or filter). */
+export async function loadHomeStoryCards(
+  narrow: (q: ReturnType<typeof publicNews>) => PromiseLike<{ data: unknown; error: { message: string } | null }>
+) {
+  const supabase = createAdminClient();
+  const res = await narrow(publicNews(supabase, HOME_STORY_SELECT, centralToday()));
+  if (res.error) throw new Error(`homepage: stories: ${res.error.message}`);
+  return ((res.data ?? []) as HomeStoryRow[]).map((r) => ({
+    ...toCard(r),
+    home_placement: r.home_placement,
+    other_news_order: r.other_news_order,
+    promo_start: r.promo_start,
+    promo_end: r.promo_end
+  }));
+}
+
 /**
  * Articles for the homepage: page 1 carries EVERY featured article (the
  * curated set — order is applied by feed-logic orderFrontPage, not here) plus

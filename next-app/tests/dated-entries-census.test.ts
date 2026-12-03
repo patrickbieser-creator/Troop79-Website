@@ -35,7 +35,7 @@ const ALLOWED: Record<string, { count: number; why: string }> = {
     why: 'counts every entry on a bucket before deleting it, and a WRITE'
   },
   'app/admin/(workspace)/library/menu-monster/page.tsx': { count: 1, why: 'BY-ID: titles for linked menus' },
-  'app/admin/(workspace)/news/articles/actions.ts': { count: 6, why: 'story clone, home switch, archive and front-page order: WRITEs and BY-ID reads, each scoped to is_dated = false' },
+  'app/admin/(workspace)/news/articles/actions.ts': { count: 4, why: 'story clone, home switch and archive: WRITEs and BY-ID reads, each scoped to is_dated = false' },
   'app/(public)/news/submit/actions.ts': { count: 1, why: 'WRITE: a family or scout proposal (an undated post)' },
   'app/admin/(workspace)/rosters/[id]/assignments/assignments-view.tsx': { count: 1, why: 'BY-ID' },
   'app/admin/(workspace)/rosters/[id]/roster-view.tsx': { count: 1, why: 'BY-ID' },

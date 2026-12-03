@@ -8,6 +8,7 @@
  * the date" does the reverse while nothing hangs off the date. Rules: lib/post-form; writes: ./save-post.
  */
 import { useEffect, useRef, useState, useTransition } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { AuthorRole, Media } from '@/lib/supabase/types';
 import type { CalendarCategoryRow } from '@/lib/calendar-categories';
@@ -58,8 +59,7 @@ export interface PostFormRow {
   day_note: string | null;
   location: string | null;
   on_calendar: boolean;
-  featured: boolean;
-  show_on_homepage: boolean;
+  home_placement: 'none' | 'headline' | 'other_news';
   promo_start: string | null;
   promo_end: string | null;
 }
@@ -72,6 +72,8 @@ interface Props {
   dependents: string | null;
   /** A new post opened from "New event with a date" (or an old Add Event link) starts with the date fields open. */
   startDated?: boolean;
+  /** Where the saved post stands on the home page today ("Card 4 of 9 in In Other News today."); null for a new post. */
+  homePlace?: string | null;
 }
 
 const hhmm = (t: string | null) => (t ? t.slice(0, 5) : '');
@@ -87,7 +89,7 @@ const FIELD_ID: Record<PostField, string> = {
   promoEnd: 'post-promo-end'
 };
 
-export function PostForm({ post, categories, dependents, startDated = false }: Props) {
+export function PostForm({ post, categories, dependents, startDated = false, homePlace = null }: Props) {
   const router = useRouter();
   const isNew = !post;
   const published = post?.status === 'published';
@@ -529,8 +531,16 @@ export function PostForm({ post, categories, dependents, startDated = false }: P
             <div className={articleStyles.field}>
               <span className="adminLabel">Home page</span>
               <SegmentedControl name="post-home" label="Home page" value={home === 'none' && !isDated ? 'other' : home} options={homeOptions} onChange={setHome} />
+              {/* Read-only (B30): the order itself is arranged in one place, the Posts list's panel. Said only while
+                  the placement shown is the saved one, so it never describes a change not yet saved. */}
+              {homePlace && post && home === placementOf(post) && (
+                <p className={articleStyles.hint}>
+                  {homePlace}{' '}
+                  <Link href="/admin/posts#front-page-order">Arrange the whole front page ›</Link>
+                </p>
+              )}
             </div>
-            {isDated && home !== 'none' && (
+            {(!isDated || home !== 'none') && (
               <div className={articleStyles.fieldRow}>
                 <div className={articleStyles.field}>
                   <label className="adminLabel" htmlFor="post-promo-start">Show from (optional)</label>

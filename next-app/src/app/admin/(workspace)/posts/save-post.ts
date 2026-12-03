@@ -10,7 +10,7 @@ import { slugify } from '@/lib/slugify';
 import { centralToday, instantToCentral } from '@/lib/dates';
 import { newsCategory } from '@/lib/news-posts';
 import { revalidatePostPages } from '@/lib/revalidate-posts';
-import { parsePostForm, placementColumns, postFormProblems, slugFollowsTitle } from '@/lib/post-form';
+import { parsePostForm, postFormProblems, slugFollowsTitle, storedPlacement } from '@/lib/post-form';
 import type { ArticleStatus, AuthorRole } from '@/lib/supabase/types';
 
 /*
@@ -67,7 +67,8 @@ export async function savePost(id: number | null, fd: FormData): Promise<SaveRes
   if (problems.length) return { ok: false, error: `Can’t save yet: ${problems[0].message}.` };
   const sb = createAdminClient();
   const category = f.category || newsCategory([]);
-  const placement = placementColumns(f.home, f.isDated);
+  // home_placement is the record (step 7); the trigger keeps featured / show_on_homepage in step behind it.
+  const homePlacement = storedPlacement(f.home, f.isDated);
 
   if (id == null) {
     const publishedAt = publishedAtFromDate(f.publishedOn, null);
@@ -94,7 +95,7 @@ export async function savePost(id: number | null, fd: FormData): Promise<SaveRes
         day_note: f.dayNote,
         location: f.location,
         on_calendar: f.onCalendar,
-        ...placement,
+        home_placement: homePlacement,
         promo_start: f.promoStart,
         promo_end: f.promoEnd
       })
@@ -155,7 +156,7 @@ export async function savePost(id: number | null, fd: FormData): Promise<SaveRes
       on_calendar: f.onCalendar,
       // A story has no money bucket; removing the date lets go of it, as Remove the date always did.
       ...(f.isDated ? {} : { bucket_id: null }),
-      ...placement,
+      home_placement: homePlacement,
       // Show from / until are kept as typed, never silently cleared (parity inventory).
       promo_start: f.promoStart,
       promo_end: f.promoEnd,

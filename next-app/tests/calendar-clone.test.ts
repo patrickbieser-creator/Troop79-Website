@@ -91,6 +91,10 @@ afterAll(async () => {
 });
 
 describe('cloning a calendar entry', () => {
+  it('ACopy_TakesNoPlaceInTheFrontPageOrder', () => {
+    expect(CLONE_DROPPED_ENTRY_COLUMNS).toEqual(expect.arrayContaining(['featured_order', 'other_news_order']));
+  });
+
   it('Clone_ShiftsTheMultiDaySpan_SoTheCopyKeepsItsLength', async () => {
     const shift = 35;
     const { data: source } = await admin

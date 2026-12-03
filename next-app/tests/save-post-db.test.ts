@@ -44,7 +44,7 @@ const row = async (id: number) =>
   (
     await sb
       .from('calendar_entries')
-      .select('is_dated, entry_date, end_date, on_calendar, start_time, featured, show_on_homepage, promo_end, slug, status, author_name')
+      .select('is_dated, entry_date, end_date, on_calendar, start_time, featured, show_on_homepage, home_placement, featured_order, promo_end, slug, status, author_name')
       .eq('id', id)
       .single()
   ).data!;
@@ -169,6 +169,27 @@ describe('savePost: story fields and placement', () => {
     await savePost(id, form({ is_dated: '1', entry_date: '2091-07-04', home: 'headline' }));
     expect(await row(id)).toMatchObject({ show_on_homepage: true, featured: true });
   });
+
+  it('Leader_SavesPlacement_AsHomePlacement', async () => {
+    const id = await story();
+    await savePost(id, form({ is_dated: '1', entry_date: '2091-07-04', home: 'other' }));
+    expect((await row(id)).home_placement).toBe('other_news');
+  });
+
+  it('ThePanelAndTheEditor_ChangeTheSameStoredOrder', async () => {
+    const [a, b] = [await story(), await story()];
+    await sb.rpc('save_front_page', { p_headline: [a, b], p_other_news: [], p_removed: [], p_arranged_count: 0 });
+    // The editor moves b to In Other News: it leaves the queue (its place cleared) and joins at its date position.
+    await savePost(b, form({ home: 'other' }));
+    const [ra, rb] = [await row(a), await row(b)];
+    expect([ra.home_placement, ra.featured_order, rb.home_placement, rb.featured_order]).toEqual(['headline', 1, 'other_news', null]);
+  });
+
+  it('KeepingTheHeadline_KeepsItsPlaceInTheQueue', async () => {
+    const id = await story({ home_placement: 'headline', featured_order: 3 });
+    await savePost(id, form({ home: 'headline', title: 'Retitled' }));
+    expect((await row(id)).featured_order).toBe(3);
+  });
 });
 
 describe('publishPost and unpublishPost', () => {
@@ -205,9 +226,11 @@ describe('savePost: what the form doesn’t carry is left alone (QA, step 5)', (
       recap_of: source,
       archived_at: '2091-07-10T12:00:00Z',
       archived_by: 'ZZVitest',
+      // A queue position belongs to a headline (step 7: leaving the Headline queue clears it).
+      home_placement: 'headline',
       featured_order: 3
     });
-    await savePost(id, form({ is_dated: '1', entry_date: '2091-07-04', category: 'Campout / Overnight', title: 'ZZVITEST kept' }));
+    await savePost(id, form({ is_dated: '1', entry_date: '2091-07-04', category: 'Campout / Overnight', title: 'ZZVITEST kept', home: 'headline' }));
     const r = (await sb.from('calendar_entries').select('bucket_id, recap_of, archived_at, featured_order').eq('id', id).single()).data!;
     expect(r).toEqual({ bucket_id: bucket, recap_of: source, archived_at: '2091-07-10T12:00:00+00:00', featured_order: 3 });
   });

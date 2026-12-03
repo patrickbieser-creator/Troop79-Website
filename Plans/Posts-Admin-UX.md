@@ -369,6 +369,39 @@ Each ships on its own, and each one puts in place what the next one needs:
   and the editor hides the Meeting Planner tray. The planner, board, invites and This week already select by the
   meeting category, so committee agendas never reach them. The two existing committee agendas keep the troop
   defaults they were created with; a leader can edit them.
+- **B26. Step 7 storage:** `home_placement` (none / headline / other_news) + `other_news_order` on calendar_entries
+  (migration 20270115100000). A trigger keeps the legacy `featured` / `show_on_homepage` pair in step both ways while
+  old code may still write them (the Posts list's row-menu toggles still do), and clears a list's order when a post
+  leaves it. A story can't be `none` (CHECK). `save_front_page` writes both lists in one transaction. The legacy
+  columns and `orderFrontPage` go at the contract, after the soak (with the articles table).
+- **B27. "Arranged by hand" covers only the leading rows a leader moved:** Save stores an order for the shortest
+  leading run after which the rest is already in date order; those rows stay unarranged, so a newer post still slots
+  in by date after the arranged ones (design §3). Lifting one story arranges one row, not the whole list.
+- **B28. The home page is the headline plus 9 (decisions 6, 19); the pager is gone.** "More news and events →" links
+  to /posts; an old `?page=` link just opens the home page. Rehearsed on the production mirror: same headline, same
+  cards; the four events' order changed from created-newest to soonest-first (decision 7, by design). The backfill
+  also clears one stale `featured_order` on a post that wasn't a headline.
+- **B29. Home pill wording:** Headline / Queued / Other news N in navy; grey "Other news" past the 9 that fit (dated
+  posts only: an older story past the page is the normal state, so it gets no pill) and grey Ended. "Headline 1" from
+  the design table became "Headline" + "Queued" (one headline shows at a time, so a number added nothing).
+- **B30. The editor's Placement line is read-only, with "Arrange the whole front page ›".** No ↑ ↓ in the editor:
+  one stored order arranged in one place, so the editor and the list can't disagree (acceptance: "moving a post in
+  the editor and in the list changes the same stored order" holds trivially). The line shows only while the
+  placement control matches what is saved. Switching Headline ↔ In Other News in the editor puts the post at its
+  date position (the trigger clears the old list's order).
+- **B31. Stories get Show from / Show until (decision 19)**, and a backwards window on a story now blocks Save (it
+  is on screen). SortableList gained `removable` (a story has no ×: it can't leave the feed) and `removeLabel`; it
+  has no styleguide specimen (it needs a client onChange), so none was added.
+- **B32. Step 7 tech-lead fixes:** `save_front_page` sets every listed row's place explicitly and leaves unlisted
+  posts (not showing yet, ended) alone; the home page's newest-stories read filters on the Show window before its
+  limit, and ended stories with a Show until are read for "Not showing now"; all window math takes one Central day
+  (`homeDay(centralToday())`, never `new Date()`, which is tomorrow on a UTC server from 7 PM); "+ Add" offers trips
+  already under way and sorts as the feed does; a clone drops `featured_order` / `other_news_order`. Accepted, not
+  fixed: `save_front_page` has no staleness guard (a second leader's panel overwrites the first's; a post published
+  after the panel opened keeps its place since unlisted posts are untouched). Fine for a troop this size. The
+  Phase 6 contract must move the Posts list's row-menu toggles (`setFeatured`, `setEntryPromoted`) to
+  `home_placement` before the legacy columns go. `posts-phase3-migration-db` no longer compares `featured_order`
+  (the panel renumbers it by design).
 
 ## Notes
 

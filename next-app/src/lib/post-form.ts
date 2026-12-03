@@ -7,8 +7,8 @@ import { slugify } from '@/lib/slugify';
  */
 
 /** Home page placement, as the form offers it. A story is either a headline or in the feed (decision 6: a published
- *  story is in the feed by itself); a dated post can also stay off the home page. Stored today as featured +
- *  show_on_homepage; step 7 moves it to home_placement. */
+ *  story is in the feed by itself); a dated post can also stay off the home page. Stored as home_placement (step 7);
+ *  the legacy featured / show_on_homepage pair follows it by trigger until the contract. */
 export type HomePlacement = 'none' | 'other' | 'headline';
 
 export interface PostFormFields {
@@ -98,23 +98,30 @@ export function postFormProblems(f: PostFormFields): PostProblem[] {
     if (f.startTime && !HHMM.test(f.startTime)) out.push({ field: 'startTime', message: 'the start time looks wrong' });
     if (f.endTime && !HHMM.test(f.endTime)) out.push({ field: 'endTime', message: 'the end time looks wrong' });
   }
-  // Show from / until are on screen only for a dated post on the home page; a hidden stale window never blocks Save.
-  if (f.isDated && f.home !== 'none' && f.promoStart && f.promoEnd && f.promoEnd < f.promoStart)
+  // Show from / until are on screen only for a post on the home page (every story is); a hidden stale window never
+  // blocks Save.
+  if ((!f.isDated || f.home !== 'none') && f.promoStart && f.promoEnd && f.promoEnd < f.promoStart)
     out.push({ field: 'promoEnd', message: 'Show until is before Show from' });
   return out;
 }
 
-/** Placement → today's two columns. A story has no "off the home page": not a headline means in the feed. */
+/** Placement → the legacy two columns, as the home_placement trigger mirrors them (the parity test's oracle; it goes
+ *  with the columns at the contract). A story has no "off the home page": not a headline means in the feed. */
 export function placementColumns(home: HomePlacement, isDated: boolean): { featured: boolean; show_on_homepage: boolean } {
   if (!isDated) return { featured: home === 'headline', show_on_homepage: false };
   return { featured: home === 'headline', show_on_homepage: home !== 'none' };
 }
 
-/** Today's two columns → the form's placement. */
-export function placementOf(row: { is_dated: boolean; featured: boolean; show_on_homepage: boolean }): HomePlacement {
-  if (row.featured && (!row.is_dated || row.show_on_homepage)) return 'headline';
-  if (!row.is_dated) return 'other';
-  return row.show_on_homepage ? 'other' : 'none';
+/** The form's placement → home_placement (step 7). A story can't be off the home page: not a headline is the feed. */
+export function storedPlacement(home: HomePlacement, isDated: boolean): 'none' | 'headline' | 'other_news' {
+  if (home === 'headline') return 'headline';
+  return home === 'other' || !isDated ? 'other_news' : 'none';
+}
+
+/** home_placement → the form's placement. */
+export function placementOf(row: { is_dated: boolean; home_placement: 'none' | 'headline' | 'other_news' }): HomePlacement {
+  if (row.home_placement === 'headline') return 'headline';
+  return row.home_placement === 'other_news' || !row.is_dated ? 'other' : 'none';
 }
 
 /** True when a slug is the one the title would make (with a small collision number, -2 … -99): such a slug follows a

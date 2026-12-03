@@ -56,9 +56,8 @@ const entry: WorkbenchEntry = {
   description: null,
   details_md: '',
   on_calendar: true,
-  show_on_homepage: false,
   is_dated: true,
-  featured: false
+  home_placement: 'none'
 };
 const GROWTH: GrowthInput = {
   isDated: true,

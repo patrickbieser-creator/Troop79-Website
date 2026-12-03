@@ -73,10 +73,9 @@ export interface WorkbenchEntry {
   description: string | null;
   details_md: string | null;
   on_calendar: boolean;
-  show_on_homepage: boolean;
   /** A story (no date) has only the Post tab; the rest grey with "Add a date first". */
   is_dated: boolean;
-  featured: boolean;
+  home_placement: 'none' | 'headline' | 'other_news';
 }
 
 interface Props {
@@ -88,6 +87,8 @@ interface Props {
   dependents: string | null;
   /** The growth strip's facts (lib/post-growth). */
   growth: GrowthInput;
+  /** Where the saved post stands on the home page today (lib/home-place), for the form's Placement section. */
+  homePlace?: string | null;
   template: CategoryTemplate;
   /** The active tab — URL state, resolved by the page. */
   tab: WorkbenchTab;
@@ -130,6 +131,7 @@ export function Workbench({
   categories,
   dependents,
   growth,
+  homePlace,
   template,
   tab,
   meeting,
@@ -185,9 +187,9 @@ export function Workbench({
   const dateLabel = entry.end_date ? fmtRange(entry.entry_date, entry.end_date) : fmtDate(entry.entry_date);
   // The placement flag (design §1). A story that isn't a headline is in the feed by itself (decision 6).
   const homeFlag =
-    entry.featured && (!entry.is_dated || entry.show_on_homepage)
+    entry.home_placement === 'headline'
       ? 'Headline'
-      : entry.show_on_homepage || !entry.is_dated
+      : entry.home_placement === 'other_news' || !entry.is_dated
         ? 'In Other News'
         : 'Not on the home page';
   const base = `/admin/calendar/${entry.id}`;
@@ -267,7 +269,7 @@ export function Workbench({
           Details and story" on the news editor's pattern). */}
       {tab === 'entry' && (
         <div role="tabpanel" aria-label="Post">
-          <PostForm post={row} categories={categories} dependents={dependents} />
+          <PostForm post={row} categories={categories} dependents={dependents} homePlace={homePlace ?? null} />
         </div>
       )}
       {/* The entry's money bucket — one click, saves at once, so it sits outside the entry form and its Save.

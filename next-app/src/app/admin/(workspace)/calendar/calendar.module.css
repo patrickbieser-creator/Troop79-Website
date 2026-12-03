@@ -167,7 +167,7 @@ textarea.editInput { resize: vertical; min-height: 68px; line-height: 1.5; }
    navy (info) the home page. Specimen on the admin styleguide. */
 .statusCell { display: inline-flex; gap: 2px; white-space: nowrap; }
 .pillSlot { display: inline-block; height: 18px; }
-.slotHome { width: 64px; }
+.slotHome { width: 78px; } /* "Other news 9" (Posts Phase 5 positions) */
 .slotCalendar { width: 52px; }
 .slotSignup { width: 41px; }
 .slotAgenda { width: 45px; }

@@ -403,6 +403,11 @@ export interface CalendarEntry {
   featured: boolean;
   /** Position in the home page's curated order (2026-08-21); null = unordered. */
   featured_order: number | null;
+  /** Posts Phase 5: which home page list the post is in. A story is never 'none'. featured / show_on_homepage are a
+   *  database-kept mirror of it until the contract step. */
+  home_placement: 'none' | 'headline' | 'other_news';
+  /** In Other News, the hand order; null = date order. */
+  other_news_order: number | null;
   promo_start: string | null;
   promo_end: string | null;
   hero_media_id: number | null;

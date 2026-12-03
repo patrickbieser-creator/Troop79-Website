@@ -15,8 +15,10 @@ import { postStage } from '@/lib/post-stage';
 import { PageTitle } from '../_components/page-title';
 import { Notice } from '../_components/notice';
 import { Button, buttonClass } from '../../_components/button';
-import { FrontPageOrder } from '../news/articles/front-page-order';
-import { loadFrontPage } from '../news/articles/front-page-data';
+import { homeDay, homePositions, type HomePosition } from '@/lib/feed-logic';
+import { loadHomePosts } from '@/lib/home-feed';
+import { FrontPageOrder } from './front-page-order';
+import { loadFrontPage } from './front-page-data';
 import { PostsList, type PostRowVM } from './posts-list';
 import { parsePostsParams, postsHref, type PostsSearchParams } from './posts-url';
 import styles from './posts.module.css';
@@ -30,7 +32,7 @@ export const metadata = {
  * and signups by id; attendance, headcount, money rows and the recap from one page-scoped aggregate
  * (posts_list_layers, step 4). Stories have no layers; their Home pill reads the row itself.
  */
-async function withLayers(sb: SupabaseClient, rows: PostsListRow[], today: string): Promise<PostRowVM[]> {
+async function withLayers(sb: SupabaseClient, rows: PostsListRow[], today: string, homePos: Map<number, HomePosition>): Promise<PostRowVM[]> {
   const ids = rows.filter((r) => r.is_dated).map((r) => r.id);
   type Layer = { id: number; calendar_entry_id: number; status: string };
   type Count = { calendar_entry_id: number; scouts: number; adults: number; going: number; money_rows: number; recap_id: number | null };
@@ -78,6 +80,7 @@ async function withLayers(sb: SupabaseClient, rows: PostsListRow[], today: strin
       agendaStatus: agenda?.status ?? null,
       signupId: signup?.id ?? null,
       signupStatus: signup?.status ?? null,
+      homePos: homePos.get(r.id) ?? null,
       attendance: present > 0 ? { scouts: c!.scouts, adults: c!.adults } : null,
       going: signup ? (c?.going ?? 0) : null,
       moneyRows: c?.money_rows ?? 0,
@@ -96,7 +99,7 @@ export default async function PostsPage({ searchParams }: { searchParams: Promis
   const sb = createAdminClient();
   const filters = { q: state.q || undefined, category: state.category || undefined };
 
-  const [list, counts, proposed, categories, frontPage] = await Promise.all([
+  const [list, counts, proposed, categories, homePosts] = await Promise.all([
     loadPostsList(
       sb,
       { tab: state.tab, ...filters, meetings: state.meetings, page: state.page, sort: state.sort, dir: state.dir },
@@ -105,10 +108,12 @@ export default async function PostsPage({ searchParams }: { searchParams: Promis
     loadPostsTabCounts(sb, { ...filters, meetings: state.meetings }, today),
     countProposed(sb),
     loadCalendarCategories(),
-    // The front page order is posts.write's to save, and has nothing to say about the archive.
-    state.tab !== 'archived' ? loadFrontPage() : Promise.resolve(null)
+    // One read of the home page's lists: each row's Home pill and the Front page order panel.
+    loadHomePosts()
   ]);
-  const rows = await withLayers(sb, list.rows, today);
+  const rows = await withLayers(sb, list.rows, today, homePositions(homePosts, homeDay(today)));
+  // The panel has nothing to say about the archive.
+  const frontPage = state.tab !== 'archived' ? await loadFrontPage(homePosts, today) : null;
 
   const totalPages = Math.max(1, Math.ceil(list.total / POSTS_PAGE_SIZE));
   const pageStart = list.total === 0 ? 0 : (state.page - 1) * POSTS_PAGE_SIZE + 1;
@@ -176,11 +181,7 @@ export default async function PostsPage({ searchParams }: { searchParams: Promis
         </div>
       )}
 
-      {frontPage && (
-        <div className={styles.frontPage}>
-          <FrontPageOrder ordered={frontPage.ordered} available={frontPage.available} />
-        </div>
-      )}
+      {frontPage && <FrontPageOrder data={frontPage} />}
     </>
   );
 }

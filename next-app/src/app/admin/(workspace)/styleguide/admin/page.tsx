@@ -740,16 +740,22 @@ export default function StyleguidePage() {
           <Specimen
             label="Feature pills — Posts list (StatusPills)"
             canonical
-            note="Plans/Posts-Admin-UX.md step 4 (2026-12-02), replacing the 2026-08-24 A/S/R/O letters: seven fixed slots, a word each — Home · Calendar · Signup · Agenda · Money · Roll call · Recap. Each slot has its own width (.slotHome…) so pills line up down the list; an empty slot keeps it. Tones: green live, yellow draft, grey closed or not showing (Calendar is grey either way), navy for the home page. The full wording is the hover/aria-label; every pill but Calendar is a Link to its editor tab. Rules + order: lib/calendar-list.ts statusPills() / PILL_COLUMNS. Use it where one row summarizes several parts; keep Badges for a single status word."
+            note="Plans/Posts-Admin-UX.md step 4 (2026-12-02), replacing the 2026-08-24 A/S/R/O letters: seven fixed slots, a word each — Home · Calendar · Signup · Agenda · Money · Roll call · Recap. Each slot has its own width (.slotHome…) so pills line up down the list; an empty slot keeps it. Tones: green live, yellow draft, grey closed or not showing (Calendar is grey either way), navy for the home page. The full wording is the hover/aria-label; every pill but Calendar is a Link to its editor tab. Home reads the post's place today (step 7, lib/home-place homePill): Headline, Queued, Other news 4 (navy); grey Other news past the 9 that fit, or Ended. Rules + order: lib/calendar-list.ts statusPills() / PILL_COLUMNS. Use it where one row summarizes several parts; keep Badges for a single status word."
           >
             <StatusPills
               today="2026-12-02"
-              row={{ id: 1, on_calendar: true, featured: true, show_on_homepage: true, agendaStatus: null, signupStatus: 'open', moneyRows: 12, attendance: null }}
+              row={{ id: 1, on_calendar: true, homePos: { list: 'headline', position: 0, state: 'showing' }, agendaStatus: null, signupStatus: 'open', moneyRows: 12, attendance: null }}
             />
             <div>
               <StatusPills
                 today="2026-12-02"
-                row={{ id: 2, on_calendar: false, show_on_homepage: true, promo_end: '2026-11-30', agendaStatus: 'draft', signupStatus: 'closed', attendance: { scouts: 18, adults: 6 }, recapId: 3 }}
+                row={{ id: 2, on_calendar: false, homePos: { list: 'other_news', position: 4, state: 'showing' }, agendaStatus: 'draft', signupStatus: 'closed', attendance: { scouts: 18, adults: 6 }, recapId: 3 }}
+              />
+            </div>
+            <div>
+              <StatusPills
+                today="2026-12-02"
+                row={{ id: 3, on_calendar: true, homePos: { list: 'other_news', position: null, state: 'ended' }, agendaStatus: null, signupStatus: null, attendance: null }}
               />
             </div>
           </Specimen>

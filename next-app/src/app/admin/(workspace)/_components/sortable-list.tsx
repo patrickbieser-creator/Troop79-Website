@@ -19,6 +19,8 @@ export interface SortableItem {
   key: string;
   /** What renders inline for each row. */
   label: React.ReactNode;
+  /** False hides the row's ×: it can be moved but not taken off (a story can't leave the home feed). */
+  removable?: boolean;
 }
 
 interface Props<T extends SortableItem> {
@@ -30,6 +32,8 @@ interface Props<T extends SortableItem> {
   addLabel?: string;
   /** Optional placeholder when the picked list is empty. */
   emptyLabel?: string;
+  /** The × button's name ("Take off the home page"). */
+  removeLabel?: string;
 }
 
 export function SortableList<T extends SortableItem>({
@@ -37,7 +41,8 @@ export function SortableList<T extends SortableItem>({
   onChange,
   available,
   addLabel = 'Add',
-  emptyLabel = 'None yet.'
+  emptyLabel = 'None yet.',
+  removeLabel = 'Remove'
 }: Props<T>) {
   function move(i: number, delta: number) {
     const j = i + delta;
@@ -134,15 +139,17 @@ export function SortableList<T extends SortableItem>({
                 >
                   ▼
                 </button>
-                <button
-                  type="button"
-                  className={`${styles.iconBtn} ${styles.removeBtn}`}
-                  onClick={() => remove(i)}
-                  aria-label="Remove"
-                  title="Remove"
-                >
-                  ×
-                </button>
+                {it.removable !== false && (
+                  <button
+                    type="button"
+                    className={`${styles.iconBtn} ${styles.removeBtn}`}
+                    onClick={() => remove(i)}
+                    aria-label={removeLabel}
+                    title={removeLabel}
+                  >
+                    ×
+                  </button>
+                )}
               </div>
             </li>
           ))}

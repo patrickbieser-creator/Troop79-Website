@@ -9,6 +9,8 @@
  */
 
 import { adminPostHref } from '@/lib/post-paths';
+import type { HomePosition } from '@/lib/feed-logic';
+import { homePill } from '@/lib/home-place';
 import { fmtDate, fmtDateFull, fmtRange } from '@/lib/format-date';
 import { formatTimeOfDay } from '@/lib/calendar-shared';
 
@@ -92,13 +94,16 @@ export interface StatusPillInput {
   moneyRows?: number;
   /** The post written as this one's recap. */
   recapId?: number | null;
+  /** Where the post stands on the home page today (feed-logic homePositions); null = not placed. When given, it
+   *  replaces the flag-based Home pill (Posts Phase 5). */
+  homePos?: HomePosition | null;
 }
 
 /**
  * The Features column (Plans/Posts-Admin-UX.md, decisions 8 and 17): seven fixed slots, a word per pill, an empty slot
  * when the feature is off. Green is live, yellow a draft, grey closed or not showing, navy the home page. Every pill
- * but Calendar opens its tab in the editor. Home carries no position until the two-list front page (step 7): it reads
- * "Headline" for a featured post and "Other news" for a promoted dated one, and "Ended" once Show until has passed.
+ * but Calendar opens its tab in the editor. Home reads the post's place today when the caller passes it (homePos, step 7:
+ * "Headline", "Queued", "Other news 4", grey "Ended"); without it, the flags: "Headline" / "Other news" / "Ended".
  * `today` is a Central calendar day (centralToday()).
  */
 export function statusPills(row: StatusPillInput, today: string): StatusPill[] {
@@ -106,8 +111,12 @@ export function statusPills(row: StatusPillInput, today: string): StatusPill[] {
   const dated = row.is_dated !== false;
   const editor = adminPostHref(row.id);
 
-  const headline = !!row.featured && (!dated || !!row.show_on_homepage);
-  const otherNews = dated && !!row.show_on_homepage && !row.featured;
+  const placed = row.homePos !== undefined ? homePill(row.homePos ?? undefined, dated) : null;
+  if (placed) {
+    pills.push({ slot: 'home', text: placed.text, label: placed.label, tone: placed.tone, href: editor });
+  }
+  const headline = row.homePos === undefined && !!row.featured && (!dated || !!row.show_on_homepage);
+  const otherNews = row.homePos === undefined && dated && !!row.show_on_homepage && !row.featured;
   if (headline || otherNews) {
     const word = headline ? 'Headline' : 'Other news';
     const ended = row.promo_end != null && row.promo_end < today;

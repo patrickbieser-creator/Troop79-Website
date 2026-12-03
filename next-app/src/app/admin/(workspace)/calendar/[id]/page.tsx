@@ -28,6 +28,9 @@
 
 import { notFound } from 'next/navigation';
 import { createAdminClient } from '@/lib/supabase/server';
+import { homeDay, homePositions } from '@/lib/feed-logic';
+import { loadHomePosts } from '@/lib/home-feed';
+import { homePlaceSentence } from '@/lib/home-place';
 import { requireCapability } from '@/lib/require-capability';
 import { loadCalendarCategories } from '@/lib/calendar';
 import { categoryColorMap, colorFor, templateOf } from '@/lib/calendar-categories';
@@ -111,7 +114,7 @@ export default async function CalendarEntryPage({
   ]);
   if (!entry) notFound();
 
-  const row = entry as unknown as PostFormRow & { bucket_id: number | null; description: string | null };
+  const row = entry as unknown as PostFormRow & { bucket_id: number | null; description: string | null; other_news_order: number | null };
   const template = templateOf(categories, row.category);
   const rule = creditRuleFor(categories as Parameters<typeof creditRuleFor>[0], row.category);
   const signupId = signup ? (signup.id as number) : null;
@@ -202,10 +205,16 @@ export default async function CalendarEntryPage({
     description: row.description ?? null,
     details_md: row.details_md ?? null,
     on_calendar: row.on_calendar,
-    show_on_homepage: row.show_on_homepage ?? false,
     is_dated: row.is_dated,
-    featured: row.featured ?? false
+    home_placement: row.home_placement
   };
+  // Where the saved post stands on the home page today: the Post tab's Placement line (step 7). Read only there.
+  let homePlace: string | null = null;
+  if (tab === 'entry') {
+    const pos = homePositions(await loadHomePosts(), homeDay(centralToday())).get(entryId);
+    const byHand = pos?.list === 'other_news' && pos.state !== 'ended' && pos.state !== 'not-yet' && row.other_news_order != null;
+    homePlace = homePlaceSentence(pos, row.is_dated) + (byHand ? ' Arranged by hand.' : '');
+  }
   const growth: GrowthInput = {
     isDated: row.is_dated,
     status: row.status,
@@ -229,6 +238,7 @@ export default async function CalendarEntryPage({
       categories={categories}
       dependents={dependents}
       growth={growth}
+      homePlace={homePlace}
       template={template}
       tab={tab}
       meeting={meeting ? { id: meeting.id as number, status: meeting.status as string } : null}

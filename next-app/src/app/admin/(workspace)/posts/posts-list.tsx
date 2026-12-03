@@ -28,6 +28,7 @@ import { Dialog, DialogHeader, DialogBody, DialogActions } from '../_components/
 import { HelpBadge } from '../../_components/help-badge';
 import { Button } from '../../_components/button';
 import { StatusPills } from '../calendar/status-pills';
+import type { HomePosition } from '@/lib/feed-logic';
 import { CloneForm, MergePanel, type MergeTarget } from '../calendar/entry-list-actions';
 import { cloneCalendarEntry, mergeCalendarEntries, setEntryPromoted } from '../calendar/actions';
 import { cloneArticle, setFeatured } from '../news/articles/actions';
@@ -52,6 +53,8 @@ export interface PostRowVM extends PostsListRow {
   moneyRows: number;
   /** The post written as this one's recap (the Recap pill). */
   recapId: number | null;
+  /** Where it stands on the home page today (the Home pill); null = not on it. */
+  homePos: HomePosition | null;
 }
 
 const STAGE_TONE: Record<StageKey, BadgeVariant> = {

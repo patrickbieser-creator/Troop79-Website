@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parsePostForm, postFormProblems, placementColumns, placementOf, slugFollowsTitle, type HomePlacement } from '../src/lib/post-form';
+import { parsePostForm, postFormProblems, placementColumns, placementOf, storedPlacement, slugFollowsTitle, type HomePlacement } from '../src/lib/post-form';
 
 /** The one post editor's form rules (Posts admin UX step 5 / Posts Phase 4e). */
 function fd(over: Record<string, string> = {}): FormData {
@@ -51,8 +51,12 @@ describe('postFormProblems', () => {
 
   it('AHiddenShowWindow_NeverBlocksSave', () => {
     const offHome = fd({ is_dated: '1', entry_date: '2026-10-09', home: 'none', promo_start: '2026-10-09', promo_end: '2026-10-01' });
+    expect(postFormProblems(parsePostForm(offHome))).toEqual([]);
+  });
+
+  it('AStorysShowWindow_IsChecked_ItIsOnScreen', () => {
     const story = fd({ promo_start: '2026-10-09', promo_end: '2026-10-01' });
-    expect([postFormProblems(parsePostForm(offHome)), postFormProblems(parsePostForm(story))]).toEqual([[], []]);
+    expect(postFormProblems(parsePostForm(story)).map((p) => p.field)).toEqual(['promoEnd']);
   });
 
   it('DatedPost_NeedsACategory', () => {
@@ -80,17 +84,21 @@ describe('placement', () => {
     expect(placementColumns('none', false)).toEqual({ featured: false, show_on_homepage: false });
   });
 
-  it('ReadsBack_WhatItWrites', () => {
+  it('ReadsBack_WhatItStores', () => {
     for (const isDated of [true, false]) {
       const homes: HomePlacement[] = isDated ? ['headline', 'other', 'none'] : ['headline', 'other'];
       for (const home of homes) {
-        expect(placementOf({ is_dated: isDated, ...placementColumns(home, isDated) })).toBe(home);
+        expect(placementOf({ is_dated: isDated, home_placement: storedPlacement(home, isDated) })).toBe(home);
       }
     }
   });
 
-  it('FeaturedButNotPromotedDatedPost_ReadsAsOffTheHomePage', () => {
-    expect(placementOf({ is_dated: true, featured: true, show_on_homepage: false })).toBe('none');
+  it('Leader_SavesPlacement_AsHomePlacement', () => {
+    expect([storedPlacement('headline', true), storedPlacement('other', true), storedPlacement('none', true)]).toEqual(['headline', 'other_news', 'none']);
+  });
+
+  it('AStory_IsNeverStoredOffTheHomePage', () => {
+    expect(storedPlacement('none', false)).toBe('other_news');
   });
 });
 

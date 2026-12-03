@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { loadCategoryCloud, formatDateLong } from '@/lib/news-feed';
-import { loadMergedHomeFeed } from '@/lib/home-feed';
+import { loadHomeFeed } from '@/lib/home-feed';
 import { eventCardExcerpt, articleCategoryLabel } from '@/lib/feed-logic';
 import { loadCalendarEntries, formatCalendarDateParts } from '@/lib/calendar';
 import { FeedCard, catClass, entryHeroMedia, entryDateLine } from '../_components/feed-cards';
@@ -20,16 +20,14 @@ import { postPath } from '@/lib/post-paths';
  * someone had hand-written an article for.
  */
 
-export default async function Home({
-  searchParams
-}: {
-  searchParams: Promise<{ page?: string }>;
-}) {
-  const { page: pageRaw } = await searchParams;
-  const page = Math.max(1, parseInt(pageRaw ?? '1', 10) || 1);
-
-  const [{ hero, gridItems, totalPages }, { upcoming }, tags] = await Promise.all([
-    loadMergedHomeFeed(page),
+/*
+ * Posts Phase 5 (Plans/Posts-Admin-UX.md step 7): the headline (the Headline queue's first) and up to 9 more from In
+ * Other News. Every published story is in the feed by itself; older posts are on /posts, so the page has no pager
+ * (an old ?page= link simply opens the home page).
+ */
+export default async function Home() {
+  const [{ hero, gridItems }, { upcoming }, tags] = await Promise.all([
+    loadHomeFeed(),
     loadCalendarEntries(),
     loadCategoryCloud()
   ]);
@@ -183,7 +181,7 @@ export default async function Home({
 
             {gridItems.length > 0 && (
               <section aria-label="More stories">
-                <SectionDivider label="More This Week" />
+                <SectionDivider label="In Other News" />
                 <div className={styles.storyGrid}>
                   {gridItems.map((item) => (
                     <FeedCard
@@ -195,27 +193,9 @@ export default async function Home({
               </section>
             )}
 
-            {totalPages > 1 && (
-              <div className={styles.pager}>
-                <Link
-                  href={`/?page=${page - 1}`}
-                  className={`${styles.pagerBtn} ${page <= 1 ? styles.pagerBtnDisabled : ''}`}
-                  aria-disabled={page <= 1}
-                >
-                  ← Newer
-                </Link>
-                <span>
-                  Page {page} of {totalPages}
-                </span>
-                <Link
-                  href={`/?page=${page + 1}`}
-                  className={`${styles.pagerBtn} ${page >= totalPages ? styles.pagerBtnDisabled : ''}`}
-                  aria-disabled={page >= totalPages}
-                >
-                  Older →
-                </Link>
-              </div>
-            )}
+            <p className={styles.morePosts}>
+              <Link href="/posts">More news and events &rarr;</Link>
+            </p>
           </>
         )}
       </main>

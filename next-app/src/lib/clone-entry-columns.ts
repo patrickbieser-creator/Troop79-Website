@@ -14,5 +14,9 @@ export const CLONE_DROPPED_ENTRY_COLUMNS = [
   'archived_at',
   'archived_by',
   // A copy is never anyone's recap (Posts 4c): the recap link belongs to the post that was written as the recap.
-  'recap_of'
+  'recap_of',
+  // A copy keeps the original's list (Headline / In Other News) but takes no place in its order: two posts can't hold
+  // one queue slot (step 7). It joins at its date position when published.
+  'featured_order',
+  'other_news_order'
 ] as const;
