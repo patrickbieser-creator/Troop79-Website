@@ -1,12 +1,12 @@
 # Posts Admin UX: One Editor That Grows, Feature Pills, Two-List Front Page Order
 
-**Status:** Built and shipped 2026-12-02 (order of work steps 1–8, decisions B1–B33). Waiting on the soak: the
-`articles` drop and the legacy home columns (B33).
+**Status:** SHIPPED v1.277.0–v1.277.1 (2026-12-02 order of work steps 1–8, decisions B1–B33; 2026-12-03 the
+contract step, B34, after Patrick called the posts adequately tested).
 **Started:** 2026-12-02
 **Priority:** High (it shapes Posts Phase 4e and Phase 5)
 **Builds on:** Plans/Posts.md (decisions 1–20). This plan changes no decision there. It settles how the admin
 screens present them.
-**Prototypes:** `Plans/Posts-Admin-UX/` (sources) and the live design canvas
+**Prototypes:** `Plans/Completed/Posts-Admin-UX/` (sources) and the live design canvas
 https://claude.ai/artifact/JJPMrVtN6Bjb2HDbBgdDA1 (click through both artboards there).
 
 ## Overview
@@ -94,7 +94,7 @@ From the code at `61a69e88` (Phase 4b):
 
 ## Design
 
-### 1. Post editor (`Plans/Posts-Admin-UX/Main.dc.html`)
+### 1. Post editor (`Plans/Completed/Posts-Admin-UX/Main.dc.html`)
 
 Top to bottom:
 
@@ -137,7 +137,7 @@ Top to bottom:
   - **Arrange the whole front page ›** opens the Posts list's panel.
   - Switching between Headline and In Other News puts the post at its date position in the new list.
 
-### 2. Posts list (`Plans/Posts-Admin-UX/Posts.dc.html`)
+### 2. Posts list (`Plans/Completed/Posts-Admin-UX/Posts.dc.html`)
 
 - Tabs: **All** (new: every post except archived, grouped proposed → drafts → upcoming → news → past) ·
   Drafts · Proposed · News · Upcoming · Past · Archived, with counts. "Include meetings" and the "N proposed"
@@ -413,10 +413,23 @@ Each ships on its own, and each one puts in place what the next one needs:
   Once this is on production, rolling the app back to a deploy older than 2026-12-02's step 1 would lock out every
   leader (no old-right rows left); the nightly production-to-local sync should run only after the push, so local
   never takes a pre-cleanup dump.
+- **B34. The contract (2026-12-03, migration 20270118100000; QA fixes first in 20270117100000).** Patrick: "The posts
+  have been adequately tested", so the soak ended. App first, then the migration:
+  - One action, `setPostHome(id, placement)` in `posts/actions.ts`, replaced `setFeatured` and `setEntryPromoted`.
+    The row menu offers a dated post **Put on / Take off the home page** (In Other News / off) and a story, which is
+    always in the feed, **Make it a headline / Take out of the headline**. A new headline goes to the end of the
+    queue (featured_order = the largest + 1).
+  - `featured` and `show_on_homepage` dropped; `featured_order` stays as the Headline queue order. The mirror
+    trigger became `calendar_entries_home_rules` (a story is always in the feed; leaving a list clears its order).
+    `orderFrontPage`, `pickHero`, `loadHomeArticles` and `placementColumns` deleted; the headline-handoff regression
+    test keeps the old order's answer for its fixture as a literal.
+  - `articles`, `articles_public`, `articles_archived` and `articles_read_only` dropped, guarded by "every article has
+    a post_redirects row". `posts_slug_taken` already read `post_redirects.old_slug` (20270117100000), so old news
+    addresses stay reserved. `scripts/seed-news.ts` (seeded the articles table) deleted.
 
 ## Notes
 
-- Prototype sources are in `Plans/Posts-Admin-UX/`. They are Design-canvas component files, so open them on
+- Prototype sources are in `Plans/Completed/Posts-Admin-UX/`. They are Design-canvas component files, so open them on
   the canvas link above; they don't run as plain HTML.
 - Related: Plans/Posts.md (decisions 4, 5, 7, 8, 10, 13, 17, 18, 20; Phase 4e, Phase 5);
   `prototypes/posts/admin-new-post.html` and `admin-posts-list.html` (the approved editor and list this builds

@@ -3,7 +3,7 @@ import { PILL_COLUMNS, statusPills, type PillSlot, type StatusPillInput } from '
 import styles from './calendar.module.css';
 
 /**
- * What a post carries, at a glance, and the way into each feature (Plans/Posts-Admin-UX.md, step 4): seven fixed
+ * What a post carries, at a glance, and the way into each feature (Plans/Completed/Posts-Admin-UX.md, step 4): seven fixed
  * slots, Home · Calendar · Signup · Agenda · Money · Roll call · Recap, a word per pill. Green is live, yellow a draft,
  * grey closed or not showing, navy the home page. The full wording is on hover; every pill but Calendar opens its
  * tab. Rules and order are `statusPills` in lib/calendar-list.ts. Specimen: /admin/styleguide/admin → Badges &

@@ -7,7 +7,7 @@ const deletePost = vi.fn();
 const archivePost = vi.fn();
 const writeRecap = vi.fn();
 const push = vi.fn();
-const setEntryPromoted = vi.fn();
+const setPostHome = vi.fn();
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ refresh: vi.fn(), push }),
   usePathname: () => '/admin/posts',
@@ -18,16 +18,15 @@ vi.mock('../src/app/admin/(workspace)/posts/actions', () => ({
   archivePost: (...a: unknown[]) => archivePost(...a),
   unarchivePost: vi.fn(),
   writeRecap: (...a: unknown[]) => writeRecap(...a),
-  loadMergeTargets: vi.fn()
+  loadMergeTargets: vi.fn(),
+  setPostHome: (...a: unknown[]) => setPostHome(...a)
 }));
 vi.mock('../src/app/admin/(workspace)/calendar/actions', () => ({
   cloneCalendarEntry: vi.fn(),
-  mergeCalendarEntries: vi.fn(),
-  setEntryPromoted: (...a: unknown[]) => setEntryPromoted(...a)
+  mergeCalendarEntries: vi.fn()
 }));
 vi.mock('../src/app/admin/(workspace)/news/articles/actions', () => ({
-  cloneArticle: vi.fn(),
-  setFeatured: vi.fn()
+  cloneArticle: vi.fn()
 }));
 vi.mock('../src/app/admin/(workspace)/posts/save-post', () => ({ publishPost: vi.fn() }));
 
@@ -53,9 +52,8 @@ function row(over: Partial<PostRowVM>): PostRowVM {
     created_at: '2026-09-01T12:00:00Z',
     author_name: 'Pat',
     author_role: 'leader',
-    featured: false,
     featured_order: null,
-    show_on_homepage: false,
+    home_placement: 'none',
     on_calendar: true,
     promo_start: null,
     promo_end: null,
@@ -167,15 +165,28 @@ describe('Posts list — designed delete and recap (Posts 4c)', () => {
   });
 
   it('Leader_PutsADatedPostOnTheHomePage_FromTheMenu', async () => {
-    setEntryPromoted.mockResolvedValue({ ok: true });
+    setPostHome.mockResolvedValue({ ok: true });
     const user = userEvent.setup();
     renderList([row({})]);
-    await user.selectOptions(menu(/Actions for HAT 2026/), 'home-on');
-    expect(setEntryPromoted).toHaveBeenCalledWith(7, true);
+    await user.selectOptions(menu(/Actions for HAT 2026/), 'home-other_news');
+    expect(setPostHome).toHaveBeenCalledWith(7, 'other_news');
   });
 
   it('Leader_IsOfferedTakeOff_WhenThePostIsOnTheHomePage', () => {
-    renderList([row({ show_on_homepage: true })]);
+    renderList([row({ home_placement: 'other_news' })]);
     expect(within(menu(/Actions for HAT 2026/)).queryByRole('option', { name: 'Take off the home page' })).not.toBeNull();
+  });
+
+  it('Leader_IsOfferedMakeItAHeadline_ForAStory', () => {
+    renderList([row({ is_dated: false, home_placement: 'other_news', end_date: null })]);
+    expect(within(menu(/Actions for HAT 2026/)).queryByRole('option', { name: 'Make it a headline' })).not.toBeNull();
+  });
+
+  it('Leader_TakesAStoryOutOfTheHeadline_BackToTheFeed', async () => {
+    setPostHome.mockResolvedValue({ ok: true });
+    const user = userEvent.setup();
+    renderList([row({ is_dated: false, home_placement: 'headline', end_date: null })]);
+    await user.selectOptions(menu(/Actions for HAT 2026/), 'home-other_news');
+    expect(setPostHome).toHaveBeenCalledWith(7, 'other_news');
   });
 });

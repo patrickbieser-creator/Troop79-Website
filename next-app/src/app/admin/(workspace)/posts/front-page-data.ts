@@ -6,7 +6,7 @@ import type { HomeFeedPost } from '@/lib/home-feed';
 import type { FrontPageRow } from '@/lib/front-page';
 
 /**
- * The Front page order panel's data (Plans/Posts-Admin-UX.md design §3, step 7), from the same loadHomePosts() read
+ * The Front page order panel's data (Plans/Completed/Posts-Admin-UX.md design §3, step 7), from the same loadHomePosts() read
  * the Posts list's Home pills use. Headline: the queue, live and not-yet, in order. In Other News: everything placed
  * there that is showing, in its current order (one not showing yet is listed dimmed); queued headlines are shown above it as fixed rows. Each
  * list's ended posts are listed dimmed and left alone by Save. "+ Add" offers upcoming dated posts not on the page.

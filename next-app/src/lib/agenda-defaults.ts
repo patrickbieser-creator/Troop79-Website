@@ -1,7 +1,7 @@
 import { formatTimeOfDay } from '@/lib/calendar-shared';
 
 /**
- * What a new agenda starts with (Plans/Posts-Admin-UX.md step 6, decision 10). A troop meeting gets the troop's
+ * What a new agenda starts with (Plans/Completed/Posts-Admin-UX.md step 6, decision 10). A troop meeting gets the troop's
  * standing time and place; a committee or PLC meeting (Leadership / Planning) takes its own post's time and place,
  * never the troop's Sunday defaults.
  */

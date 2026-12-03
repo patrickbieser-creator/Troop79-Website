@@ -1,7 +1,7 @@
 import { fmtDate } from '@/lib/format-date';
 
 /**
- * The Posts list's Front page order panel (Plans/Posts-Admin-UX.md design §3, step 7): its rows and the rules it
+ * The Posts list's Front page order panel (Plans/Completed/Posts-Admin-UX.md design §3, step 7): its rows and the rules it
  * recomputes as a leader drags. Pure and client-safe; the home page's own lists are feed-logic's.
  */
 export interface FrontPageRow {

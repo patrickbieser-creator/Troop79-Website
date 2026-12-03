@@ -2,7 +2,7 @@ import 'server-only';
 import { createAdminClient } from '@/lib/supabase/server';
 
 /**
- * Slug ↔ id for a post (Plans/Posts.md, Phase 2). These don't filter on status: callers apply their own published rule.
+ * Slug ↔ id for a post (Plans/Completed/Posts.md, Phase 2). These don't filter on status: callers apply their own published rule.
  * A public redirect must use loadPostSlugForRedirect, or an unpublished post's title leaks through its slug.
  */
 export async function loadPostIdBySlug(slug: string): Promise<number | null> {

@@ -41,7 +41,6 @@ describe('news submission', () => {
         is_dated: false, on_calendar: false, category: 'Scout News', entry_date: '2001-02-03',
         details_md: 'probe',
         status,
-        featured: false,
         author_name: '[TEST] Probe Author',
         author_role: 'scout',
         ...(status === 'published' ? { published_at: new Date().toISOString() } : {})

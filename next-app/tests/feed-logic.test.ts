@@ -3,8 +3,6 @@ import {
   isAutoArchivedOn,
   isPromoActive,
   mergeFeed,
-  pickHero,
-  orderFrontPage,
   eventCardExcerpt,
   plainSummary,
   type PromotedEntryBase,
@@ -28,8 +26,7 @@ function entry(over: Partial<PromotedEntryBase> & Record<string, unknown> = {}):
     category: 'Fundraiser',
     title: 'Rummage Sale',
     description: null,
-    show_on_homepage: true,
-    featured: false,
+    home_placement: 'other_news',
     featured_order: null,
     promo_start: null,
     promo_end: null,
@@ -44,7 +41,6 @@ function entry(over: Partial<PromotedEntryBase> & Record<string, unknown> = {}):
 function article(over: Partial<FeedArticleBase> & Record<string, unknown> = {}): FeedArticleBase & Record<string, unknown> {
   return {
     id: 10,
-    featured: false,
     featured_order: null,
     slug: 'a-story',
     title: 'A Story',
@@ -72,7 +68,7 @@ describe('promo window', () => {
   });
 
   it('Visitor_DoesNotSeeEvent_WhenNotOptedIn', () => {
-    expect(isPromoActive(entry({ show_on_homepage: false }), TODAY)).toBe(false);
+    expect(isPromoActive(entry({ home_placement: 'none' }), TODAY)).toBe(false);
   });
 
   it('Visitor_DoesNotSeeEvent_WhenAutoArchiveDatePassed', () => {
@@ -103,52 +99,6 @@ describe('feed merge', () => {
       'a10',
       'e2'
     ]);
-  });
-});
-
-describe('hero pick (first card of the front-page order — 2026-08-21)', () => {
-  // The EVENT-WINS-WHILE-IN-WINDOW rule (2026-08-08) is superseded by the
-  // explicit front-page order (Patrick, 2026-08-21): featured items in their
-  // arranged order lead, and the hero is simply the first card. An event's
-  // featured flag still counts only inside its promo window.
-  it('Hero_IsTheFeaturedPromotedEvent_WhileInWindow_WhenItLeadsTheOrder', () => {
-    const items = orderFrontPage(
-      [article({ featured: true, featured_order: 2 })],
-      [entry({ featured: true, featured_order: 1 })],
-      TODAY
-    );
-    expect(pickHero(items)?.kind).toBe('event');
-  });
-
-  it('Hero_IsTheFeaturedArticle_WhenNoEventIsFeatured', () => {
-    const items = orderFrontPage([article({ featured: true, featured_order: 1 })], [entry({ featured: false })], TODAY);
-    expect(pickHero(items)?.kind).toBe('article');
-  });
-
-  it('Hero_IsTheFeaturedArticle_WhenTheFeaturedEventIsOutOfWindow', () => {
-    const items = orderFrontPage(
-      [article({ featured: true, featured_order: 2 })],
-      [entry({ featured: true, featured_order: 1, promo_start: '2026-09-01' })],
-      TODAY
-    );
-    expect(pickHero(items)?.kind).toBe('article');
-  });
-
-  it('Hero_IsNull_WhenTheFeedIsEmpty', () => {
-    expect(pickHero(orderFrontPage([], [], TODAY))).toBeNull();
-  });
-
-  it('Hero_FollowsTheArrangedOrder_NotRecency_WhenSeveralEventsAreFeatured', () => {
-    const items = orderFrontPage(
-      [],
-      [
-        entry({ id: 1, featured: true, featured_order: 1, promo_start: '2026-08-01' }),
-        entry({ id: 2, featured: true, featured_order: 2, promo_start: '2026-08-14' })
-      ],
-      TODAY
-    );
-    const hero = pickHero(items);
-    expect(hero?.kind === 'event' && hero.entry.id).toBe(1);
   });
 });
 

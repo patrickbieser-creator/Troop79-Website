@@ -1,5 +1,5 @@
 /**
- * Which edits to a signup question are safe (Plans/Posts.md decision 20: questions could only be removed, never
+ * Which edits to a signup question are safe (Plans/Completed/Posts.md decision 20: questions could only be removed, never
  * edited). Rewording, retargeting (who is asked), required, and adding options are always fine. Once anyone has
  * answered, an edit that would orphan an answer is refused with the reason: changing the kind of answer, moving the
  * question between families and leaders, or dropping an option someone chose. Pure, so the action and its tests share it.

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { execFileSync } from 'node:child_process';
 
 /**
- * Posts Phase 6 cleanup (Plans/Posts-Admin-UX.md step 8): the posts.write contract (the two retired rights are gone,
+ * Posts Phase 6 cleanup (Plans/Completed/Posts-Admin-UX.md step 8): the posts.write contract (the two retired rights are gone,
  * from the grants and from the CHECK) and article_categories dropped. Read-only checks, and writes inside rolled-back
  * transactions.
  */

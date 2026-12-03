@@ -6,7 +6,6 @@ import {
   homeDay,
   homePositions,
   inShowWindow,
-  orderFrontPage,
   otherNews,
   toHomePosts,
   type FeedArticleBase,
@@ -28,7 +27,6 @@ function story(id: number, publishedDay: string, over: Partial<A> = {}): A {
     id,
     published_at: `${publishedDay}T18:00:00Z`,
     created_at: `${publishedDay}T18:00:00Z`,
-    featured: false,
     featured_order: null,
     home_placement: 'other_news',
     other_news_order: null,
@@ -45,8 +43,6 @@ function dated(id: number, day: string, over: Partial<E> = {}): E {
     entry_date: day,
     end_date: null,
     description: null,
-    show_on_homepage: true,
-    featured: false,
     featured_order: null,
     promo_start: null,
     promo_end: null,
@@ -57,7 +53,7 @@ function dated(id: number, day: string, over: Partial<E> = {}): E {
     ...over
   };
 }
-const headline = <T extends A | E>(x: T, order: number | null): T => ({ ...x, featured: true, featured_order: order, home_placement: 'headline' });
+const headline = <T extends A | E>(x: T, order: number | null): T => ({ ...x, featured_order: order, home_placement: 'headline' });
 const ids = (xs: { id: number }[]) => xs.map((x) => x.id);
 
 describe('the Headline queue', () => {
@@ -127,7 +123,7 @@ describe('show window', () => {
   });
 
   it('AnUnplacedDatedPost_IsNotShown', () => {
-    const [p] = toHomePosts([], [dated(1, '2026-12-20', { home_placement: 'none', show_on_homepage: false })]);
+    const [p] = toHomePosts([], [dated(1, '2026-12-20', { home_placement: 'none' })]);
     expect(inShowWindow(p, TODAY)).toBe(false);
   });
 });
@@ -163,8 +159,9 @@ describe('positions and the schedule', () => {
 });
 
 describe('today’s headline handoff is unchanged', () => {
-  // The shape of today's page: two featured items in an arranged order, one featured event out of its window, promoted
-  // events, and unfeatured stories. The old order's featured prefix (and so the hero) must be the new queue exactly.
+  // The shape of today's page: two headlines in an arranged order, one headline event out of its window, promoted
+  // events, and stories in the feed. The queue is what the old front-page order (orderFrontPage, retired 2026-12-03)
+  // gave for this fixture: arranged headlines in order, then an unordered one; the ended one dormant.
   const articles: A[] = [
     headline(story(10, '2026-11-15'), 2),
     story(11, '2026-11-29'),
@@ -179,11 +176,8 @@ describe('today’s headline handoff is unchanged', () => {
   ];
 
   it('Homepage_HeadlineUnchanged_ForTodaysFixture', () => {
-    const old = orderFrontPage(articles, entries, TODAY);
-    const isFeatured = (it: (typeof old)[number]) => (it.kind === 'article' ? it.article.featured : it.entry.featured && it.entry.show_on_homepage && it.entry.entry_date >= '2026-12-02');
-    const oldPrefix = old.filter(isFeatured).map((it) => (it.kind === 'article' ? it.article.id : it.entry.id));
-    const queue = ids(headlineQueue(toHomePosts(articles, entries), TODAY));
-    expect([queue, composeHome(toHomePosts(articles, entries), TODAY).hero?.id]).toEqual([oldPrefix, old[0].kind === 'article' ? old[0].article.id : old[0].entry.id]);
+    const posts = toHomePosts(articles, entries);
+    expect([ids(headlineQueue(posts, TODAY)), composeHome(posts, TODAY).hero?.id]).toEqual([[20, 10, 13], 20]);
   });
 });
 

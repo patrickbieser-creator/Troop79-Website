@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { postPath, postSignupPath, withQuery } from '../src/lib/post-paths';
 
-/** Posts Phase 2: every link to a post is /posts/<slug> (Plans/Posts.md decision 1). */
+/** Posts Phase 2: every link to a post is /posts/<slug> (Plans/Completed/Posts.md decision 1). */
 describe('post paths', () => {
   it('PostPath_IsUnderPosts', () => {
     expect(postPath('winter-camp-2027')).toBe('/posts/winter-camp-2027');

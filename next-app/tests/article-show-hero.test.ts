@@ -31,7 +31,6 @@ describe('articles.show_hero', () => {
         details_md: 'probe',
         status: 'published',
         published_at: new Date().toISOString(),
-        featured: false,
         author_name: '[TEST] Probe Author',
         author_role: 'leader',
         ...extra

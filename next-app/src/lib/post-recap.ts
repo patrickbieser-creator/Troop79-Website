@@ -1,9 +1,9 @@
 /**
- * Posts 4c (Plans/Posts.md decision 8): the recap fork, and Clone's title suggestion (decision 18). Pure.
+ * Posts 4c (Plans/Completed/Posts.md decision 8): the recap fork, and Clone's title suggestion (decision 18). Pure.
  *
  * "Write the recap…" offers (a) archive this promo and start a recap from a copy, or (b) archive only. The archived
  * original keeps its date, signups, money, attendance and URL; the recap is a new undated draft with recap_of set.
- * Troop meetings have no recap (their next step is roll call; Plans/Posts-Admin-UX.md decision 14).
+ * Troop meetings have no recap (their next step is roll call; Plans/Completed/Posts-Admin-UX.md decision 14).
  */
 
 const YEAR = /\b(19|20)\d{2}\b/g;

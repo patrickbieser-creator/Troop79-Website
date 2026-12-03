@@ -1,7 +1,7 @@
 import { fmtDate } from '@/lib/format-date';
 
 /**
- * The editor's growth strip (Plans/Posts-Admin-UX.md, design §1, decisions 13 and 14): where a post is, one sentence,
+ * The editor's growth strip (Plans/Completed/Posts-Admin-UX.md, design §1, decisions 13 and 14): where a post is, one sentence,
  * and the one button for its next step. Pure; the strip renders what this returns. The steps adapt to the kind of
  * post: a trip leads to signup → roster → roll call → recap; a troop or committee meeting leads to its agenda → roll
  * call; a dated post that will never take a signup (an announcement) doesn't ask for one. A proposal shows the strip

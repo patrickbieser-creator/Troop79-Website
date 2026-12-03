@@ -1,11 +1,12 @@
 import { describe, it, expect, afterAll } from 'vitest';
 import { adminClient } from './helpers/admin-client';
-import { placementColumns, type HomePlacement } from '../src/lib/post-form';
+import type { HomePlacement } from '../src/lib/post-form';
 
 /**
- * Posts Phase 5 storage (Plans/Posts-Admin-UX.md step 7): home_placement + other_news_order, mirrored to the legacy
- * featured / show_on_homepage pair in both directions while old code may still write them, and the front page panel's
- * one-transaction save. Test-owned rows only.
+ * Posts Phase 5 storage (Plans/Completed/Posts-Admin-UX.md step 7): home_placement + other_news_order, the rules the
+ * calendar_entries_home_rules trigger keeps (a story is always in the feed; leaving a list lets go of its place), the
+ * legacy featured / show_on_homepage pair gone (2026-12-03), and the front page panel's one-transaction save.
+ * Test-owned rows only.
  */
 const sb = adminClient();
 const ids: number[] = [];
@@ -22,42 +23,26 @@ async function post(extra: Record<string, unknown> = {}): Promise<number> {
 }
 const story = (extra: Record<string, unknown> = {}) => post({ is_dated: false, on_calendar: false, category: 'Scout News', ...extra });
 
-type Row = { home_placement: HomePlacement | 'other_news'; featured: boolean; show_on_homepage: boolean; featured_order: number | null; other_news_order: number | null };
+type Row = { home_placement: HomePlacement | 'other_news'; featured_order: number | null; other_news_order: number | null };
 const read = async (id: number): Promise<Row> =>
-  (await sb.from('calendar_entries').select('home_placement, featured, show_on_homepage, featured_order, other_news_order').eq('id', id).single()).data as Row;
+  (await sb.from('calendar_entries').select('home_placement, featured_order, other_news_order').eq('id', id).single()).data as Row;
 
 afterAll(async () => {
   if (ids.length) await sb.from('calendar_entries').delete().in('id', ids);
 });
 
-describe('the legacy mirror', () => {
+describe('placement rules', () => {
   it('NewStory_IsInTheFeed_ByItself', async () => {
     expect((await read(await story())).home_placement).toBe('other_news');
   });
 
-  it('OldCodeInsert_DerivesThePlacement_FromTheFlags', async () => {
-    const id = await post({ featured: true, show_on_homepage: true });
-    expect((await read(id)).home_placement).toBe('headline');
+  it('TheLegacyFlags_AreGone', async () => {
+    const { error } = await sb.from('calendar_entries').select('featured').limit(1);
+    expect(error?.message ?? '').toMatch(/featured/);
   });
 
-  it('OldCodeUpdate_DerivesThePlacement_FromTheFlags', async () => {
-    const id = await post();
-    await sb.from('calendar_entries').update({ show_on_homepage: true }).eq('id', id);
-    expect((await read(id)).home_placement).toBe('other_news');
-  });
-
-  it.each([
-    [true, 'headline'],
-    [true, 'other_news'],
-    [true, 'none'],
-    [false, 'headline'],
-    [false, 'other_news']
-  ] as const)('LegacyFlags_MatchTheEditorsPlacementColumns_Dated%s_%s', async (isDated, placement) => {
-    const id = isDated ? await post() : await story();
-    await sb.from('calendar_entries').update({ home_placement: placement }).eq('id', id);
-    const r = await read(id);
-    const ui = placement === 'other_news' ? 'other' : placement;
-    expect({ featured: r.featured, show_on_homepage: r.show_on_homepage }).toEqual(placementColumns(ui, isDated));
+  it('ANewDatedPost_IsOffTheHomePage_ByDefault', async () => {
+    expect((await read(await post())).home_placement).toBe('none');
   });
 
   it('AStory_CannotLeaveTheFeed', async () => {
@@ -66,10 +51,10 @@ describe('the legacy mirror', () => {
     expect((await read(id)).home_placement).toBe('other_news');
   });
 
-  it('AddingADate_KeepsThePlacement_AndPromotesIt', async () => {
+  it('AddingADate_KeepsThePlacement', async () => {
     const id = await story();
     await sb.from('calendar_entries').update({ is_dated: true, on_calendar: true, entry_date: '2091-05-01' }).eq('id', id);
-    expect(await read(id)).toMatchObject({ home_placement: 'other_news', show_on_homepage: true });
+    expect((await read(id)).home_placement).toBe('other_news');
   });
 });
 

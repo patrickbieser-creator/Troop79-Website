@@ -3,7 +3,7 @@ import { postsListUrlFromCalendar, postsListUrlFromNews } from '../src/lib/posts
 import { postStage, postTab } from '../src/lib/post-stage';
 
 /**
- * Posts Phase 4a (Plans/Posts.md): one Posts list replaces Admin › Calendar and Admin › News. The old list addresses
+ * Posts Phase 4a (Plans/Completed/Posts.md): one Posts list replaces Admin › Calendar and Admin › News. The old list addresses
  * forward with their meaning kept, and every post carries a stage and belongs to exactly one tab.
  */
 describe('old list addresses → the Posts list', () => {

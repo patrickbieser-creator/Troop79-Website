@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { suggestCloneTitle, recapTitle, recapRefusal } from '../src/lib/post-recap';
 
-/** Posts 4c (Plans/Posts.md decision 8): the recap fork and Clone's title suggestion (decision 18). */
+/** Posts 4c (Plans/Completed/Posts.md decision 8): the recap fork and Clone's title suggestion (decision 18). */
 describe('suggestCloneTitle', () => {
   it('Clone_SuggestsTheNextYear_WhenTheTitleHasOne', () => {
     expect(suggestCloneTitle('HAT 2027')).toBe('HAT 2028');

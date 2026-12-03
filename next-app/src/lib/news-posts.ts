@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Article } from '@/lib/supabase/types';
 
 /**
- * News stories are posts (Plans/Posts.md, Phase 3): undated calendar_entries rows. The screens that grew up around
+ * News stories are posts (Plans/Completed/Posts.md, Phase 3): undated calendar_entries rows. The screens that grew up around
  * `articles` (the news editor, the home page feed, /posts, the category page) keep their Article view model; this
  * module is the one place that maps a post row to it and back, until Phase 4 replaces those screens.
  *
@@ -15,7 +15,7 @@ export const RECOGNITION_CATEGORY = 'Ceremony / Recognition';
 export const DEFAULT_NEWS_CATEGORY = 'Scout News';
 
 export const NEWS_POST_COLUMNS =
-  'id, slug, title, category, description, details_md, hero_media_id, show_hero, status, author_name, author_role, published_at, featured, featured_order, archived_at, archived_by, auto_archive_at, created_at, updated_at';
+  'id, slug, title, category, description, details_md, hero_media_id, show_hero, status, author_name, author_role, published_at, featured_order, archived_at, archived_by, auto_archive_at, created_at, updated_at';
 
 export interface NewsPostRow {
   id: number;
@@ -30,7 +30,6 @@ export interface NewsPostRow {
   author_name: string | null;
   author_role: Article['author_role'] | null;
   published_at: string | null;
-  featured: boolean;
   featured_order: number | null;
   archived_at: string | null;
   archived_by: string | null;
@@ -53,7 +52,6 @@ export function articleFromPost(r: NewsPostRow): Article {
     author_name: r.author_name ?? '',
     author_role: r.author_role ?? 'leader',
     published_at: r.published_at,
-    featured: r.featured,
     featured_order: r.featured_order,
     archived_at: r.archived_at,
     archived_by: r.archived_by,

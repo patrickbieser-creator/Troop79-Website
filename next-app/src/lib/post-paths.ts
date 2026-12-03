@@ -1,5 +1,5 @@
 /**
- * Where a post lives (Plans/Posts.md decision 1): /posts/<slug>. Every link to a post is built here, never by hand
+ * Where a post lives (Plans/Completed/Posts.md decision 1): /posts/<slug>. Every link to a post is built here, never by hand
  * (tests/post-links-census.test.ts). The old /events/<id> address redirects permanently (app/(public)/events/[id]).
  * Plain module: safe in client components.
  */

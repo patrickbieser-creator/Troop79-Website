@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Front page order (Plans/Posts-Admin-UX.md design §3, step 7): the home page's two lists, dragged. The Headline queue
+ * Front page order (Plans/Completed/Posts-Admin-UX.md design §3, step 7): the home page's two lists, dragged. The Headline queue
  * hands the top spot from one post to the next as each one's Show until passes; In Other News runs in date order until
  * a leader drags it. One sticky save bar for both; Save writes both lists in one transaction (saveFrontPage). Rows
  * are the shared SortableList (drag, ↑ ↓, ×). Rules live in lib/front-page (unit-tested).

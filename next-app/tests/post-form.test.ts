@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parsePostForm, postFormProblems, placementColumns, placementOf, storedPlacement, slugFollowsTitle, type HomePlacement } from '../src/lib/post-form';
+import { parsePostForm, postFormProblems, placementOf, storedPlacement, slugFollowsTitle, type HomePlacement } from '../src/lib/post-form';
 
 /** The one post editor's form rules (Posts admin UX step 5 / Posts Phase 4e). */
 function fd(over: Record<string, string> = {}): FormData {
@@ -71,19 +71,6 @@ describe('postFormProblems', () => {
 });
 
 describe('placement', () => {
-  it('DatedHeadline_IsFeaturedAndOnTheHomePage', () => {
-    expect(placementColumns('headline', true)).toEqual({ featured: true, show_on_homepage: true });
-  });
-
-  it('DatedOtherNews_IsOnTheHomePageNotFeatured', () => {
-    expect(placementColumns('other', true)).toEqual({ featured: false, show_on_homepage: true });
-  });
-
-  it('Story_NeverSetsShowOnHomepage', () => {
-    expect(placementColumns('headline', false)).toEqual({ featured: true, show_on_homepage: false });
-    expect(placementColumns('none', false)).toEqual({ featured: false, show_on_homepage: false });
-  });
-
   it('ReadsBack_WhatItStores', () => {
     for (const isDated of [true, false]) {
       const homes: HomePlacement[] = isDated ? ['headline', 'other', 'none'] : ['headline', 'other'];

@@ -63,8 +63,7 @@ describe('statusPills — seven feature slots (Posts admin UX step 4)', () => {
     id: 7,
     is_dated: true,
     on_calendar: true,
-    featured: false,
-    show_on_homepage: false,
+    home_placement: 'none' as const,
     promo_end: null,
     agendaStatus: null,
     signupStatus: null,
@@ -88,16 +87,16 @@ describe('statusPills — seven feature slots (Posts admin UX step 4)', () => {
   });
 
   it('Leader_SeesHeadline_ForAFeaturedPostOnTheHomePage', () => {
-    expect(slot({ ...base, featured: true, show_on_homepage: true }, 'home')).toMatchObject({ text: 'Headline', tone: 'info' });
-    expect(slot({ ...base, is_dated: false, featured: true }, 'home')).toMatchObject({ text: 'Headline', href: '/admin/calendar/7' });
+    expect(slot({ ...base, home_placement: 'headline' }, 'home')).toMatchObject({ text: 'Headline', tone: 'info' });
+    expect(slot({ ...base, is_dated: false, home_placement: 'headline' }, 'home')).toMatchObject({ text: 'Headline', href: '/admin/calendar/7' });
   });
 
   it('Leader_SeesOtherNews_ForAPromotedDatedPost', () => {
-    expect(slot({ ...base, show_on_homepage: true }, 'home')).toMatchObject({ text: 'Other news', tone: 'info', href: '/admin/calendar/7' });
+    expect(slot({ ...base, home_placement: 'other_news' }, 'home')).toMatchObject({ text: 'Other news', tone: 'info', href: '/admin/calendar/7' });
   });
 
   it('Leader_SeesEnded_WhenShowUntilHasPassed', () => {
-    expect(slot({ ...base, show_on_homepage: true, promo_end: '2026-11-30' }, 'home')).toMatchObject({ text: 'Ended', tone: 'closed' });
+    expect(slot({ ...base, home_placement: 'other_news', promo_end: '2026-11-30' }, 'home')).toMatchObject({ text: 'Ended', tone: 'closed' });
   });
 
   it('Leader_SeesNoHomePill_WhenNotOnTheHomePage', () => {

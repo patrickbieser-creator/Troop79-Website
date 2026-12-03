@@ -1,7 +1,7 @@
 import { HOME_MORE, type HomePosition } from '@/lib/feed-logic';
 
 /**
- * How a post's place on the home page reads (Posts Phase 5, Plans/Posts-Admin-UX.md step 7): the Posts list's Home
+ * How a post's place on the home page reads (Posts Phase 5, Plans/Completed/Posts-Admin-UX.md step 7): the Posts list's Home
  * pill and the editor's read-only Placement line both say it from feed-logic's homePositions(). Plain module.
  */
 export type HomePillTone = 'info' | 'closed';

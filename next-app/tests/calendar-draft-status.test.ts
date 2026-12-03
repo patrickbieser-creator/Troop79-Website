@@ -40,7 +40,7 @@ describe('calendar draft status', () => {
         category: 'Troop Meeting',
         status,
         on_calendar: true,
-        show_on_homepage: true,
+        home_placement: 'other_news',
         ...over
       })
       .select('id')

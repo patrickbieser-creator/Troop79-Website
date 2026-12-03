@@ -61,7 +61,7 @@ export async function submitStoryAction(formData: FormData): Promise<SubmitResul
   if (body.length > MAX_BODY) return { ok: false, error: 'That story is too long to submit here — send it to a leader instead.' };
 
   const supabase = createAdminClient();
-  // A proposal is a story-only post (Plans/Posts.md decision 4): undated, off the calendar, in the default News
+  // A proposal is a story-only post (Plans/Completed/Posts.md decision 4): undated, off the calendar, in the default News
   // category. The database gives it its slug (unique across posts, articles and reserved words).
   const { error } = await supabase.from('calendar_entries').insert({
     entry_date: centralToday(),
@@ -73,7 +73,6 @@ export async function submitStoryAction(formData: FormData): Promise<SubmitResul
     description: null,
     // A literal, never formData. See the header.
     status: 'pending',
-    featured: false,
     author_name: session.displayName,
     author_role: session.subjectKind === 'scout' ? 'scout' : 'leader'
   });

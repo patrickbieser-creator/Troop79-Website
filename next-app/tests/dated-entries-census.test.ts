@@ -3,7 +3,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 /**
- * Posts Phase 1 (Plans/Posts.md): a post can exist without a date (a news story), and it must never reach a calendar
+ * Posts Phase 1 (Plans/Completed/Posts.md): a post can exist without a date (a news story), and it must never reach a calendar
  * surface — the month grid, .ics, "coming up", a picker, the meeting board. Every read that LISTS calendar entries goes
  * through lib/dated-entries.ts. A raw .from('calendar_entries') is allowed only in the files below, each with how many
  * raw reads it has and why they are safe for a dateless post. A new raw read fails this test: route it through
@@ -26,7 +26,7 @@ const ALLOWED: Record<string, { count: number; why: string }> = {
   'app/admin/(workspace)/calendar/[id]/page.tsx': { count: 2, why: 'BY-ID: the one post editor, and its recap by recap_of (the growth strip)' },
   'app/admin/(workspace)/news/articles/[id]/page.tsx': { count: 2, why: 'BY-ID: the old news editor address redirects to the post (story first, then any post)' },
   'app/admin/(workspace)/posts/save-post.ts': { count: 6, why: 'the one post editor: BY-ID read of the post, and its WRITEs (create, save, publish, back to a draft)' },
-  'app/admin/(workspace)/calendar/actions.ts': { count: 5, why: 'BY-ID clone source, and WRITEs' },
+  'app/admin/(workspace)/calendar/actions.ts': { count: 4, why: 'BY-ID clone source, and WRITEs' },
   'app/admin/(workspace)/events/[id]/load-builder.ts': { count: 1, why: 'BY-ID' },
   'app/admin/(workspace)/events/actions.ts': { count: 2, why: 'BY-ID' },
   'app/admin/(workspace)/finance/actions.ts': { count: 1, why: 'BY-ID' },
@@ -35,7 +35,7 @@ const ALLOWED: Record<string, { count: number; why: string }> = {
     why: 'counts every entry on a bucket before deleting it, and a WRITE'
   },
   'app/admin/(workspace)/library/menu-monster/page.tsx': { count: 1, why: 'BY-ID: titles for linked menus' },
-  'app/admin/(workspace)/news/articles/actions.ts': { count: 4, why: 'story clone, home switch and archive: WRITEs and BY-ID reads, each scoped to is_dated = false' },
+  'app/admin/(workspace)/news/articles/actions.ts': { count: 3, why: 'story clone and archive: WRITEs and BY-ID reads, each scoped to is_dated = false' },
   'app/(public)/news/submit/actions.ts': { count: 1, why: 'WRITE: a family or scout proposal (an undated post)' },
   'app/admin/(workspace)/rosters/[id]/assignments/assignments-view.tsx': { count: 1, why: 'BY-ID' },
   'app/admin/(workspace)/rosters/[id]/roster-view.tsx': { count: 1, why: 'BY-ID' },
@@ -57,8 +57,8 @@ const ALLOWED: Record<string, { count: number; why: string }> = {
   'lib/news-posts.ts': { count: 1, why: 'newsPosts(): the undated posts (stories), the twin of datedEntries' },
   'lib/posts-list.ts': { count: 1, why: 'the admin Posts list: Drafts and Archived hold stories and dated posts both; each tab filters is_dated itself' },
   'app/admin/(workspace)/posts/actions.ts': {
-    count: 5,
-    why: 'archive, delete and the recap fork: BY-ID reads and WRITEs of one post, and its recap by recap_of'
+    count: 8,
+    why: 'archive, delete, the recap fork and the home switch: BY-ID reads and WRITEs of one post, its recap by recap_of, and the Headline queue last place'
   },
   'lib/post-lookup.ts': { count: 5, why: 'BY-ID / by slug: one post, or the slugs for known ids; the old /events/<id> redirect reads status too' },
   'lib/post-recap-links.ts': { count: 2, why: 'BY-ID: a recap by recap_of, and the post it recaps' },

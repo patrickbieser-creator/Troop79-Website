@@ -5,7 +5,7 @@ import { loadPostIdForOldArticle } from '@/lib/post-lookup';
 import { adminPostHref } from '@/lib/post-paths';
 
 /**
- * The news editor retired into the one post editor (Plans/Posts-Admin-UX.md step 5, Posts Phase 4e). Bookmarks land
+ * The news editor retired into the one post editor (Plans/Completed/Posts-Admin-UX.md step 5, Posts Phase 4e). Bookmarks land
  * on the post's editor; an old article id (from before Phase 3) goes to the post it became; /new opens a new post.
  */
 export default async function OldArticleEditor({ params }: { params: Promise<{ id: string }> }) {

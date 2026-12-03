@@ -28,9 +28,9 @@ export type PromotedEntry = CalendarEntry & { hero_media: Media | null };
 export type FeedItem = FeedItemG<ArticleCard, PromotedEntry>;
 
 /**
- * Every calendar entry currently opted into the news surfaces and inside its
- * promo window. The candidate set is a handful of rows (partial index on
- * show_on_homepage), so the window filter runs in unit-tested code.
+ * Every dated post on the home page (either list) and inside its show window.
+ * The candidate set is a handful of rows, so the window filter runs in
+ * unit-tested code.
  */
 export async function loadPromotedEntries(today: Date = new Date()): Promise<PromotedEntry[]> {
   const supabase = createAdminClient();
@@ -38,7 +38,8 @@ export async function loadPromotedEntries(today: Date = new Date()): Promise<Pro
     .from('calendar_entries')
     .select('*, hero_media:hero_media_id(*)')
     .eq('status', 'published')
-    .eq('show_on_homepage', true);
+    .eq('is_dated', true)
+    .neq('home_placement', 'none');
   return (mustList(res, 'homepage: promoted entries') as unknown as PromotedEntry[]).filter((e) =>
     isPromoActive(e, today)
   );

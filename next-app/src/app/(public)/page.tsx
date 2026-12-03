@@ -21,7 +21,7 @@ import { postPath } from '@/lib/post-paths';
  */
 
 /*
- * Posts Phase 5 (Plans/Posts-Admin-UX.md step 7): the headline (the Headline queue's first) and up to 9 more from In
+ * Posts Phase 5 (Plans/Completed/Posts-Admin-UX.md step 7): the headline (the Headline queue's first) and up to 9 more from In
  * Other News. Every published story is in the feed by itself; older posts are on /posts, so the page has no pager
  * (an old ?page= link simply opens the home page).
  */

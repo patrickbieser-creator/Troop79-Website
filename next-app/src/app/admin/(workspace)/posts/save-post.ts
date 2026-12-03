@@ -14,7 +14,7 @@ import { parsePostForm, postFormProblems, slugFollowsTitle, storedPlacement } fr
 import type { ArticleStatus, AuthorRole } from '@/lib/supabase/types';
 
 /*
- * The one post editor's writes (Plans/Posts-Admin-UX.md step 5, Posts Phase 4e). One save for every post, dated or
+ * The one post editor's writes (Plans/Completed/Posts-Admin-UX.md step 5, Posts Phase 4e). One save for every post, dated or
  * not, replacing the news editor's createArticle/updateArticle and the workbench's updateCalendarEntry. Adding or
  * removing the date is part of the same write, so the Phase 1 trigger and CHECK never see a half state, and the
  * story fields (slug, byline, published on, hero) behave the same whichever kind the post is.
@@ -69,7 +69,7 @@ export async function savePost(id: number | null, fd: FormData): Promise<SaveRes
   if (problems.length) return { ok: false, error: `Can’t save yet: ${problems[0].message}.` };
   const sb = createAdminClient();
   const category = f.category || newsCategory([]);
-  // home_placement is the record (step 7); the trigger keeps featured / show_on_homepage in step behind it.
+  // home_placement is the home page's record (step 7).
   const homePlacement = storedPlacement(f.home, f.isDated);
 
   if (id == null) {

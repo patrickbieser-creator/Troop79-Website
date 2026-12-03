@@ -1,14 +1,13 @@
 import { slugify } from '@/lib/slugify';
 
 /**
- * The one post editor's form (Plans/Posts-Admin-UX.md step 5, Posts Phase 4e): what the form sends, read back into
+ * The one post editor's form (Plans/Completed/Posts-Admin-UX.md step 5, Posts Phase 4e): what the form sends, read back into
  * typed fields, and the rules a save must pass before it writes. Pure, so the client marks problems in place with the
  * same words the server refuses with. The server action is `savePost` in admin/(workspace)/posts/actions.ts.
  */
 
 /** Home page placement, as the form offers it. A story is either a headline or in the feed (decision 6: a published
- *  story is in the feed by itself); a dated post can also stay off the home page. Stored as home_placement (step 7);
- *  the legacy featured / show_on_homepage pair follows it by trigger until the contract. */
+ *  story is in the feed by itself); a dated post can also stay off the home page. Stored as home_placement (step 7). */
 export type HomePlacement = 'none' | 'other' | 'headline';
 
 export interface PostFormFields {
@@ -103,13 +102,6 @@ export function postFormProblems(f: PostFormFields): PostProblem[] {
   if ((!f.isDated || f.home !== 'none') && f.promoStart && f.promoEnd && f.promoEnd < f.promoStart)
     out.push({ field: 'promoEnd', message: 'Show until is before Show from' });
   return out;
-}
-
-/** Placement → the legacy two columns, as the home_placement trigger mirrors them (the parity test's oracle; it goes
- *  with the columns at the contract). A story has no "off the home page": not a headline means in the feed. */
-export function placementColumns(home: HomePlacement, isDated: boolean): { featured: boolean; show_on_homepage: boolean } {
-  if (!isDated) return { featured: home === 'headline', show_on_homepage: false };
-  return { featured: home === 'headline', show_on_homepage: home !== 'none' };
 }
 
 /** The form's placement → home_placement (step 7). A story can't be off the home page: not a headline is the feed. */

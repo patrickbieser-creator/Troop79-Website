@@ -62,7 +62,7 @@ export function dateHover(row: {
 
 export type PillTone = 'live' | 'draft' | 'closed' | 'info';
 
-/** The seven feature slots (Plans/Posts-Admin-UX.md, step 4), in column order. */
+/** The seven feature slots (Plans/Completed/Posts-Admin-UX.md, step 4), in column order. */
 export type PillSlot = 'home' | 'calendar' | 'signup' | 'agenda' | 'money' | 'rollcall' | 'recap';
 
 export interface StatusPill {
@@ -81,8 +81,8 @@ export interface StatusPillInput {
   /** Stories carry only the Home slot. Missing means dated (the old Calendar list passes no flag). */
   is_dated?: boolean;
   on_calendar: boolean;
-  featured?: boolean;
-  show_on_homepage?: boolean;
+  /** The post's home page list (home_placement), for the pill when no homePos is passed. */
+  home_placement?: 'none' | 'headline' | 'other_news';
   promo_start?: string | null;
   promo_end?: string | null;
   agendaId?: number | null;
@@ -100,7 +100,7 @@ export interface StatusPillInput {
 }
 
 /**
- * The Features column (Plans/Posts-Admin-UX.md, decisions 8 and 17): seven fixed slots, a word per pill, an empty slot
+ * The Features column (Plans/Completed/Posts-Admin-UX.md, decisions 8 and 17): seven fixed slots, a word per pill, an empty slot
  * when the feature is off. Green is live, yellow a draft, grey closed or not showing, navy the home page. Every pill
  * but Calendar opens its tab in the editor. Home reads the post's place today when the caller passes it (homePos, step 7:
  * "Headline", "Queued", "Other news 4", grey "Ended"); without it, the flags: "Headline" / "Other news" / "Ended".
@@ -115,8 +115,8 @@ export function statusPills(row: StatusPillInput, today: string): StatusPill[] {
   if (placed) {
     pills.push({ slot: 'home', text: placed.text, label: placed.label, tone: placed.tone, href: editor });
   }
-  const headline = row.homePos === undefined && !!row.featured && (!dated || !!row.show_on_homepage);
-  const otherNews = row.homePos === undefined && dated && !!row.show_on_homepage && !row.featured;
+  const headline = row.homePos === undefined && row.home_placement === 'headline';
+  const otherNews = row.homePos === undefined && dated && row.home_placement === 'other_news';
   if (headline || otherNews) {
     const word = headline ? 'Headline' : 'Other news';
     const ended = row.promo_end != null && row.promo_end < today;

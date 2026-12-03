@@ -13,7 +13,7 @@ import { excerptPlainText } from '@/lib/article-body/excerpt-text';
 import { postPath } from '@/lib/post-paths';
 
 /**
- * A story: a post with no date (Plans/Posts.md, Phase 3). This was the /news/[slug] page; /posts/[slug] renders it
+ * A story: a post with no date (Plans/Completed/Posts.md, Phase 3). This was the /news/[slug] page; /posts/[slug] renders it
  * for an undated post, and the old /news/<slug> address redirects here.
  *
  * Public lookup first; if it misses and the visitor can write news (identity

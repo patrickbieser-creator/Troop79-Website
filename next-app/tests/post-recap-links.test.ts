@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { whoWentNames, type AttendeeRow } from '../src/lib/post-recap-links';
 
-/** Who went, on a recap (Plans/Posts.md decision 12). */
+/** Who went, on a recap (Plans/Completed/Posts.md decision 12). */
 const row = (o: Partial<AttendeeRow>): AttendeeRow => ({
   display_name: 'X Y',
   first_name: 'X',

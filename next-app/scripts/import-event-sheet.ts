@@ -238,8 +238,6 @@ async function apply(parsed: ParsedEventSheet, resolved: ResolvedPerson[], plan:
         category: 'Campout / Overnight',
         status: 'published',
         on_calendar: true,
-        show_on_homepage: false,
-        featured: false,
         description: `Imported from the event sheet tab "${tabName}" for practice. ${MARKER}`
       })
       .select('id')

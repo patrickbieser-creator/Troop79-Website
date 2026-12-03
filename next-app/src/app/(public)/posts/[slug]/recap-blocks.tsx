@@ -4,7 +4,7 @@ import type { PostLink, WhoWent } from '@/lib/post-recap-links';
 import styles from './recap-blocks.module.css';
 
 /**
- * The recap fork on the public page (Plans/Posts.md decisions 8 and 12): the archived promo points at its recap, the
+ * The recap fork on the public page (Plans/Completed/Posts.md decisions 8 and 12): the archived promo points at its recap, the
  * recap points back at the planning page and says who went.
  */
 export function ReadTheRecap({ recap }: { recap: PostLink }) {

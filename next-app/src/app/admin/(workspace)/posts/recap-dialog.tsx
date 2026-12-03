@@ -8,7 +8,7 @@ import { writeRecap } from './actions';
 import styles from './posts.module.css';
 
 /**
- * "Write the recap…" (Plans/Posts.md decision 8). Nothing changes until the leader picks and confirms:
+ * "Write the recap…" (Plans/Completed/Posts.md decision 8). Nothing changes until the leader picks and confirms:
  *   (a) recommended: archive this promo and start a recap from a copy (a new draft, linked back);
  *   (b) archive only, and write a new post yourself.
  * The archived promo keeps its date, signups, money, attendance and address either way. Used by the Posts list and,

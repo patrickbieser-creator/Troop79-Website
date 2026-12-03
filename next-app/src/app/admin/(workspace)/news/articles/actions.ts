@@ -12,7 +12,7 @@ import { revalidatePostPages } from '@/lib/revalidate-posts';
 import { suggestCloneTitle } from '@/lib/post-recap';
 
 /*
- * Posts Phase 3 (Plans/Posts.md): a news story is an undated post. What is left here after the one post editor
+ * Posts Phase 3 (Plans/Completed/Posts.md): a news story is an undated post. What is left here after the one post editor
  * (Phase 4e, posts/save-post.ts) took the saves: Clone a story, the list's home switch for a story, archive, and the
  * front page order. Every write is scoped to is_dated = false.
  */
@@ -59,8 +59,8 @@ interface ActionResult {
  *   * `status` — the copy is a DRAFT. Cloning a published post and having the
  *     copy go live under a near-identical title is the one genuinely bad
  *     outcome here.
- *   * `featured` / `featured_order` — homepage curation is a decision about one
- *     post, not a property to duplicate.
+ *   * The home page place — curation is a decision about one post, not a
+ *     property to duplicate (a story copy lands in the feed, by trigger).
  *   * `published_at`, `archived_at`, `archived_by` — history belongs to the
  *     original.
  *   * `slug` — regenerated from the new title, and uniqueness-checked, because
@@ -102,7 +102,6 @@ export async function cloneArticle(id: number): Promise<ActionResult> {
       show_hero: src.show_hero,
       auto_archive_at: src.auto_archive_at,
       status: 'draft',
-      featured: false,
       author_name: session.label,
       author_role: 'leader'
     })
@@ -161,27 +160,6 @@ export async function unarchiveArticle(id: number): Promise<ActionResult> {
     });
   }
   return result;
-}
-
-/** Leader-only: pin/unpin an article and set its manual order among pinned articles. */
-export async function setFeatured(id: number, featured: boolean, order: number | null): Promise<ActionResult> {
-  await requireCapability('posts.write');
-  const supabase = createAdminClient();
-  const { error } = await supabase
-    .from('calendar_entries')
-    .update({ featured, featured_order: featured ? order : null })
-    .eq('id', id)
-    .eq('is_dated', false);
-  if (error) return { ok: false, error: error.message };
-  await recordAudit({
-    area: 'news',
-    action: 'feature',
-    entityType: 'article',
-    entityId: id,
-    summary: featured ? `Featured article #${id}` : `Unfeatured article #${id}`
-  });
-  revalidateNews();
-  return { ok: true };
 }
 
 export interface ArticleWithTags extends Article {

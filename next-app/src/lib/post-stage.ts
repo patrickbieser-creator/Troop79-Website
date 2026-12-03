@@ -1,5 +1,5 @@
 /**
- * A post's stage and its Posts-list tab (Plans/Posts.md, "Stage isn't stored. It's derived from the layers that are
+ * A post's stage and its Posts-list tab (Plans/Completed/Posts.md, "Stage isn't stored. It's derived from the layers that are
  * on"). Pure. The stage is what the Stage chip says; the tab is where the row lives. Archived wins over everything,
  * then a proposal, then a draft; a story is News; a dated post is Upcoming / Signups open / Happening / Past by its
  * days. (Recap arrives with Phase 4c's recap link.)

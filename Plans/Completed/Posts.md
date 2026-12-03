@@ -1,7 +1,8 @@
 # Posts: News, Events and Meetings as One Thing That Grows
 
-**Status:** Phases 1-3 shipped 2026-12-01 (864f2e17, ee171c05, 65d819d0, 7a45b7ce). Phase 4a (Posts list) shipped
-2026-12-01 (60218522). Phase 4b on `feat/posts-phase4b`. Decisions locked 2026-12-01; prototypes in `prototypes/posts/`.
+**Status:** SHIPPED v1.276.2–v1.277.1 (2026-12-01 to 2026-12-03). Phases 1–4b in v1.276.2; the admin UX (4c–4e,
+Phase 5, Phase 6) in v1.277.0 per Plans/Completed/Posts-Admin-UX.md; QA fixes and the contract (articles and the
+legacy home columns dropped) in v1.277.1. Decisions locked 2026-12-01; prototypes in `prototypes/posts/`.
 **Started:** 2026-12-01
 **Priority:** High (Patrick asked for the plan and prototypes the same day)
 **Supersedes:** the "events are never articles" rule from Event→News promotion (D-079..D-084). It also absorbs the

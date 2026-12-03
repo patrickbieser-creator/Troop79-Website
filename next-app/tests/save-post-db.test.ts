@@ -44,7 +44,7 @@ const row = async (id: number) =>
   (
     await sb
       .from('calendar_entries')
-      .select('is_dated, entry_date, end_date, on_calendar, start_time, featured, show_on_homepage, home_placement, featured_order, promo_end, slug, status, author_name')
+      .select('is_dated, entry_date, end_date, on_calendar, start_time, home_placement, featured_order, promo_end, slug, status, author_name')
       .eq('id', id)
       .single()
   ).data!;
@@ -161,13 +161,13 @@ describe('savePost: story fields and placement', () => {
   it('DatedPostOffTheHomePage_KeepsItsShowUntil', async () => {
     const id = await story();
     await savePost(id, form({ is_dated: '1', entry_date: '2091-07-04', home: 'none', promo_end: '2091-07-05' }));
-    expect(await row(id)).toMatchObject({ show_on_homepage: false, featured: false, promo_end: '2091-07-05' });
+    expect(await row(id)).toMatchObject({ home_placement: 'none', promo_end: '2091-07-05' });
   });
 
-  it('DatedHeadline_IsFeaturedAndPromoted', async () => {
+  it('DatedHeadline_IsAHeadline', async () => {
     const id = await story();
     await savePost(id, form({ is_dated: '1', entry_date: '2091-07-04', home: 'headline' }));
-    expect(await row(id)).toMatchObject({ show_on_homepage: true, featured: true });
+    expect(await row(id)).toMatchObject({ home_placement: 'headline' });
   });
 
   it('Leader_SavesPlacement_AsHomePlacement', async () => {

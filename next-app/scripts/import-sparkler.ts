@@ -23,7 +23,7 @@ const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'http://127.0.0.1:4
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 if (!SERVICE_KEY) {
-  console.error('SUPABASE_SERVICE_ROLE_KEY env var is required (see scripts/seed-news.ts).');
+  console.error('SUPABASE_SERVICE_ROLE_KEY env var is required (in .env.local).');
   process.exit(1);
 }
 

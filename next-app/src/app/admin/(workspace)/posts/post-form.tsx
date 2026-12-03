@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * The one post editor (Plans/Posts-Admin-UX.md step 5, Posts Phase 4e): every post, dated or not, is edited here, on
+ * The one post editor (Plans/Completed/Posts-Admin-UX.md step 5, Posts Phase 4e): every post, dated or not, is edited here, on
  * the workbench's Post tab, and a new post starts here (/admin/posts/new). It replaces the news editor and the
  * workbench's entry form. Sections: 1 Story · 2 Date & place · 3 Placement, under the sticky EditBar, with the live
  * preview beside them. "+ Add a date" opens the date fields in place and saves with Save (no page change); "Remove

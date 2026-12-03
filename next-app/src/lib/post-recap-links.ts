@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { troopScoutName } from '@/lib/scout-name';
 
 /**
- * The public side of the recap fork (Plans/Posts.md decisions 8 and 12). An archived promo links "Read the recap →"
+ * The public side of the recap fork (Plans/Completed/Posts.md decisions 8 and 12). An archived promo links "Read the recap →"
  * once its recap is published; the recap links "Planning page →" back, and shows who went, read from the original's
  * attendance: adults by full name, scouts (and guests, who may be youth) as troopScoutName gives them ("First L." to a
  * visitor, full to a signed-in troop member). Test people never show.

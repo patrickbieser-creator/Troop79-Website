@@ -92,7 +92,7 @@ async function setPostArchived(id: number, by: string | null): Promise<Result> {
 }
 
 /**
- * The designed delete (Plans/Posts.md acceptance: "Edit and delete are designed"). Leader-only (posts.write), on the
+ * The designed delete (Plans/Completed/Posts.md acceptance: "Edit and delete are designed"). Leader-only (posts.write), on the
  * server. A post that is part of the record (posts_history: sign-ups, attendance, ledger credit, card payments, money,
  * reimbursements) is never deleted, only archived, so ledger and payment history still read. Otherwise the first call
  * (confirm=false) returns the consequence for the confirm dialog to name, and the second deletes.
@@ -201,6 +201,46 @@ export async function writeRecap(id: number, mode: 'copy' | 'archive'): Promise<
 }
 
 // ── Front page order (Posts Phase 5, step 7) ─────────────────────────────────────────────────────────────────────────
+
+/**
+ * The Posts list's one-click home switch (row menu): a dated post goes on the home page (In Other News) or off it; a
+ * story, always in the feed, becomes a headline (at the end of the queue) or goes back to the feed. Writes
+ * home_placement, the home page's only record since the legacy flags were dropped.
+ */
+export async function setPostHome(id: number, placement: 'none' | 'headline' | 'other_news'): Promise<Result> {
+  await requireCapability('posts.write');
+  if (!Number.isInteger(id) || id <= 0 || !['none', 'headline', 'other_news'].includes(placement)) {
+    return { ok: false, error: 'That change didn’t come through. Reload and try again.' };
+  }
+  const sb = createAdminClient();
+  const { data: post, error: readError } = await sb.from('calendar_entries').select('is_dated, home_placement').eq('id', id).maybeSingle();
+  if (readError) return { ok: false, error: readError.message };
+  if (!post) return { ok: false, error: 'That post no longer exists.' };
+  // A story is never off the home page: taking it off a list puts it back in the feed.
+  const to = placement === 'none' && !post.is_dated ? 'other_news' : placement;
+  if (to === post.home_placement) return { ok: true };
+  let order: number | null = null;
+  if (to === 'headline') {
+    const { data: last, error } = await sb
+      .from('calendar_entries')
+      .select('featured_order')
+      .eq('home_placement', 'headline')
+      .not('featured_order', 'is', null)
+      .order('featured_order', { ascending: false })
+      .limit(1);
+    if (error) return { ok: false, error: error.message };
+    order = ((last?.[0]?.featured_order as number | undefined) ?? 0) + 1;
+  }
+  const { error } = await sb
+    .from('calendar_entries')
+    .update({ home_placement: to, ...(to === 'headline' ? { featured_order: order } : {}) })
+    .eq('id', id);
+  if (error) return { ok: false, error: error.message };
+  const words = { none: 'Took post #%s off the home page', headline: 'Made post #%s a headline', other_news: 'Put post #%s in Other News' };
+  await recordAudit({ area: 'news', action: 'update', entityType: 'calendar_entry', entityId: id, summary: words[to].replace('%s', String(id)) });
+  revalidatePostEverywhere();
+  return { ok: true };
+}
 
 /**
  * The Front page order panel's Save: the Headline queue, In Other News (its first `arrangedCount` rows arranged by

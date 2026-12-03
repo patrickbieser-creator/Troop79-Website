@@ -389,7 +389,7 @@ export interface CalendarEntry {
    *  (20260816170000). */
   /** 'pending' = a proposal from a family or scout (Posts, Phase 1). Always undated. */
   status: 'pending' | 'draft' | 'published';
-  /** Posts (Plans/Posts.md): false = a story with no date yet. entry_date then holds its publish date, and it has no
+  /** Posts (Plans/Completed/Posts.md): false = a story with no date yet. entry_date then holds its publish date, and it has no
    *  end date, times, calendar placement, signup, agenda, attendance or money. List reads use lib/dated-entries. */
   is_dated: boolean;
   /** Its web address under /posts/. Filled by the database on insert; fixed once published. */
@@ -400,12 +400,9 @@ export interface CalendarEntry {
   published_at: string | null;
   archived_at: string | null;
   archived_by: string | null;
-  show_on_homepage: boolean;
-  featured: boolean;
-  /** Position in the home page's curated order (2026-08-21); null = unordered. */
+  /** The Headline queue order (save_front_page); null = unordered. */
   featured_order: number | null;
-  /** Posts Phase 5: which home page list the post is in. A story is never 'none'. featured / show_on_homepage are a
-   *  database-kept mirror of it until the contract step. */
+  /** Posts Phase 5: which home page list the post is in. A story is never 'none'. */
   home_placement: 'none' | 'headline' | 'other_news';
   /** In Other News, the hand order; null = date order. */
   other_news_order: number | null;
@@ -439,7 +436,6 @@ export interface Article {
   author_name: string;
   author_role: AuthorRole;
   published_at: string | null;
-  featured: boolean;
   featured_order: number | null;
   archived_at: string | null;
   archived_by: string | null;

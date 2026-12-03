@@ -6,7 +6,7 @@ vi.mock('@/lib/supabase/server', async () => {
   return { createAdminClient: () => make() };
 });
 
-import { loadArticleBySlug, loadArticlePreviewBySlug, loadHomeArticles, loadNewsIndex, loadCategoryPage } from '../src/lib/news-feed';
+import { loadArticleBySlug, loadArticlePreviewBySlug, loadNewsIndex, loadCategoryPage } from '../src/lib/news-feed';
 
 /**
  * Posts Phase 3: the news readers read undated posts. Each test owns its rows (ZZVITEST), published far in the past so
@@ -87,11 +87,5 @@ describe('news readers read undated posts', () => {
     const slug = await post('in-cat');
     const page = await loadCategoryPage(catSlug, 1);
     expect(page?.rows.map((r) => r.slug)).toContain(slug);
-  });
-
-  it('AFeaturedStory_IsOnTheHomePagesFirstPage', async () => {
-    const slug = await post('featured', { featured: true, featured_order: 999 });
-    const home = await loadHomeArticles(1);
-    expect(home.articles.map((a) => a.slug)).toContain(slug);
   });
 });

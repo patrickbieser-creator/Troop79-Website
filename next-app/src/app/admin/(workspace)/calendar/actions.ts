@@ -257,38 +257,6 @@ export async function cloneCalendarEntry(
     : { ok: true, id: newId };
 }
 
-/**
- * Flip an entry's homepage promotion straight from the list, the way News flips
- * Featured from its list.
- *
- * Deliberately NOT routed through the post editor's save (posts/save-post.ts): that path
- * clears promo_start/promo_end/hero whenever the opt-in is off, which is
- * right when a human is looking at those fields and wrong for a one-click
- * toggle. Turning promotion off from here parks the window rather than
- * destroying it, so turning it back on restores what was set up.
- */
-export async function setEntryPromoted(id: number, on: boolean): Promise<ActionResult> {
-  await requireCapability('posts.write');
-  if (!Number.isInteger(id) || id <= 0) return { ok: false, error: 'Missing entry.' };
-
-  const supabase = createAdminClient();
-  const { error } = await supabase
-    .from('calendar_entries')
-    .update({ show_on_homepage: on, ...(on ? {} : { featured: false }) })
-    .eq('id', id);
-  if (error) return { ok: false, error: error.message };
-  await recordAudit({
-    area: 'calendar',
-    action: 'update',
-    entityType: 'calendar_entry',
-    entityId: id,
-    summary: on ? `Promoted entry #${id} to the homepage` : `Removed entry #${id} from the homepage`
-  });
-  revalidateCalendar(id);
-  revalidatePath('/');
-  return { ok: true };
-}
-
 // ── CSV import ──────────────────────────────────────────────────────────────
 
 /*

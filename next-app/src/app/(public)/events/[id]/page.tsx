@@ -4,7 +4,7 @@ import { loadPostSlugForRedirect } from '@/lib/post-lookup';
 import { postPath, withQuery } from '@/lib/post-paths';
 
 /**
- * The old event address. A post lives at /posts/<slug> (Plans/Posts.md, Phase 2); /events/<id> links live on in
+ * The old event address. A post lives at /posts/<slug> (Plans/Completed/Posts.md, Phase 2); /events/<id> links live on in
  * emails, the Bugle, phones' calendar subscriptions and Stripe's return URL, so this answers every one with a
  * permanent redirect, query string kept. Never removed.
  */

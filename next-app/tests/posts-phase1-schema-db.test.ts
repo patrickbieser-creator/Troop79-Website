@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { execFileSync } from 'node:child_process';
 
 /**
- * Posts Phase 1 (Plans/Posts.md): the schema a dateless post needs, with nothing visible changing.
+ * Posts Phase 1 (Plans/Completed/Posts.md): the schema a dateless post needs, with nothing visible changing.
  *
  * - calendar_entries.is_dated (default true: every existing row stays dated).
  * - An undated post has no end date, times, calendar placement or bucket, can't use the meeting category, and can't

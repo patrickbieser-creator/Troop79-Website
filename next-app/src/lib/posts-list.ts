@@ -2,14 +2,14 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { PostTab } from '@/lib/post-stage';
 
 /**
- * The Posts list's reads (Plans/Posts.md, Phase 4a): one query per tab over calendar_entries, the one posts table.
+ * The Posts list's reads (Plans/Completed/Posts.md, Phase 4a): one query per tab over calendar_entries, the one posts table.
  * Drafts and Archived hold both kinds (stories and dated posts), so the reads here are raw by design —
  * tests/dated-entries-census.test.ts lists this file with its reason. Everything is URL-driven and paged.
  */
 export const POSTS_PAGE_SIZE = 25;
 
 export const POSTS_LIST_COLUMNS =
-  'id, slug, title, category, is_dated, status, archived_at, entry_date, end_date, start_time, published_at, created_at, author_name, author_role, featured, featured_order, show_on_homepage, on_calendar, promo_start, promo_end, location, bucket_id';
+  'id, slug, title, category, is_dated, status, archived_at, entry_date, end_date, start_time, published_at, created_at, author_name, author_role, featured_order, home_placement, on_calendar, promo_start, promo_end, location, bucket_id';
 
 export interface PostsListRow {
   id: number;
@@ -26,9 +26,8 @@ export interface PostsListRow {
   created_at: string;
   author_name: string | null;
   author_role: 'leader' | 'scout' | null;
-  featured: boolean;
   featured_order: number | null;
-  show_on_homepage: boolean;
+  home_placement: 'none' | 'headline' | 'other_news';
   on_calendar: boolean;
   promo_start: string | null;
   promo_end: string | null;

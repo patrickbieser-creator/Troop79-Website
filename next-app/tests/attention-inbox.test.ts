@@ -123,7 +123,7 @@ describe('AttentionInbox pending news', () => {
     const before = find(await load(caps('posts.write')), 'news-pending')?.count ?? 0;
     const { data, error } = await admin
       .from('calendar_entries')
-      .insert({ slug: `test-inbox-${Date.now()}`, title: '[TEST] Inbox Probe', is_dated: false, on_calendar: false, category: 'Scout News', entry_date: '2001-02-03', details_md: 'x', status: 'pending', featured: false, author_name: '[TEST]', author_role: 'scout' })
+      .insert({ slug: `test-inbox-${Date.now()}`, title: '[TEST] Inbox Probe', is_dated: false, on_calendar: false, category: 'Scout News', entry_date: '2001-02-03', details_md: 'x', status: 'pending', author_name: '[TEST]', author_role: 'scout' })
       .select('id')
       .single();
     if (error || !data) throw new Error(`fixture: ${error?.message}`);

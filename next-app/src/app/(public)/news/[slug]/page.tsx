@@ -3,7 +3,7 @@ import { loadNewsRedirect } from '@/lib/post-lookup';
 import { postPath, withQuery } from '@/lib/post-paths';
 
 /**
- * The old story address. Every news article became a post (Plans/Posts.md, Phase 3); post_redirects maps each old
+ * The old story address. Every news article became a post (Plans/Completed/Posts.md, Phase 3); post_redirects maps each old
  * slug to its post, permanently, because /news/<slug> links live in inboxes and the Bugle archive. Never removed.
  */
 export default async function OldNewsStory({

@@ -63,35 +63,6 @@ export async function loadHomeStoryCards(
   }));
 }
 
-/**
- * Articles for the homepage: page 1 carries EVERY featured article (the
- * curated set — order is applied by feed-logic orderFrontPage, not here) plus
- * the newest unfeatured page; pages 2+ are unfeatured articles only.
- */
-export async function loadHomeArticles(page: number) {
-  const supabase = createAdminClient();
-  const today = centralToday();
-
-  const [featuredRes, restCountRes] = await Promise.all([
-    page === 1
-      ? publicNews(supabase, CARD_SELECT, today).eq('featured', true)
-      : Promise.resolve({ data: [] as RawArticleRow[] }),
-    publicNews(supabase, 'id', today, { count: 'exact' }).eq('featured', false).limit(1)
-  ]);
-  const featured = ((featuredRes.data ?? []) as unknown as RawArticleRow[]).map(toCard);
-
-  const from = (page - 1) * PAGE_SIZE;
-  const { data: restData } = await publicNews(supabase, CARD_SELECT, today)
-    .eq('featured', false)
-    .order('published_at', { ascending: false })
-    .range(from, from + PAGE_SIZE - 1);
-  const rest = ((restData ?? []) as unknown as RawArticleRow[]).map(toCard);
-
-  const restCount = restCountRes.count ?? 0;
-  const totalPages = Math.max(1, Math.ceil(restCount / PAGE_SIZE));
-  return { articles: [...featured, ...rest], totalPages, page, total: restCount + featured.length };
-}
-
 /* loadUpcomingEvents is GONE (Event→News promotion): it read event-ARTICLES,
    so the homepage sidebar only knew about events someone had hand-written a
    duplicate article for. The sidebar now reads the real calendar
@@ -99,7 +70,7 @@ export async function loadHomeArticles(page: number) {
 
 /**
  * The /news index ("News & Events"): a flat, paginated article list —
- * featured articles are NOT split out (that's homepage curation; here
+ * nothing is split out for the home page (that's its own curation; here
  * everything reads chronologically). `archive` flips to the
  * articles_archived view (manual + auto-archived, still published) — the
  * public archive surface OMG has at /news?archive=1, ported.

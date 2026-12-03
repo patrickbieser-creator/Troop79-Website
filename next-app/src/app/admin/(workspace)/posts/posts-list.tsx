@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Admin › Posts — the one list (Plans/Posts.md, Phase 4a; UX target prototypes/posts/admin-posts-list.html). Replaces
+ * Admin › Posts — the one list (Plans/Completed/Posts.md, Phase 4a; UX target prototypes/posts/admin-posts-list.html). Replaces
  * the News list and the Calendar list: stories and dated posts in one table, tabbed by where each post is in its life.
  *
  * Server-listed: every filter is in the URL (useUrlSearch, the News list's pattern), the page reads one tab at a time.
@@ -30,10 +30,10 @@ import { Button } from '../../_components/button';
 import { StatusPills } from '../calendar/status-pills';
 import type { HomePosition } from '@/lib/feed-logic';
 import { CloneForm, MergePanel, type MergeTarget } from '../calendar/entry-list-actions';
-import { cloneCalendarEntry, mergeCalendarEntries, setEntryPromoted } from '../calendar/actions';
-import { cloneArticle, setFeatured } from '../news/articles/actions';
+import { cloneCalendarEntry, mergeCalendarEntries } from '../calendar/actions';
+import { cloneArticle } from '../news/articles/actions';
 import { publishPost } from './save-post';
-import { archivePost, deletePost, loadMergeTargets, unarchivePost } from './actions';
+import { archivePost, deletePost, loadMergeTargets, setPostHome, unarchivePost } from './actions';
 import { RecapDialog } from './recap-dialog';
 import { POSTS_PATH, POST_TABS, tabHref, type PostsSearchParams } from './posts-url';
 import calendarStyles from '../calendar/calendar.module.css';
@@ -193,11 +193,10 @@ export function PostsList({
       case 'unarchive':
         return run(row, () => unarchivePost(row.id));
       // The quick home switch moved from its own column into the menu (the Home pill shows the state; B14).
-      case 'home-on':
-      case 'home-off': {
-        const on = action === 'home-on';
-        return run(row, () => (row.is_dated ? setEntryPromoted(row.id, on) : setFeatured(row.id, on, row.featured_order ?? 0)));
-      }
+      case 'home-none':
+      case 'home-headline':
+      case 'home-other_news':
+        return run(row, () => setPostHome(row.id, action.slice('home-'.length) as 'none' | 'headline' | 'other_news'));
       case 'recap':
         setRowErr(null);
         return setRecapFor(row);
@@ -470,11 +469,13 @@ function rowOptions(row: PostRowVM, isMeeting: boolean): ActionsMenuOption[] {
   const archive: ActionsMenuOption = row.archived_at
     ? { value: 'unarchive', label: 'Unarchive' }
     : { value: 'archive', label: 'Archive' };
-  const homeOn = row.is_dated ? row.show_on_homepage : row.featured;
-  // Archived posts never show on the home page, so they get no switch.
+  // Archived posts never show on the home page, so they get no switch. A dated post goes on or off the home page; a
+  // story is always in the feed, so its switch is the headline.
   const home: ActionsMenuOption[] = row.archived_at
     ? []
-    : [homeOn ? { value: 'home-off', label: 'Take off the home page' } : { value: 'home-on', label: 'Put on the home page' }];
+    : row.is_dated
+      ? [row.home_placement === 'none' ? { value: 'home-other_news', label: 'Put on the home page' } : { value: 'home-none', label: 'Take off the home page' }]
+      : [row.home_placement === 'headline' ? { value: 'home-other_news', label: 'Take out of the headline' } : { value: 'home-headline', label: 'Make it a headline' }];
   if (row.is_dated) {
     const out: ActionsMenuOption[] = [...home, { value: 'clone', label: 'Clone…' }];
     // The recap fork (decision 8) once the post's last day has passed. A troop meeting has none (B6).

@@ -1,5 +1,5 @@
 /**
- * /admin/posts — the one list of posts (Plans/Posts.md, Phase 4a; spec "4a spec" in Implementation Steps). Stories and
+ * /admin/posts — the one list of posts (Plans/Completed/Posts.md, Phase 4a; spec "4a spec" in Implementation Steps). Stories and
  * dated posts together, tabbed Drafts · Proposed · News · Upcoming · Past · Archived. Server-listed: tab, search,
  * category, meetings, sort, direction and page are all in the URL (lib/posts-list does the reads, 25 a page).
  */

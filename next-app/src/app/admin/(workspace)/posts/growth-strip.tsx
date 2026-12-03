@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * The editor's growth strip (Plans/Posts-Admin-UX.md, design §1): Story · Dated · Signups open · Happened · Recap,
+ * The editor's growth strip (Plans/Completed/Posts-Admin-UX.md, design §1): Story · Dated · Signups open · Happened · Recap,
  * done steps green with a ✓, the current one navy, the rest outlined; one sentence and one button for the next step.
  * Every button does what it says without leaving the post: "+ Add a date" opens the date fields in the Post tab's
  * form (saved with Save), the others open a tab or the recap dialog. Rules: lib/post-growth.

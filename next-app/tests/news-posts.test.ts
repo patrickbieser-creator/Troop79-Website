@@ -17,7 +17,6 @@ const row: NewsPostRow = {
   author_name: 'Pat B.',
   author_role: 'leader',
   published_at: '2026-08-01T12:00:00Z',
-  featured: true,
   featured_order: 2,
   archived_at: null,
   archived_by: null,

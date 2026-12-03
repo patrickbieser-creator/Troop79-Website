@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation';
 import { postsListUrlFromCalendar } from '@/lib/posts-list-url';
 
 /**
- * Admin › Calendar's list moved into the one Posts list (Plans/Posts.md, Phase 4a). Bookmarks and pinned shortcuts
+ * Admin › Calendar's list moved into the one Posts list (Plans/Completed/Posts.md, Phase 4a). Bookmarks and pinned shortcuts
  * land on the matching tab with their search, category and ?new=1 kept. The entry workbench (/admin/calendar/[id])
  * is unchanged.
  */

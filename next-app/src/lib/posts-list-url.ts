@@ -1,5 +1,5 @@
 /**
- * The old Admin › Calendar and Admin › News list addresses, mapped onto the Posts list (Plans/Posts.md, Phase 4a).
+ * The old Admin › Calendar and Admin › News list addresses, mapped onto the Posts list (Plans/Completed/Posts.md, Phase 4a).
  * Bookmarks, pinned shortcuts and links in old emails keep their meaning: which tab, the search and the category.
  * Pure, so the redirect stubs stay one line and the mapping is tested on its own.
  */

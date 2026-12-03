@@ -8,7 +8,7 @@ import styles from '../events-admin.module.css';
 import marks from '../../_components/save-state.module.css';
 
 /**
- * Inline edit rows for a signup's questions and assignment sets (Plans/Posts.md decision 20: both could only be
+ * Inline edit rows for a signup's questions and assignment sets (Plans/Completed/Posts.md decision 20: both could only be
  * removed, never edited). Same shape as the price and job rows: the row swaps for its fields, Save is dirty-gated
  * and stays enabled while incomplete ("Can't save yet"), Cancel discards, and a refusal shows in the row.
  */

@@ -1,5 +1,5 @@
 /**
- * The Posts list's address (Plans/Posts.md, Phase 4a): every bit of list state lives in the query string, so a view
+ * The Posts list's address (Plans/Completed/Posts.md, Phase 4a): every bit of list state lives in the query string, so a view
  * is linkable and survives back-nav. Pure and plain (no 'use client'), so the server page and the client list build
  * the same links.
  */
