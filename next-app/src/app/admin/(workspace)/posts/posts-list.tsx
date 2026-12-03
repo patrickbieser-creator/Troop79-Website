@@ -283,8 +283,8 @@ export function PostsList({
         {(tab === 'upcoming' || tab === 'all') && (
           <>
             <label className={styles.check}>
-              <input type="checkbox" checked={meetings} onChange={(e) => push({ meetings: e.target.checked ? '1' : null })} />
-              Include meetings
+              <input type="checkbox" checked={!meetings} onChange={(e) => push({ hidemeetings: e.target.checked ? '1' : null, meetings: null })} />
+              Hide meetings
             </label>
             {!meetings && meetingsHidden > 0 && (
               <span className={styles.meta} aria-live="polite">
@@ -330,7 +330,7 @@ export function PostsList({
                   {filtering
                     ? 'No posts match that search or category in this tab.'
                     : (tab === 'upcoming' || tab === 'all') && meetingsHidden > 0
-                      ? `Nothing coming up but meetings. Tick Include meetings to see ${meetingsHidden === 1 ? 'it' : 'them'}.`
+                      ? `Nothing coming up but meetings. Untick Hide meetings to see ${meetingsHidden === 1 ? 'it' : 'them'}.`
                       : EMPTY[tab]}
                 </td>
               </tr>

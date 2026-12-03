@@ -32,6 +32,7 @@ export interface PostsListState {
   tab: ListTab;
   q: string;
   category: string;
+  /** Meeting posts show (the default) unless ?hidemeetings=1. */
   meetings: boolean;
   sort: PostsSort;
   /** The direction the list is actually in: the URL's, else the tab's default. */
@@ -40,6 +41,8 @@ export interface PostsListState {
   dirSet: boolean;
   page: number;
   newOpen: boolean;
+  /** ?do=meetings: the Meetings menu's "Meetings" shortcut, which the page turns into the meeting-category filter. */
+  meetingsView: boolean;
 }
 
 export function parsePostsParams(sp: PostsSearchParams): PostsListState {
@@ -54,13 +57,15 @@ export function parsePostsParams(sp: PostsSearchParams): PostsListState {
     tab,
     q: one(sp.q),
     category: one(sp.category),
-    meetings: one(sp.meetings) === '1',
+    // Shown unless hidden; an old ?meetings=1 ("Include meetings") link simply shows them, as everything now does.
+    meetings: one(sp.hidemeetings) !== '1',
     sort,
     dir,
     dirSet,
     page: Math.max(1, parseInt(one(sp.page) || '1', 10) || 1),
     // ?new=1 (old Calendar bookmarks) or ?do='new-event' (the registry's "Add a calendar entry" shortcut).
-    newOpen: one(sp.new) === '1' || one(sp.do) === 'new-event'
+    newOpen: one(sp.new) === '1' || one(sp.do) === 'new-event',
+    meetingsView: one(sp.do) === 'meetings'
   };
 }
 

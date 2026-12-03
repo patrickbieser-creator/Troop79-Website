@@ -3,8 +3,8 @@ import { adminClient } from './helpers/admin-client';
 import { loadPostsList, loadPostsTabCounts, countProposed, allTabSegments } from '../src/lib/posts-list';
 
 /**
- * Posts Phase 4a: the one Posts list. Each tab is a query; counts follow the search and category; meetings stay out
- * of Upcoming unless asked for (decision 13). Test-owned rows in a test-only category, plus one meeting in the real
+ * Posts Phase 4a: the one Posts list. Each tab is a query; counts follow the search and category; meetings show in
+ * Upcoming and All unless a leader hides them (Patrick, 2026-12-02: they had looked missing behind an opt-in switch). Test-owned rows in a test-only category, plus one meeting in the real
  * Troop Meeting category (only one category may carry meeting behavior), all dated in 2090 so no real post shares
  * their window; every query is narrowed by the category filter.
  */
@@ -70,13 +70,14 @@ describe('the Posts list tabs', () => {
     expect(has(await list('past'), 'past', 'underway', 'archivedEvent')).toEqual([true, false, false]);
   });
 
-  it('Leader_DoesNotSeeMeetingsInUpcoming_WhenIncludeMeetingsOff', async () => {
+  it('Leader_SeesMeetingsInUpcoming_ByDefault', async () => {
     const r = await loadPostsList(sb, { tab: 'upcoming', category: MEET, page: 1 }, TODAY);
-    expect([r.rows.length, r.meetingsHidden]).toEqual([0, 1]);
+    expect([r.rows.map((x) => x.id).includes(ids.meeting), r.meetingsHidden]).toEqual([true, 0]);
   });
 
-  it('Leader_SeesMeetingsInUpcoming_WhenIncludeMeetingsOn', async () => {
-    expect(has(await list('upcoming', { category: MEET, meetings: true }), 'meeting')).toEqual([true]);
+  it('Leader_DoesNotSeeMeetingsInUpcoming_WhenHideMeetingsOn', async () => {
+    const r = await loadPostsList(sb, { tab: 'upcoming', category: MEET, meetings: false, page: 1 }, TODAY);
+    expect([r.rows.length, r.meetingsHidden]).toEqual([0, 1]);
   });
 
   it('Leader_SeesArchivedPostsOfEitherKind_OnArchivedTab', async () => {
@@ -125,8 +126,13 @@ describe('the All tab (Posts admin UX step 4)', () => {
     expect(c.all).toBe(count);
   });
 
-  it('Leader_DoesNotSeeMeetingsInAll_WhenIncludeMeetingsOff', async () => {
+  it('Leader_SeesMeetingsInAll_ByDefault', async () => {
     const res = await loadPostsList(sb, { tab: 'all', category: MEET, q: 'ZZVITEST PL', page: 1 }, TODAY);
+    expect(res.rows.map((r) => r.id)).toContain(ids.meeting);
+  });
+
+  it('Leader_DoesNotSeeMeetingsInAll_WhenHideMeetingsOn', async () => {
+    const res = await loadPostsList(sb, { tab: 'all', category: MEET, q: 'ZZVITEST PL', meetings: false, page: 1 }, TODAY);
     expect(res.rows.map((r) => r.id)).not.toContain(ids.meeting);
     expect(res.meetingsHidden).toBe(1);
   });

@@ -10,7 +10,7 @@ import { createAdminClient } from '@/lib/supabase/server';
 import { requireCapability } from '@/lib/require-capability';
 import { loadCalendarCategories } from '@/lib/calendar';
 import { centralToday } from '@/lib/dates';
-import { countProposed, loadPostsList, loadPostsTabCounts, POSTS_PAGE_SIZE, type PostsListRow } from '@/lib/posts-list';
+import { countProposed, loadPostsList, loadPostsTabCounts, meetingLabels, POSTS_PAGE_SIZE, type PostsListRow } from '@/lib/posts-list';
 import { postStage } from '@/lib/post-stage';
 import { PageTitle } from '../_components/page-title';
 import { Notice } from '../_components/notice';
@@ -97,6 +97,12 @@ export default async function PostsPage({ searchParams }: { searchParams: Promis
   if (state.newOpen) redirect('/admin/posts/new?do=dated');
   const today = centralToday();
   const sb = createAdminClient();
+  // The Meetings menu's "Meetings" (?do='meetings'): the list filtered to the troop-meeting category, read from the
+  // category marked as the meeting one rather than a hard-coded name.
+  if (state.meetingsView) {
+    const [label] = await meetingLabels(sb);
+    redirect(postsHref(sp, { do: null, category: label ?? null, hidemeetings: null }));
+  }
   const filters = { q: state.q || undefined, category: state.category || undefined };
 
   const [list, counts, proposed, categories, homePosts] = await Promise.all([

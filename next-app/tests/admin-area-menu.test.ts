@@ -110,7 +110,8 @@ describe('rail model', () => {
 
   it('Rail_HidesGroupsThePersonCanOpenNothingIn', () => {
     const m = railModel(visibleTo({ fullAdmin: false, capabilities: new Set<Capability>(['posts.write']) }), [], { wreathOpen: false });
-    expect([m.groups.map((g) => g.area), m.setup]).toEqual([['content'], null]);
+    // Posts editors open the Meetings menu's "Meetings" (the meeting posts, 2026-12-02) and Website Content; nothing else.
+    expect([m.groups.map((g) => g.area), m.setup]).toEqual([['meetings', 'content'], null]);
   });
 
   it('PlannerLinks_HiddenWithoutPlannerView', () => {

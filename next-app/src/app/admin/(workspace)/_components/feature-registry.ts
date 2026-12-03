@@ -64,6 +64,8 @@ export const FEATURES: Feature[] = [
   { key: 'home', label: 'Home', area: 'home', kind: 'screen', href: '/admin', everyone: true, tier: 'primary' },
 
   // ── Meetings: convenience links to the public planner (decision 13) ──────────────────────────────────────────────────
+  // The meeting posts themselves (Patrick, 2026-12-02): the Posts list filtered to the troop-meeting category.
+  { key: 'meetings.list', label: 'Meetings', description: 'Every troop meeting: its agenda, sign-ups and roll call', area: 'meetings', kind: 'screen', href: '/admin/posts?do=meetings', capability: POSTS, tier: 'primary', aliases: ['meeting list', 'troop meetings', 'agendas'] },
   { key: 'meetings.roll-call', label: 'Take roll call', area: 'meetings', kind: 'action', href: '/planner/live', planner: true, aliases: ['attendance', 'roll'] },
   { key: 'meetings.invite', label: 'Invite teachers', area: 'meetings', kind: 'action', href: '/planner', planner: true, aliases: ['teachers', 'invites'] },
   { key: 'meetings.publish', label: "Publish this week's plan", area: 'meetings', kind: 'action', href: '/planner', planner: true },

@@ -28,7 +28,8 @@ describe('Everything A–Z', () => {
 
   it('AZ_OnlyWhatThePersonCanOpen', () => {
     const cal = visibleFeatures(FEATURES, { fullAdmin: false, capabilities: new Set<Capability>(['posts.write']) });
-    expect(azEntries(cal).every((e) => e.key.startsWith('content.'))).toBe(true);
+    // Website Content, plus the Meetings menu's list of meeting posts (2026-12-02), which is posts.write's too.
+    expect(azEntries(cal).every((e) => e.key.startsWith('content.') || e.key === 'meetings.list')).toBe(true);
   });
 
   it('AZ_TypeFilter_KeepsOnlyThatKind', () => {

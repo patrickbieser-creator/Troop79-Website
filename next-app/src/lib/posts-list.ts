@@ -67,7 +67,8 @@ export interface PostsListQuery {
   tab: ListTab;
   q?: string;
   category?: string;
-  /** Upcoming only: include meeting-category posts (decision 13: off by default). */
+  /** Upcoming and All: false hides meeting-category posts. They show by default (Patrick, 2026-12-02: behind an
+   *  opt-in switch they looked missing). */
   meetings?: boolean;
   page: number;
   sort?: PostsSort;
@@ -122,7 +123,7 @@ function filtered(base: any, f: { q?: string; category?: string }): any {
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
-async function meetingLabels(sb: Pick<SupabaseClient, 'from'>): Promise<string[]> {
+export async function meetingLabels(sb: Pick<SupabaseClient, 'from'>): Promise<string[]> {
   const { data, error } = await sb.from('calendar_categories').select('label').eq('behavior', 'meeting');
   if (error) throw new Error(`posts list: meeting categories: ${error.message}`);
   return ((data ?? []) as { label: string }[]).map((r) => r.label);
@@ -134,7 +135,7 @@ export async function loadPostsList(
   today: string
 ): Promise<{ rows: PostsListRow[]; total: number; meetingsHidden: number }> {
   if (query.tab === 'all') return loadAllTab(sb, query, today);
-  const hideMeetings = query.tab === 'upcoming' && !query.meetings;
+  const hideMeetings = query.tab === 'upcoming' && query.meetings === false;
   const meetings = hideMeetings ? await meetingLabels(sb) : [];
   let q = filtered(forTab(sb, query.tab, POSTS_LIST_COLUMNS, today, { count: 'exact' }), query);
   if (meetings.length) q = q.not('category', 'in', inList(meetings));
@@ -162,7 +163,7 @@ async function loadAllTab(
   query: PostsListQuery,
   today: string
 ): Promise<{ rows: PostsListRow[]; total: number; meetingsHidden: number }> {
-  const meetings = query.meetings ? [] : await meetingLabels(sb);
+  const meetings = query.meetings === false ? await meetingLabels(sb) : [];
   const counts = await loadPostsTabCounts(sb, { q: query.q, category: query.category, meetings: query.meetings }, today);
   const from = (Math.max(1, query.page) - 1) * POSTS_PAGE_SIZE;
   const parts = await Promise.all(
@@ -190,7 +191,7 @@ export async function loadPostsTabCounts(
   f: { q?: string; category?: string; meetings?: boolean },
   today: string
 ): Promise<Record<ListTab, number>> {
-  const meetings = f.meetings ? [] : await meetingLabels(sb);
+  const meetings = f.meetings === false ? await meetingLabels(sb) : [];
   const results = await Promise.all(
     TABS.map((tab) => {
       let q = filtered(forTab(sb, tab, 'id', today, { count: 'exact', head: true }), f);
