@@ -334,6 +334,41 @@ Each ships on its own, and each one puts in place what the next one needs:
 - **Step 3 QA fixes:** the old `deleteCalendarEntry` / `deleteArticle` actions are gone (they bypassed the designed
   delete), and starting a recap is one transaction (`posts_start_recap()`). Dead `calendar-editor.tsx` was removed
   early (step 8 had it).
+- **Step 4 QA fix:** a post with ledger money but no signup shows Money as a plain flag (no link), since the Money
+  tab lives under the signup.
+- **B15. Steps 3, 4 and 5 ship together.** Step 5's edits run through the same files (calendar-list, posts-list,
+  the census), and one gate pass costs less than two.
+- **B16. The editor stays at `/admin/calendar/<id>` for now**, behind one helper (`adminPostHref`). Every editor link
+  goes through it, so moving to `/admin/posts/<id>` is a one-line change plus a redirect, left for step 8.
+- **B17. The Entry tab is now "Post"** and keeps its `?tab=entry` key, so old links and bookmarks still open it.
+  A story greys every other tab with "Add a date first: the post's Date & place section".
+- **B18. One save, `savePost`** (`posts/save-post.ts`), replaces `createArticle`/`updateArticle`/`publishArticle`,
+  `createCalendarEntry`/`updateCalendarEntry` and `addPostDate`/`removePostDate`. Adding or removing the date is
+  part of Save, not a separate action, and the database trigger stays the last word on what may lose its date.
+  `publishPost` approves a proposal; `unpublishPost` is "Back to a draft" in More actions.
+- **B19. "+ Add a date" in the strip opens the form's Date & place fields** (a window event the form listens for),
+  without saving. The leader fills the date and presses Save, the same as any other edit.
+- **B20. Story placement is two choices** (Headline / In the news feed), since a story is in the feed by itself; a dated
+  post has three (Headline / In Other News / Not on the home page), with Show from/until.
+- **B21. New post is a page** (`/admin/posts/new`), not a dialog. `?do=dated` (the registry's "Add a calendar entry"
+  and old `?new=1` links) opens it with the date fields open. The list's "New event with a date" button is retired.
+  Clone and Merge stay in the list's ⋯ menu.
+- **B22. Old news-editor addresses redirect** to the post's editor: a story with that id first, then an old article
+  id's post (`post_redirects`), then any post with that id.
+- **B23. Step 5 QA fixes:** a draft's stored slug follows a retitle only when it came from the title
+  (`slugFollowsTitle`: the title's slug, or it plus -2 … -99); a typed, imported or date-suffixed slug is kept. A dated
+  post needs a category. The Show window is checked only when it's on screen. A blocked Save focuses the first bad
+  field. Removing the date warns that the money bucket goes too. Not done: moving `article-editor.module.css`
+  (the page editor still owns it) and an optimistic-concurrency guard on Save (no editor here has one).
+- **B24. The strip adapts by template (decisions 13, 14):** activity = trip (Signups open), meeting = agenda (Agenda),
+  announcement = plain (no middle step); the troop-meeting category has no Recap step. A proposal shows the strip
+  with no button, since Approve & publish is already the bar's primary. "Happening now" offers Roll Call.
+- **B25. Step 6 needs no migration:** Leadership / Planning already has `template = 'meeting'` (since 2026-08-14).
+  The fixes: the public date strip and archive list only troop meetings (`getPublishedMeetingNav` filters on the
+  `behavior = 'meeting'` category), a new committee agenda takes its post's time and place (`lib/agenda-defaults`),
+  and the editor hides the Meeting Planner tray. The planner, board, invites and This week already select by the
+  meeting category, so committee agendas never reach them. The two existing committee agendas keep the troop
+  defaults they were created with; a leader can edit them.
 
 ## Notes
 

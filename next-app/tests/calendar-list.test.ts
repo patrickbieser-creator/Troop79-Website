@@ -89,7 +89,7 @@ describe('statusPills — seven feature slots (Posts admin UX step 4)', () => {
 
   it('Leader_SeesHeadline_ForAFeaturedPostOnTheHomePage', () => {
     expect(slot({ ...base, featured: true, show_on_homepage: true }, 'home')).toMatchObject({ text: 'Headline', tone: 'info' });
-    expect(slot({ ...base, is_dated: false, featured: true }, 'home')).toMatchObject({ text: 'Headline', href: '/admin/news/articles/7' });
+    expect(slot({ ...base, is_dated: false, featured: true }, 'home')).toMatchObject({ text: 'Headline', href: '/admin/calendar/7' });
   });
 
   it('Leader_SeesOtherNews_ForAPromotedDatedPost', () => {
@@ -115,9 +115,13 @@ describe('statusPills — seven feature slots (Posts admin UX step 4)', () => {
     expect(slot({ ...base, agendaStatus: 'draft' }, 'agenda')).toMatchObject({ tone: 'draft' });
   });
 
+  it('Money_WithoutASignup_IsAFlag_NotALink', () => {
+    expect(slot({ ...base, moneyRows: 3 }, 'money')).toMatchObject({ text: 'Money', href: null });
+  });
+
   it('Money_ShowsWhenThereAreMoneyRows_AndOpensTheMoneyTab', () => {
     expect(slot(base, 'money')).toBeUndefined();
-    const m = slot({ ...base, moneyRows: 12 }, 'money')!;
+    const m = slot({ ...base, signupStatus: 'open', moneyRows: 12 }, 'money')!;
     expect(m).toMatchObject({ text: 'Money', tone: 'live', href: '/admin/calendar/7?tab=signup&view=money' });
     expect(m.label).toContain('12');
   });
@@ -130,7 +134,7 @@ describe('statusPills — seven feature slots (Posts admin UX step 4)', () => {
   });
 
   it('Recap_ShowsOnAPromoWithARecap_AndOpensTheRecap', () => {
-    expect(slot({ ...base, recapId: 99 }, 'recap')).toMatchObject({ text: 'Recap', tone: 'live', href: '/admin/news/articles/99' });
+    expect(slot({ ...base, recapId: 99 }, 'recap')).toMatchObject({ text: 'Recap', tone: 'live', href: '/admin/calendar/99' });
   });
 });
 

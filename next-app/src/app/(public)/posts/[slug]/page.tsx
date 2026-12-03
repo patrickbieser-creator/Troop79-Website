@@ -194,8 +194,11 @@ export default async function EventDetailPage({
    */
   const template = templateOf(categories, entry.category);
   const isMeeting = template === 'meeting';
+  // A committee or PLC meeting (Leadership / Planning) shows its agenda without the troop meetings' date strip and
+  // archive: only the troop-meeting category is a sequence (Posts admin UX step 6).
+  const inSequence = categories.find((c) => c.label === entry.category)?.behavior === 'meeting';
   const [meeting, meetingNav] = isMeeting
-    ? await Promise.all([getPublicMeetingForEntry(entry.id), getPublishedMeetingNav()])
+    ? await Promise.all([getPublicMeetingForEntry(entry.id), inSequence ? getPublishedMeetingNav() : Promise.resolve([])])
     : [null, []];
 
   const seoSettings = await loadSiteSettings();

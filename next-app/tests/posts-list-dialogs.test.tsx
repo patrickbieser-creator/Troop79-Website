@@ -22,16 +22,14 @@ vi.mock('../src/app/admin/(workspace)/posts/actions', () => ({
 }));
 vi.mock('../src/app/admin/(workspace)/calendar/actions', () => ({
   cloneCalendarEntry: vi.fn(),
-  createCalendarEntry: vi.fn(),
   mergeCalendarEntries: vi.fn(),
-  setEntryPromoted: (...a: unknown[]) => setEntryPromoted(...a),
-  updateCalendarEntry: vi.fn()
+  setEntryPromoted: (...a: unknown[]) => setEntryPromoted(...a)
 }));
 vi.mock('../src/app/admin/(workspace)/news/articles/actions', () => ({
   cloneArticle: vi.fn(),
-  publishArticle: vi.fn(),
   setFeatured: vi.fn()
 }));
+vi.mock('../src/app/admin/(workspace)/posts/save-post', () => ({ publishPost: vi.fn() }));
 
 const { PostsList } = await import('../src/app/admin/(workspace)/posts/posts-list');
 
@@ -95,7 +93,6 @@ function renderList(rows: PostRowVM[]) {
         { label: 'Campout / Overnight', color: '#000', sort_order: 1, behavior: null, template: null, credit_kind: null },
         { label: 'Troop Meeting', color: '#000', sort_order: 2, behavior: 'meeting', template: 'meeting', credit_kind: null }
       ] as never}
-      newOpen={false}
       today="2026-12-02"
     />
   );
@@ -156,7 +153,7 @@ describe('Posts list — designed delete and recap (Posts 4c)', () => {
     await user.selectOptions(menu(/Actions for HAT 2026/), 'recap');
     await user.click(screen.getByRole('button', { name: 'Archive and start the recap' }));
     expect(writeRecap).toHaveBeenCalledWith(7, 'copy');
-    expect(push).toHaveBeenCalledWith('/admin/news/articles/99');
+    expect(push).toHaveBeenCalledWith('/admin/calendar/99');
   });
 
   it('Leader_CanArchiveOnly_FromTheRecapDialog', async () => {

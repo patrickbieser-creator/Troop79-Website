@@ -4,19 +4,17 @@ import { revalidatePath } from 'next/cache';
 import { requireCapability } from '@/lib/require-capability';
 import { recordAudit } from '@/lib/audit';
 import { createAdminClient } from '@/lib/supabase/server';
-import { resolveArticleSlug, resolveByline } from '@/lib/article-slug';
 import { slugify } from '@/lib/slugify';
-import { publishedAtFromDate, resolveAuthorRole } from '@/lib/article-publish';
-import type { Article, ArticleStatus, AuthorRole } from '@/lib/supabase/types';
-import { centralToday, instantToCentral } from '@/lib/dates';
-import { newsCategory, NEWS_POST_COLUMNS, articleFromPost, type NewsPostRow } from '@/lib/news-posts';
+import type { Article } from '@/lib/supabase/types';
+import { centralToday } from '@/lib/dates';
+import { NEWS_POST_COLUMNS, articleFromPost, type NewsPostRow } from '@/lib/news-posts';
 import { revalidatePostPages } from '@/lib/revalidate-posts';
 import { suggestCloneTitle } from '@/lib/post-recap';
 
 /*
- * Posts Phase 3 (Plans/Posts.md): a news story is an undated post. These actions keep the news editor's shape and
- * write calendar_entries; every write is scoped to is_dated = false, so this editor can never touch an event.
- * Body → details_md, excerpt → description, one category per post (decision 3).
+ * Posts Phase 3 (Plans/Posts.md): a news story is an undated post. What is left here after the one post editor
+ * (Phase 4e, posts/save-post.ts) took the saves: Clone a story, the list's home switch for a story, archive, and the
+ * front page order. Every write is scoped to is_dated = false.
  */
 
 function revalidateNews() {
@@ -26,59 +24,6 @@ function revalidateNews() {
   revalidatePath('/posts');
   revalidatePath('/events');
   revalidatePostPages();
-}
-
-/** An undated post keeps its publish day in entry_date (Phase 1): the "when" the home page sorts by. */
-function entryDateFor(publishedAt: string | null): string {
-  return publishedAt ? instantToCentral(publishedAt).date : centralToday();
-}
-
-interface ArticleFields {
-  title: string;
-  excerpt: string;
-  /** Homepage curation — applied only when the session is a leader. */
-  featured: boolean;
-  body: string;
-  heroMediaId: number | null;
-  /** Show the hero on the article page; off keeps it for card/og only. */
-  showHero: boolean;
-  autoArchiveAt: string | null;
-  /** Explicit URL slug; blank means "derive it" (lib/article-slug rules). */
-  slug: string;
-  /** Explicit byline; blank means "leave the existing author alone". */
-  authorName: string;
-  /** Category labels from the ONE taxonomy (calendar_categories). */
-  categories: string[];
-  /** "Published on" picker, 'YYYY-MM-DD'; blank means "leave it alone". */
-  publishedOn: string;
-  /** Byline role; '' means "keep the current one". */
-  authorRole: string;
-}
-
-function parseFields(formData: FormData): ArticleFields {
-  const heroMediaIdRaw = formData.get('heroMediaId');
-  let categories: string[] = [];
-  try {
-    const parsed = JSON.parse(String(formData.get('categories') ?? '[]'));
-    if (Array.isArray(parsed)) categories = parsed.map((c) => String(c).trim()).filter(Boolean);
-  } catch {
-    categories = [];
-  }
-  return {
-    title: String(formData.get('title') ?? '').trim(),
-    excerpt: String(formData.get('excerpt') ?? '').trim(),
-    body: String(formData.get('body') ?? ''),
-    heroMediaId: heroMediaIdRaw ? Number(heroMediaIdRaw) : null,
-    // Sent as '1'/'' like `featured`; absent (an older form) means shown.
-    showHero: formData.has('showHero') ? String(formData.get('showHero')) === '1' : true,
-    autoArchiveAt: String(formData.get('autoArchiveAt') ?? '').trim() || null,
-    featured: String(formData.get('featured') ?? '') === '1',
-    slug: String(formData.get('slug') ?? '').trim(),
-    authorName: String(formData.get('authorName') ?? '').trim(),
-    categories,
-    publishedOn: String(formData.get('publishedOn') ?? '').trim(),
-    authorRole: String(formData.get('authorRole') ?? '').trim()
-  };
 }
 
 /** Free across every post, every old article slug and the words /posts/ reserves — the database's own rule
@@ -100,53 +45,6 @@ interface ActionResult {
   ok: boolean;
   error?: string;
   id?: number;
-}
-
-/** Creates a draft. Any logged-in session (scout or leader) may author one. */
-export async function createArticle(formData: FormData): Promise<ActionResult> {
-  const session = await requireCapability('posts.write');
-  const fields = parseFields(formData);
-  if (!fields.title) return { ok: false, error: 'Title is required.' };
-
-  const supabase = createAdminClient();
-  const slug = await uniqueSlug(supabase, fields.title);
-
-  const publishedAt = publishedAtFromDate(fields.publishedOn, null);
-  const { data, error } = await supabase
-    .from('calendar_entries')
-    .insert({
-      slug,
-      title: fields.title,
-      entry_date: entryDateFor(publishedAt),
-      is_dated: false,
-      on_calendar: false,
-      category: newsCategory(fields.categories),
-      description: fields.excerpt || null,
-      details_md: fields.body,
-      hero_media_id: fields.heroMediaId,
-      show_hero: fields.showHero,
-      featured: fields.featured,
-      status: 'draft',
-      author_name: resolveByline(fields.authorName, session.label),
-      author_role: resolveAuthorRole(fields.authorRole, 'leader'),
-      // A backdated draft keeps its date through Publish (publishArticle only
-      // stamps now() when nothing is set).
-      published_at: publishedAt,
-      auto_archive_at: fields.autoArchiveAt
-    })
-    .select('id')
-    .single();
-  if (error || !data) return { ok: false, error: error?.message ?? 'Insert failed.' };
-
-  await recordAudit({
-    area: 'news',
-    action: 'create',
-    entityType: 'article',
-    entityId: data.id,
-    summary: `Created draft "${fields.title}"`
-  });
-  revalidateNews();
-  return { ok: true, id: data.id };
 }
 
 /**
@@ -221,109 +119,6 @@ export async function cloneArticle(id: number): Promise<ActionResult> {
   });
   revalidateNews();
   return { ok: true, id: created.id };
-}
-
-/**
- * Updates an article's content. Scouts may only update their OWN articles,
- * and this action never touches `status` — publishing is a separate,
- * leader-only action (see publishArticle).
- */
-export async function updateArticle(id: number, formData: FormData): Promise<ActionResult> {
-  await requireCapability('posts.write');
-  const supabase = createAdminClient();
-
-  const { data: existing, error: fetchError } = await supabase
-    .from('calendar_entries')
-    .select('author_name, author_role, slug, status, published_at')
-    .eq('id', id)
-    .eq('is_dated', false)
-    .single();
-  if (fetchError || !existing) return { ok: false, error: 'Article not found.' };
-  const current = existing as {
-    author_name: string;
-    author_role: AuthorRole;
-    slug: string;
-    status: ArticleStatus;
-    published_at: string | null;
-  };
-  const fields = parseFields(formData);
-  if (!fields.title) return { ok: false, error: 'Title is required.' };
-
-  /*
-   * The slug no longer follows the title once a post is live (2026-08-22).
-   * It used to, on every save — so fixing a headline typo silently moved the
-   * public URL and 404'd every link already shared. Rules in lib/article-slug.
-   */
-  const desiredSlug = resolveArticleSlug({
-    title: fields.title,
-    manualSlug: fields.slug,
-    currentSlug: current.slug,
-    status: current.status
-  });
-  const slug =
-    desiredSlug === current.slug ? current.slug : await uniqueSlug(supabase, desiredSlug, id);
-
-  const publishedAt = publishedAtFromDate(fields.publishedOn, current.published_at) ?? current.published_at;
-  const { error } = await supabase
-    .from('calendar_entries')
-    .update({
-      slug,
-      title: fields.title,
-      category: newsCategory(fields.categories),
-      description: fields.excerpt || null,
-      details_md: fields.body,
-      hero_media_id: fields.heroMediaId,
-      show_hero: fields.showHero,
-      auto_archive_at: fields.autoArchiveAt,
-      featured: fields.featured,
-      // Editable byline: a post written by a scout or another leader gets
-      // credited to them. Blank means "leave it alone", never anonymous.
-      author_name: resolveByline(fields.authorName, current.author_name),
-      author_role: resolveAuthorRole(fields.authorRole, current.author_role),
-      // Backdating (2026-08-24): the picker can move a post's date; blank or
-      // the same day leaves the stored instant exactly as it was.
-      published_at: publishedAt,
-      entry_date: entryDateFor(publishedAt),
-      updated_at: new Date().toISOString()
-    })
-    .eq('id', id)
-    .eq('is_dated', false);
-  if (error) return { ok: false, error: error.message };
-
-  await recordAudit({
-    area: 'news',
-    action: 'update',
-    entityType: 'article',
-    entityId: id,
-    summary: `Updated article "${fields.title}"`
-  });
-  // Flushes every post page, so a deliberate slug change can't leave a stale copy serving under the old address.
-  revalidateNews();
-  return { ok: true, id };
-}
-
-/** Leader-only: publishes a draft. Sets published_at on first publish. */
-export async function publishArticle(id: number): Promise<ActionResult> {
-  await requireCapability('posts.write');
-  const supabase = createAdminClient();
-
-  const { data: existing } = await supabase.from('calendar_entries').select('published_at').eq('id', id).eq('is_dated', false).single();
-  const publishedAt = (existing?.published_at as string | null | undefined) ?? new Date().toISOString();
-  const { error } = await supabase
-    .from('calendar_entries')
-    .update({ status: 'published', published_at: publishedAt, entry_date: entryDateFor(publishedAt) })
-    .eq('id', id)
-    .eq('is_dated', false);
-  if (error) return { ok: false, error: error.message };
-  await recordAudit({
-    area: 'news',
-    action: 'publish',
-    entityType: 'article',
-    entityId: id,
-    summary: `Published article #${id}`
-  });
-  revalidateNews();
-  return { ok: true };
 }
 
 async function setArchived(id: number, archivedBy: string | null): Promise<ActionResult> {

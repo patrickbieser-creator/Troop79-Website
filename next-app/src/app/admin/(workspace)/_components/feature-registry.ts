@@ -93,9 +93,9 @@ export const FEATURES: Feature[] = [
   { key: 'advancement.requirement-classes', label: 'Requirement classes', description: 'Where a requirement can be done: meeting, campout, aquatics…', area: 'advancement', kind: 'setup', href: '/admin/advancement/lookups?card=requirement-classes', alsoIn: ['setup'], capability: ROSTER },
 
   // ── Website Content ─────────────────────────────────────────────────────────────────────────────────────────────────
-  { key: 'content.add-calendar-entry', label: 'Add a calendar entry', area: 'content', kind: 'action', href: '/admin/posts?do=new-event', capability: POSTS, aliases: ['new event', 'campout'] },
+  { key: 'content.add-calendar-entry', label: 'Add a calendar entry', area: 'content', kind: 'action', href: '/admin/posts/new?do=dated', capability: POSTS, aliases: ['new event', 'campout'] },
   { key: 'content.build-signup', label: 'Build a sign-up', area: 'content', kind: 'action', href: '/admin/posts', capability: POSTS, aliases: ['signup', 'registration'] },
-  { key: 'content.write-article', label: 'Write an article', area: 'content', kind: 'action', href: '/admin/posts?tab=news', capability: POSTS, aliases: ['bugle', 'post'] },
+  { key: 'content.write-article', label: 'Write an article', area: 'content', kind: 'action', href: '/admin/posts/new', capability: POSTS, aliases: ['bugle', 'post'] },
   { key: 'content.calendar', label: 'Posts', description: 'News, events and meetings: sign-ups, agendas and roll call', area: 'content', kind: 'screen', href: '/admin/posts', capability: POSTS, tier: 'primary', aliases: ['calendar', 'events', 'meetings', 'news'] },
   { key: 'content.news', label: 'News stories', description: 'Stories and proposals, on the Posts list', area: 'content', kind: 'screen', href: '/admin/posts?tab=news', capability: POSTS, aliases: ['articles', 'newsletter', 'bugle'] },
   { key: 'content.pages', label: 'Pages', description: 'Join, About and other site pages', area: 'content', kind: 'screen', href: '/admin/news/pages', capability: POSTS },
@@ -184,7 +184,7 @@ export const UNLISTED: Readonly<Record<string, string>> = {
   '/admin/rosters/[id]/snapshot': 'detail: an event roster’s print snapshot',
   '/admin/library/menu-monster/recipes/[recipeId]': 'detail: one recipe, opened from Menu Monster',
   '/admin/news/articles': 'redirect to /admin/posts (Posts, Phase 4a)',
-  '/admin/news/articles/[id]': 'detail: one story, opened from Posts',
+  '/admin/news/articles/[id]': 'redirect to the one post editor (Posts, Phase 4e)',
   '/admin/news/pages/[id]': 'detail: one page, opened from Pages',
   '/admin/styleguide/admin': 'sub-page of Styleguides',
   '/admin/styleguide/public': 'sub-page of Styleguides',

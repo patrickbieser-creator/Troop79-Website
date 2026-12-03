@@ -60,6 +60,8 @@
 
 .editorGrid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 18px; align-items: start; }
 @media (max-width: 1080px) { .editorGrid { grid-template-columns: 1fr; } }
+/* A committee agenda has no planner tray (Posts admin UX step 6): one column. */
+.editorGridSolo { grid-template-columns: minmax(0, 1fr); }
 
 /* .panel / .panelTitle retired (2026-08-26, FormPanel adoption sweep) — the
    Logistics form, the plan tray, and SessionPanel are all

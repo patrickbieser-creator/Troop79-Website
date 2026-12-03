@@ -3,7 +3,8 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { DirtyGuardProvider, useRegisterDirty } from '../src/app/admin/(workspace)/_components/dirty-guard';
 import { Workbench, type WorkbenchEntry } from '../src/app/admin/(workspace)/calendar/[id]/workbench';
-import type { CalendarEntryRow } from '../src/app/admin/(workspace)/calendar/entry-form';
+import type { PostFormRow } from '../src/app/admin/(workspace)/posts/post-form';
+import type { GrowthInput } from '../src/lib/post-growth';
 
 /**
  * Calendar entry workbench tabs (Patrick, 2026-08-24: "introduce that same tab
@@ -28,8 +29,11 @@ vi.mock('../src/app/admin/(workspace)/_components/markdown-split-pane', () => ({
 vi.mock('../src/app/admin/(workspace)/_components/markdown-block-tools', () => ({
   useMarkdownBlockTools: () => ({ toolbar: null, onEditBlock: vi.fn(), prompts: null, pickers: null })
 }));
-vi.mock('../src/app/admin/(workspace)/calendar/entry-form', () => ({
-  CalendarEntryForm: () => <form aria-label="Entry details form" />
+vi.mock('../src/app/admin/(workspace)/posts/post-form', () => ({
+  PostForm: () => <form aria-label="Post form" />
+}));
+vi.mock('../src/app/admin/(workspace)/posts/growth-strip', () => ({
+  GrowthStrip: () => <div aria-label="Growth strip" />
 }));
 vi.mock('../src/app/admin/(workspace)/events/[id]/builder-panels', () => ({
   BuilderPanels: ({ signupId }: { signupId: number }) => <div aria-label="Signup builder">builder for signup {signupId}</div>
@@ -52,17 +56,32 @@ const entry: WorkbenchEntry = {
   description: null,
   details_md: '',
   on_calendar: true,
-  show_on_homepage: false
+  show_on_homepage: false,
+  is_dated: true,
+  featured: false
+};
+const GROWTH: GrowthInput = {
+  isDated: true,
+  status: 'published',
+  archived: false,
+  entryDate: '2026-08-30',
+  endDate: null,
+  signupStatus: null,
+  kind: 'agenda',
+  hasAgenda: false,
+  isMeeting: true,
+  recapId: null,
+  today: '2026-08-01'
 };
 
 function renderWorkbench(over: Partial<React.ComponentProps<typeof Workbench>> = {}) {
   return render(
     <Workbench
       entry={entry}
-      row={{ id: 109 } as unknown as CalendarEntryRow}
+      row={{ id: 109 } as unknown as PostFormRow}
       categories={[]}
-      onSaveDetails={vi.fn()}
-      onCreateEntry={vi.fn()}
+      dependents={null}
+      growth={GROWTH}
       template="meeting"
       meeting={null}
       agenda={null}
@@ -100,7 +119,7 @@ function tabNames(): string[] {
     .map((t) => t.textContent ?? '');
 }
 
-const ALL_TABS = ['Entry', 'Agenda', 'Signup', 'Roster', 'Assignments', 'Money', 'Snapshot', 'Roll Call'];
+const ALL_TABS = ['Post', 'Agenda', 'Signup', 'Roster', 'Assignments', 'Money', 'Snapshot', 'Roll Call'];
 const SETS = [
   { id: 31, label: 'Patrols' },
   { id: 32, label: 'Cars there' }
@@ -125,7 +144,7 @@ function inactiveTabs(): string[] {
 describe('Calendar entry workbench — one flat bar', () => {
   it('CalendarWorkbench_ShowsOneBar_InOrder_WithASignupAndTwoSets', () => {
     renderWorkbench({ ...WITH_SIGNUP });
-    expect(tabNames()).toEqual(['Entry', 'Agenda', 'Signup', 'Roster', 'Patrols', 'Cars there', 'Money', 'Snapshot', 'Roll Call']);
+    expect(tabNames()).toEqual(['Post', 'Agenda', 'Signup', 'Roster', 'Patrols', 'Cars there', 'Money', 'Snapshot', 'Roll Call']);
     expect(inactiveTabs()).toEqual([]);
   });
 
@@ -166,10 +185,10 @@ describe('Calendar entry workbench — one flat bar', () => {
         <Dirty />
         <Workbench
           entry={entry}
-          row={{ id: 109 } as unknown as CalendarEntryRow}
+          row={{ id: 109 } as unknown as PostFormRow}
           categories={[]}
-          onSaveDetails={vi.fn()}
-          onCreateEntry={vi.fn()}
+          dependents={null}
+          growth={GROWTH}
           template="meeting"
           meeting={null}
           agenda={null}
@@ -268,9 +287,8 @@ describe('Calendar entry workbench — one flat bar', () => {
 });
 
 describe('Calendar entry workbench — one tab per layer', () => {
-  // Details + Story became ONE Entry tab (Patrick, 2026-08-25: "consolidate
-  // Details and story" on the news editor's pattern) — the form itself is
-  // covered in calendar-entry-form.test.tsx.
+  // Details + Story became ONE tab (2026-08-25), and in Posts Phase 4e that tab is "Post": the one post editor,
+  // covered in post-form.test.tsx and save-post-db.test.ts.
   it('MeetingTemplate_OffersEntryAgendaSignupRollCall_InThatOrder', () => {
     renderWorkbench();
     expect(tabNames()).toEqual(ALL_TABS);
@@ -282,14 +300,31 @@ describe('Calendar entry workbench — one tab per layer', () => {
     expect(tabByName('Agenda').getAttribute('aria-disabled')).toBe('true');
   });
 
-  it('EntryTab_IsSelected_ByDefault', () => {
+  it('PostTab_IsSelected_ByDefault', () => {
     renderWorkbench();
-    expect(tabByName('Entry').getAttribute('aria-selected')).toBe('true');
+    expect(tabByName('Post').getAttribute('aria-selected')).toBe('true');
   });
 
-  it('EntryTab_RendersTheEntryForm', () => {
+  it('PostTab_RendersTheOnePostForm', () => {
     renderWorkbench();
-    expect(screen.getByRole('form', { name: 'Entry details form' })).toBeTruthy();
+    expect(screen.getByRole('form', { name: 'Post form' })).toBeTruthy();
+  });
+
+  it('Workbench_ShowsTheGrowthStrip', () => {
+    renderWorkbench();
+    expect(screen.getByLabelText('Growth strip')).toBeTruthy();
+  });
+
+  it('AStory_GreysEveryLayerTab_ButPost', () => {
+    renderWorkbench({ entry: { ...entry, is_dated: false } });
+    expect(inactiveTabs()).toEqual(ALL_TABS.filter((t) => t !== 'Post'));
+  });
+
+  it('AStory_SaysAddADateFirst_WhenALayerTabIsClicked', async () => {
+    const user = userEvent.setup();
+    renderWorkbench({ entry: { ...entry, is_dated: false } });
+    await user.click(tabByName('Signup'));
+    expect(screen.getByText(/Add a date first/)).toBeTruthy();
   });
 
   // Other tabs' panels are not in the DOM at all — their data was never loaded.

@@ -50,7 +50,8 @@ export interface BoardTray {
 interface Props {
   meeting: Meeting;
   /** The meeting's plan (Build a Plan, or Meeting Live's placement once it starts). null = failed to load. */
-  board: BoardTray | null;
+  /** null = the plan didn't load; undefined = not a troop meeting, so no planner tray (Posts admin UX step 6). */
+  board?: BoardTray | null;
   /** The calendar entry this meeting is the agenda layer of. The entry owns the
    *  date and the public URL — the agenda no longer carries either. */
   entry: { id: number; entry_date: string; slug: string };
@@ -283,7 +284,7 @@ export function MeetingEditor({
 
       {err && <Notice>{err}</Notice>}
 
-      <div className={styles.editorGrid}>
+      <div className={board === undefined ? `${styles.editorGrid} ${styles.editorGridSolo}` : styles.editorGrid}>
         <div>
           {/* ── logistics ── */}
           <form
@@ -354,7 +355,7 @@ export function MeetingEditor({
           {/* ── agenda ── */}
           <SessionPanel
             title="Agenda"
-            emptyNote="No agenda items yet — add one, or promote a suggestion from the plan."
+            emptyNote={board === undefined ? 'No agenda items yet — add one.' : 'No agenda items yet — add one, or promote a suggestion from the plan.'}
             rows={agenda}
             meetingId={meeting.id}
             busyKey={busyKey}
@@ -366,6 +367,7 @@ export function MeetingEditor({
         </div>
 
         {/* ── candidate tray ── */}
+        {board !== undefined && (
         <aside className={styles.tray}>
           <FormPanel title="From the Meeting Planner">
               {board === null ? (
@@ -417,6 +419,7 @@ export function MeetingEditor({
               )}
             </FormPanel>
         </aside>
+        )}
       </div>
 
       <Dialog ref={dialogRef} onClose={() => setOpenFor(null)}>

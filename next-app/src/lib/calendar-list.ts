@@ -8,6 +8,7 @@
  * they are tested without rendering; the editor only lays them out.
  */
 
+import { adminPostHref } from '@/lib/post-paths';
 import { fmtDate, fmtDateFull, fmtRange } from '@/lib/format-date';
 import { formatTimeOfDay } from '@/lib/calendar-shared';
 
@@ -103,7 +104,7 @@ export interface StatusPillInput {
 export function statusPills(row: StatusPillInput, today: string): StatusPill[] {
   const pills: StatusPill[] = [];
   const dated = row.is_dated !== false;
-  const editor = dated ? `/admin/calendar/${row.id}` : `/admin/news/articles/${row.id}`;
+  const editor = adminPostHref(row.id);
 
   const headline = !!row.featured && (!dated || !!row.show_on_homepage);
   const otherNews = dated && !!row.show_on_homepage && !row.featured;
@@ -158,12 +159,15 @@ export function statusPills(row: StatusPillInput, today: string): StatusPill[] {
 
   if ((row.moneyRows ?? 0) > 0) {
     const n = row.moneyRows!;
+    // The Money tab lives under the signup; money with no signup (a fundraiser, a bucket) is a flag, not a link (QA).
     pills.push({
       slot: 'money',
       text: 'Money',
-      label: `Money: ${n} ${n === 1 ? 'entry' : 'entries'} in the ledger`,
+      label: row.signupStatus
+        ? `Money: ${n} ${n === 1 ? 'entry' : 'entries'} in the ledger`
+        : `Money: ${n} ${n === 1 ? 'entry' : 'entries'} in the ledger (no signup, so no Money tab: see Money › Ledger)`,
       tone: 'live',
-      href: `/admin/calendar/${row.id}?tab=signup&view=money`
+      href: row.signupStatus ? adminPostHref(row.id, 'signup&view=money') : null
     });
   }
 
@@ -184,7 +188,7 @@ export function statusPills(row: StatusPillInput, today: string): StatusPill[] {
       text: 'Recap',
       label: 'This post has a recap',
       tone: 'live',
-      href: `/admin/news/articles/${row.recapId}`
+      href: adminPostHref(row.recapId)
     });
   }
 

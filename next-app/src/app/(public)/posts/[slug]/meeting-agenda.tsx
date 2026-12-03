@@ -66,7 +66,7 @@ export function MeetingAgenda({ entry, meeting, nav, today }: Props) {
   return (
     <>
       <nav className={styles.dateStrip} aria-label="Meeting dates">
-        {prev ? (
+        {nav.length === 0 ? null : prev ? (
           <Link href={postPath(prev.slug)} className={styles.stripLink}>
             &larr; {shortDate(prev.date)}
           </Link>
@@ -76,7 +76,7 @@ export function MeetingAgenda({ entry, meeting, nav, today }: Props) {
         <div className={styles.dateStripCenter}>
           <span className={styles.dateStripDate}>{fmtDateFull(date)}</span>
         </div>
-        {next ? (
+        {nav.length === 0 ? null : next ? (
           <Link href={postPath(next.slug)} className={styles.stripLink}>
             {shortDate(next.date)} &rarr;
           </Link>

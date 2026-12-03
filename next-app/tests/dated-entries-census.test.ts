@@ -23,8 +23,10 @@ const ALLOWED: Record<string, { count: number; why: string }> = {
   },
   'app/admin/(workspace)/advancement/meetings/[id]/page.tsx': { count: 1, why: 'BY-ID' },
   'app/admin/(workspace)/advancement/meetings/actions.ts': { count: 1, why: 'BY-ID' },
-  'app/admin/(workspace)/calendar/[id]/page.tsx': { count: 1, why: 'BY-ID: the editor' },
-  'app/admin/(workspace)/calendar/actions.ts': { count: 7, why: 'BY-ID clone source, and WRITEs' },
+  'app/admin/(workspace)/calendar/[id]/page.tsx': { count: 2, why: 'BY-ID: the one post editor, and its recap by recap_of (the growth strip)' },
+  'app/admin/(workspace)/news/articles/[id]/page.tsx': { count: 2, why: 'BY-ID: the old news editor address redirects to the post (story first, then any post)' },
+  'app/admin/(workspace)/posts/save-post.ts': { count: 6, why: 'the one post editor: BY-ID read of the post, and its WRITEs (create, save, publish, back to a draft)' },
+  'app/admin/(workspace)/calendar/actions.ts': { count: 5, why: 'BY-ID clone source, and WRITEs' },
   'app/admin/(workspace)/events/[id]/load-builder.ts': { count: 1, why: 'BY-ID' },
   'app/admin/(workspace)/events/actions.ts': { count: 2, why: 'BY-ID' },
   'app/admin/(workspace)/finance/actions.ts': { count: 1, why: 'BY-ID' },
@@ -33,7 +35,7 @@ const ALLOWED: Record<string, { count: number; why: string }> = {
     why: 'counts every entry on a bucket before deleting it, and a WRITE'
   },
   'app/admin/(workspace)/library/menu-monster/page.tsx': { count: 1, why: 'BY-ID: titles for linked menus' },
-  'app/admin/(workspace)/news/articles/actions.ts': { count: 11, why: 'the news editor: WRITEs and BY-ID reads, each scoped to is_dated = false' },
+  'app/admin/(workspace)/news/articles/actions.ts': { count: 6, why: 'story clone, home switch, archive and front-page order: WRITEs and BY-ID reads, each scoped to is_dated = false' },
   'app/(public)/news/submit/actions.ts': { count: 1, why: 'WRITE: a family or scout proposal (an undated post)' },
   'app/admin/(workspace)/rosters/[id]/assignments/assignments-view.tsx': { count: 1, why: 'BY-ID' },
   'app/admin/(workspace)/rosters/[id]/roster-view.tsx': { count: 1, why: 'BY-ID' },
@@ -55,8 +57,8 @@ const ALLOWED: Record<string, { count: number; why: string }> = {
   'lib/news-posts.ts': { count: 1, why: 'newsPosts(): the undated posts (stories), the twin of datedEntries' },
   'lib/posts-list.ts': { count: 1, why: 'the admin Posts list: Drafts and Archived hold stories and dated posts both; each tab filters is_dated itself' },
   'app/admin/(workspace)/posts/actions.ts': {
-    count: 9,
-    why: 'Add a date / Remove the date, archive, delete and the recap fork: BY-ID reads and WRITEs of one post, and its recap by recap_of'
+    count: 5,
+    why: 'archive, delete and the recap fork: BY-ID reads and WRITEs of one post, and its recap by recap_of'
   },
   'lib/post-lookup.ts': { count: 4, why: 'BY-ID / by slug: one post, or the slugs for known ids' },
   'lib/post-recap-links.ts': { count: 2, why: 'BY-ID: a recap by recap_of, and the post it recaps' },

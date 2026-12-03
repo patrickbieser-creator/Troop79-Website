@@ -1,0 +1,5 @@
+/* The one post editor (Plans/Posts-Admin-UX.md step 5). Fields, hero and preview come from the news editor's sheet
+   (article-editor.module.css, shared with the page editor); only what is new lives here. */
+.check { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--admin-space-2); margin-bottom: var(--admin-space-6); font-size: var(--admin-text-md); color: var(--admin-gray-700); }
+.addDate { display: flex; flex-direction: column; align-items: flex-start; gap: var(--admin-space-2); margin-top: var(--admin-space-4); }
+.error { color: var(--admin-danger-dark); font-weight: 700; }

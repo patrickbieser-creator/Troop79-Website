@@ -4,6 +4,7 @@
  * roster.manage (the record page's guard), posts (calendar entries and stories) posts.write. Nothing about health
  * or money is searched, so nothing behind those lists can leak through a name.
  */
+import { adminPostHref } from '@/lib/post-paths';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Capability } from '@/lib/capabilities';
 import { fmtDate } from '@/lib/format-date';
@@ -77,7 +78,7 @@ export async function searchRecords(sb: SupabaseClient, query: string, capabilit
       id: String(a.id),
       label: a.title,
       meta: a.status && a.status !== 'published' ? a.status.charAt(0).toUpperCase() + a.status.slice(1) : null,
-      href: `/admin/news/articles/${a.id}`
+      href: adminPostHref(a.id)
     }))
   };
 }

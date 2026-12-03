@@ -11,6 +11,7 @@
  * panel needs to change.
  */
 
+import { adminPostHref } from '@/lib/post-paths';
 import { cache } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createAdminClient } from '@/lib/supabase/server';
@@ -418,7 +419,7 @@ async function loadPendingNews(sb: SupabaseClient): Promise<AttentionCategory> {
   ).map((a) => ({
     label: a.title,
     meta: `from ${a.author_name} · submitted ${fmtDate(a.created_at, { year: false })}`,
-    href: `/admin/news/articles/${a.id}`
+    href: adminPostHref(a.id)
   }));
   return queue('news-pending', 'News waiting to publish', items, '/admin/posts?tab=proposed', 'pending', count ?? items.length);
 }

@@ -1,0 +1,15 @@
+/* The editor's growth strip (Plans/Posts-Admin-UX.md design §1): five steps, a sentence and the next-step button. */
+.strip {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--admin-space-4) var(--admin-space-8);
+  margin: 0 0 var(--admin-space-6); padding: var(--admin-space-4) var(--admin-space-6);
+  border: 1px solid var(--admin-gray-200); border-radius: var(--admin-radius); background: var(--admin-white);
+}
+.steps { display: flex; flex-wrap: wrap; gap: var(--admin-space-2); margin: 0; padding: 0; list-style: none; }
+.steps li {
+  padding: 2px var(--admin-space-4); border-radius: var(--admin-radius-pill); border: 1px solid var(--admin-gray-300);
+  font-size: var(--admin-text-sm); font-weight: 600; color: var(--admin-gray-500); background: var(--admin-white);
+}
+.steps li.done { background: var(--admin-status-success-bg); color: var(--admin-forest); border-color: color-mix(in srgb, var(--admin-forest) 35%, var(--admin-white)); }
+.steps li.current { background: var(--admin-navy); color: var(--admin-white); border-color: var(--admin-navy); }
+.sentence { flex: 1; min-width: 16rem; margin: 0; font-size: var(--admin-text-md); color: var(--admin-gray-700); }
+.next { margin-left: auto; }

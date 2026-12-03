@@ -44,7 +44,9 @@ import { EventBucketControl } from '../../finance/event-bucket-control';
 import type { Bucket } from '@/lib/buckets';
 import { BackNav } from '../../_components/back-nav';
 import { useGuardedNav } from '../../_components/guarded-nav';
-import { CalendarEntryForm, type CalendarEntryRow } from '../entry-form';
+import { PostForm, type PostFormRow } from '../../posts/post-form';
+import { GrowthStrip } from '../../posts/growth-strip';
+import type { GrowthInput } from '@/lib/post-growth';
 import { RollCall, type RollCallProps } from './roll-call/roll-call';
 import { MeetingEditor, type MeetingEditorProps } from '../../advancement/meetings/[id]/meeting-editor';
 import { BuilderPanels } from '../../events/[id]/builder-panels';
@@ -54,9 +56,6 @@ import type { BuilderData } from '../../events/[id]/load-builder';
 import styles from './workbench.module.css';
 import { fmtDate, fmtRange } from '@/lib/format-date';
 import { postPath } from '@/lib/post-paths';
-import { RemoveDateButton } from '../../posts/post-date-controls';
-
-type ActionResult = { ok: boolean; error?: string };
 
 /** 'entry' absorbed Details + Story (2026-08-25) — one form, one save. */
 export type WorkbenchTab = 'entry' | 'agenda' | 'roll-call' | 'signup';
@@ -75,15 +74,20 @@ export interface WorkbenchEntry {
   details_md: string | null;
   on_calendar: boolean;
   show_on_homepage: boolean;
+  /** A story (no date) has only the Post tab; the rest grey with "Add a date first". */
+  is_dated: boolean;
+  featured: boolean;
 }
 
 interface Props {
   entry: WorkbenchEntry;
-  /** The full row, for the Entry panel's form. */
-  row: CalendarEntryRow;
+  /** The full post, for the Post tab's form (the one post editor, Posts Phase 4e). */
+  row: PostFormRow;
   categories: CalendarCategoryRow[];
-  onSaveDetails: (fd: FormData) => Promise<ActionResult>;
-  onCreateEntry: (fd: FormData) => Promise<ActionResult>;
+  /** What hangs off the date (posts_dependents), for the form's Remove the date. */
+  dependents: string | null;
+  /** The growth strip's facts (lib/post-growth). */
+  growth: GrowthInput;
   template: CategoryTemplate;
   /** The active tab — URL state, resolved by the page. */
   tab: WorkbenchTab;
@@ -124,8 +128,8 @@ export function Workbench({
   entry,
   row,
   categories,
-  onSaveDetails,
-  onCreateEntry,
+  dependents,
+  growth,
   template,
   tab,
   meeting,
@@ -179,6 +183,13 @@ export function Workbench({
   }
 
   const dateLabel = entry.end_date ? fmtRange(entry.entry_date, entry.end_date) : fmtDate(entry.entry_date);
+  // The placement flag (design §1). A story that isn't a headline is in the feed by itself (decision 6).
+  const homeFlag =
+    entry.featured && (!entry.is_dated || entry.show_on_homepage)
+      ? 'Headline'
+      : entry.show_on_homepage || !entry.is_dated
+        ? 'In Other News'
+        : 'Not on the home page';
   const base = `/admin/calendar/${entry.id}`;
   const go = (href: string, isActive: boolean) => () => {
     if (!isActive) navigate(href);
@@ -191,17 +202,20 @@ export function Workbench({
   // maps it too so the bar can never light nothing.
   const viewKey = signupView?.key === 'assignments' && (signupNav?.sets.length ?? 0) > 0 ? `set:${signupNav!.sets[0].id}` : signupView?.key;
   const activeKey = tab === 'signup' ? (viewKey && viewKey !== 'builder' ? viewKey : 'signup') : tab;
-  const item = (key: string, label: string, href: string, inactive = false): TabStripItem => ({
+  // A story has only the Post tab (Posts Phase 4e): every layer hangs off a date.
+  const undated = !entry.is_dated;
+  const item = (key: string, label: string, href: string, inactive = false, reason?: string): TabStripItem => ({
     key,
     label,
     // Whatever tab you are ON is never greyed: Money opened from a link stays reachable.
-    inactive: inactive && key !== activeKey,
+    inactive: (undated && key !== 'entry') || (inactive && key !== activeKey),
+    inactiveReason: undated && key !== 'entry' ? 'Add a date first: the post’s Date & place section' : reason,
     onSelect: go(href, key === activeKey)
   });
   const sets = hasSignup ? (signupNav?.sets ?? []) : [];
   const signupBase = `${base}?tab=signup`;
   const tabs: TabStripItem[] = [
-    item('entry', 'Entry', `${base}?tab=entry`),
+    item('entry', 'Post', `${base}?tab=entry`),
     item('agenda', 'Agenda', `${base}?tab=agenda`, !hasAgendaTab),
     // Signup before Roll Call (Patrick, 2026-08-25): you build the signup
     // weeks ahead; roll call is the day-of step. Always on — with no signup it
@@ -213,12 +227,7 @@ export function Workbench({
       : [item('assignments', 'Assignments', `${signupBase}&view=assignments`, true)]),
     item('money', 'Money', `${signupBase}&view=money`, !hasSignup || !(signupNav?.hasMoney ?? false)),
     item('snapshot', 'Snapshot', `${signupBase}&view=snapshot`, !hasSignup),
-    {
-      key: 'roll-call',
-      label: 'Roll Call',
-      count: attendanceCount > 0 ? attendanceCount : undefined,
-      onSelect: go(`${base}?tab=roll-call`, activeKey === 'roll-call')
-    }
+    { ...item('roll-call', 'Roll Call', `${base}?tab=roll-call`), count: attendanceCount > 0 ? attendanceCount : undefined }
   ];
 
   return (
@@ -232,19 +241,19 @@ export function Workbench({
             <span className={styles.cat} style={{ background: entry.categoryColor }}>
               {entry.category}
             </span>
-            <span>{dateLabel}</span>
-            {entry.location && <span>{entry.location}</span>}
-            {!entry.on_calendar && <span className={styles.flag}>Off calendar</span>}
-            {entry.show_on_homepage && <span className={styles.flag}>Promoted</span>}
+            {entry.is_dated && <span>{dateLabel}</span>}
+            {entry.is_dated && entry.location && <span>{entry.location}</span>}
+            {entry.is_dated && !entry.on_calendar && <span className={styles.flag}>Off calendar</span>}
+            <span className={styles.flag}>{homeFlag}</span>
           </p>
-          <p className={styles.templateNote}>{TEMPLATE_NOTE[template]}</p>
+          {entry.is_dated && <p className={styles.templateNote}>{TEMPLATE_NOTE[template]}</p>}
         </div>
         <div className={styles.headActions}>
-          {/* Back to a story, while nothing hangs off the date (Posts Phase 4b). */}
-          <RemoveDateButton postId={entry.id} />
-          <PublicPageLink href={postPath(entry.slug)} />
+          <PublicPageLink href={postPath(entry.slug)} draft={row.status !== 'published'} />
         </div>
       </div>
+
+      <GrowthStrip postId={entry.id} title={entry.title} input={growth} onEnableSignup={onEnableSignup ? enableSignupHere : undefined} />
 
       {err && <div className={styles.error}>{err}</div>}
 
@@ -257,20 +266,13 @@ export function Workbench({
           be its own tab with its own Save (Patrick, 2026-08-25: "consolidate
           Details and story" on the news editor's pattern). */}
       {tab === 'entry' && (
-        <FormPanel role="tabpanel" aria-label="Entry">
-          <CalendarEntryForm
-            row={row}
-            variant="inline"
-            categories={categories}
-            onCreate={onCreateEntry}
-            onUpdate={onSaveDetails}
-            onClose={() => {}}
-          />
-        </FormPanel>
+        <div role="tabpanel" aria-label="Post">
+          <PostForm post={row} categories={categories} dependents={dependents} />
+        </div>
       )}
       {/* The entry's money bucket — one click, saves at once, so it sits outside the entry form and its Save.
           Here so an event with no sign-up (no Money tab) can have one too (Patrick, 2026-10-18). */}
-      {tab === 'entry' && bucket && (
+      {tab === 'entry' && entry.is_dated && bucket && (
         <FormPanel aria-label="Bucket">
           <EventBucketControl calendarEntryId={entry.id} bucketId={bucket.bucketId} buckets={bucket.buckets} />
         </FormPanel>

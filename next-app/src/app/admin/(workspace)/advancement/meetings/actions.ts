@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { requireCapability } from '@/lib/require-capability';
+import { agendaDefaults } from '@/lib/agenda-defaults';
 import { createAdminClient } from '@/lib/supabase/server';
 import type { MeetingSection, SessionRequirementRef } from '@/lib/supabase/types';
 import { revalidatePostPages } from '@/lib/revalidate-posts';
@@ -55,19 +56,25 @@ export async function createMeeting(fd: FormData): Promise<CreateResult> {
   const supabase = createAdminClient();
   const { data: entry } = await supabase
     .from('calendar_entries')
-    .select('entry_date, title, location')
+    .select('entry_date, title, location, start_time, end_time, category')
     .eq('id', entryId)
     .maybeSingle();
   if (!entry) return { ok: false, error: 'That calendar entry no longer exists.' };
+  // Leadership / Planning agendas take their own time and place (Posts admin UX step 6).
+  const { data: cat } = await supabase.from('calendar_categories').select('behavior').eq('label', entry.category).maybeSingle();
+  const defaults = agendaDefaults({
+    isTroopMeeting: (cat as { behavior: string | null } | null)?.behavior === 'meeting',
+    startTime: entry.start_time as string | null,
+    endTime: entry.end_time as string | null,
+    location: entry.location as string | null
+  });
 
   const { data, error } = await supabase
     .from('meetings')
     .insert({
       calendar_entry_id: entryId,
       title: String(fd.get('title') ?? '').trim() || entry.title || 'Troop Meeting',
-      time_range: '4:00 – 5:30 PM',
-      location: entry.location ?? 'Northwoods',
-      location_address: '1572 E Capitol Drive, Milwaukee, WI',
+      ...defaults,
       updated_by: session.label
     })
     .select('id')

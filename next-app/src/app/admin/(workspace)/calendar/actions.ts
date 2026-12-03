@@ -27,61 +27,6 @@ function revalidateCalendar(entryId?: number) {
   }
 }
 
-/**
- * The story layer — `details_md`, edited in the workbench's split pane and
- * rendered publicly through ArticleBody (the same renderer the news editor
- * previews against).
- *
- * Leader-only, like every other write on this screen (Patrick, 2026-08-14).
- * Calendar entries are not a scout drafting surface the way News posts are —
- * which is also why the workbench no longer needs a panel-level role split.
- */
-function fieldsFromForm(fd: FormData) {
-  const entryDate = String(fd.get('entry_date') ?? '').trim();
-  const endDate = String(fd.get('end_date') ?? '').trim();
-  const dayNote = String(fd.get('day_note') ?? '').trim();
-  const category = String(fd.get('category') ?? '').trim();
-  const title = String(fd.get('title') ?? '').trim();
-  const description = String(fd.get('description') ?? '').trim();
-  const location = String(fd.get('location') ?? '').trim();
-  const startTime = String(fd.get('start_time') ?? '').trim();
-  const endTime = String(fd.get('end_time') ?? '').trim();
-  // News promotion (Plans/Event-News-Promotion.md) — replaces article_id.
-  const showOnHomepage = String(fd.get('show_on_homepage') ?? '') === '1';
-  const heroMediaIdRaw = String(fd.get('hero_media_id') ?? '').trim();
-
-  return {
-    entry_date: entryDate,
-    end_date: endDate || null,
-    day_note: dayNote || null,
-    category,
-    title,
-    description: description || null,
-    location: location || null,
-    start_time: startTime || null,
-    end_time: endTime || null,
-    // Default ON: troop events are the common case; unchecking is the
-    // explicit act for an outside opportunity.
-    on_calendar: String(fd.get('on_calendar') ?? '1') === '1',
-    // Independent of on_calendar (20260816170000): 'draft' stages an entry
-    // whose details are still moving, invisible on every public surface.
-    // Defaults to published so the existing "save and it's live" flow is
-    // unchanged for anyone who ignores the control.
-    status: String(fd.get('status') ?? 'published') === 'draft' ? 'draft' : 'published',
-    show_on_homepage: showOnHomepage,
-    // Promotion sub-fields are cleared when the opt-in is off, so stale
-    // windows can't linger invisibly and spring back later.
-    featured: showOnHomepage && String(fd.get('featured') ?? '') === '1',
-    promo_start: showOnHomepage ? String(fd.get('promo_start') ?? '').trim() || null : null,
-    promo_end: showOnHomepage ? String(fd.get('promo_end') ?? '').trim() || null : null,
-    // The Story rides along from the workbench form; the Add Entry dialog
-    // doesn't carry it, and must not blank it.
-    ...(fd.has('details_md') ? { details_md: String(fd.get('details_md') ?? '').trim() || null } : {}),
-    hero_media_id: showOnHomepage && heroMediaIdRaw ? Number(heroMediaIdRaw) : null,
-    auto_archive_at: String(fd.get('auto_archive_at') ?? '').trim() || null
-  };
-}
-
 /* ── deep clone ──────────────────────────────────────────────────────────────
  *
  * Cloning is the PRIMARY way a new entry gets created (Patrick, 2026-08-14):
@@ -312,38 +257,11 @@ export async function cloneCalendarEntry(
     : { ok: true, id: newId };
 }
 
-export async function createCalendarEntry(fd: FormData): Promise<ActionResult> {
-  const session = await requireCapability('posts.write');
-  const fields = fieldsFromForm(fd);
-  if (!fields.entry_date) return { ok: false, error: 'Date is required.' };
-  if (!fields.category) return { ok: false, error: 'Category is required.' };
-  if (!fields.title) return { ok: false, error: 'Title is required.' };
-
-  const supabase = createAdminClient();
-  // Attribution is stamped at creation and never touched again — an edit does
-  // not reassign authorship, same as News.
-  const { data: created, error } = await supabase
-    .from('calendar_entries')
-    .insert({ ...fields, author_name: session.label })
-    .select('id')
-    .single();
-  if (error) return { ok: false, error: error.message };
-  await recordAudit({
-    area: 'calendar',
-    action: 'create',
-    entityType: 'calendar_entry',
-    entityId: created?.id ?? null,
-    summary: `Created "${fields.title}"`
-  });
-  revalidateCalendar();
-  return { ok: true };
-}
-
 /**
  * Flip an entry's homepage promotion straight from the list, the way News flips
  * Featured from its list.
  *
- * Deliberately NOT routed through fieldsFromForm/updateCalendarEntry: that path
+ * Deliberately NOT routed through the post editor's save (posts/save-post.ts): that path
  * clears promo_start/promo_end/hero whenever the opt-in is off, which is
  * right when a human is looking at those fields and wrong for a one-click
  * toggle. Turning promotion off from here parks the window rather than
@@ -368,28 +286,6 @@ export async function setEntryPromoted(id: number, on: boolean): Promise<ActionR
   });
   revalidateCalendar(id);
   revalidatePath('/');
-  return { ok: true };
-}
-
-export async function updateCalendarEntry(fd: FormData): Promise<ActionResult> {
-  await requireCapability('posts.write');
-  const id = Number(fd.get('id'));
-  const fields = fieldsFromForm(fd);
-  if (!fields.entry_date) return { ok: false, error: 'Date is required.' };
-  if (!fields.category) return { ok: false, error: 'Category is required.' };
-  if (!fields.title) return { ok: false, error: 'Title is required.' };
-
-  const supabase = createAdminClient();
-  const { error } = await supabase.from('calendar_entries').update(fields).eq('id', id);
-  if (error) return { ok: false, error: error.message };
-  await recordAudit({
-    area: 'calendar',
-    action: 'update',
-    entityType: 'calendar_entry',
-    entityId: id,
-    summary: `Updated "${fields.title}"`
-  });
-  revalidateCalendar();
   return { ok: true };
 }
 

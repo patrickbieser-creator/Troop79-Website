@@ -25,3 +25,9 @@ export function withQuery(path: string, params: Record<string, string | string[]
 /** Route patterns for revalidatePath(pattern, 'page'): every post page and every signup page at once. A server action
  *  knows the entry id, not the slug, and flushing the pattern needs no lookup. */
 export const POST_PAGE_ROUTES = ['/posts/[slug]', '/posts/[slug]/signup'] as const;
+
+/** The one post editor (Posts Phase 4e): every post, dated or not, opens here. One helper, so the planned move to
+ *  /admin/posts/<id> is a one-line change. */
+export function adminPostHref(id: number, tab?: string): string {
+  return tab ? `/admin/calendar/${id}?tab=${tab}` : `/admin/calendar/${id}`;
+}

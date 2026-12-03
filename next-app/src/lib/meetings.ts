@@ -80,7 +80,7 @@ export async function getPublicMeetingForEntry(entryId: number): Promise<PublicM
 }
 
 /**
- * Every published, non-archived meeting as {entryId, date}, ascending.
+ * Every published, non-archived TROOP meeting as {entryId, date}, ascending.
  *
  * The date comes from the joined calendar entry, not from meetings.meeting_date
  * — the entry is the spine, and reading the date from the layer would reopen
@@ -88,11 +88,16 @@ export async function getPublicMeetingForEntry(entryId: number): Promise<PublicM
  */
 export async function getPublishedMeetingNav(): Promise<MeetingNavItem[]> {
   const supabase = createAdminClient();
+  // Troop meetings only: a Leadership / Planning agenda is not part of the Sunday sequence (Posts admin UX step 6).
+  const { data: cats } = await supabase.from('calendar_categories').select('label').eq('behavior', 'meeting');
+  const labels = (cats ?? []).map((c) => c.label as string);
+  if (labels.length === 0) return [];
   const { data, error } = await supabase
     .from('meetings')
-    .select('calendar_entry_id, calendar_entries!inner(entry_date, slug)')
+    .select('calendar_entry_id, calendar_entries!inner(entry_date, slug, category)')
     .eq('status', 'published')
-    .is('archived_at', null);
+    .is('archived_at', null)
+    .in('calendar_entries.category', labels);
   if (error || !data) return [];
 
   const rows = data as unknown as {

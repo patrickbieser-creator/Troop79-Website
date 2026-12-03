@@ -54,13 +54,14 @@ import { MoneyView } from '../../rosters/[id]/money/money-view';
 import { SnapshotView } from '../../rosters/[id]/snapshot/snapshot-view';
 import { activeSetFor, AssignmentsView, loadAssignments } from '../../rosters/[id]/assignments/assignments-view';
 import type { Meeting } from '@/lib/supabase/types';
-import { updateCalendarEntry, createCalendarEntry } from '../actions';
 import { listBucketsAction } from '../../finance/bucket-actions';
 import { markAttended, markAbsent, setAttendanceQty, seedFromSignup } from './roll-call/actions';
-import type { CalendarEntryRow } from '../entry-form';
+import type { PostFormRow } from '../../posts/post-form';
+import type { GrowthInput } from '@/lib/post-growth';
+import { centralToday } from '@/lib/dates';
 import { Workbench, type WorkbenchEntry, type WorkbenchTab } from './workbench';
 
-export const metadata = { title: 'Calendar Entry — Troop 79' };
+export const metadata = { title: 'Post — Troop 79' };
 
 const TABS: WorkbenchTab[] = ['entry', 'agenda', 'roll-call', 'signup'];
 /** Older links and bookmarks: Details and Story are both the Entry tab now. */
@@ -90,7 +91,7 @@ export default async function CalendarEntryPage({
   // promotion hero — the Entry panel is the full entry editor, not a
   // summary), which layers exist, and how many were present (the Roll Call
   // count pill) (Plans/Performance-Review-2026-08-27.md #7).
-  const [{ data: entry }, categories, { data: meeting }, { data: signup }, { count: attendanceCount }] = await Promise.all([
+  const [{ data: entry }, categories, { data: meeting }, { data: signup }, { count: attendanceCount }, { data: recap }] = await Promise.all([
     supabase
       .from('calendar_entries')
       .select('*, hero_media:hero_media_id(*)')
@@ -103,12 +104,14 @@ export default async function CalendarEntryPage({
       .eq('calendar_entry_id', entryId)
       .is('archived_at', null)
       .maybeSingle(),
-    supabase.from('event_signups').select('id').eq('calendar_entry_id', entryId).maybeSingle(),
-    supabase.from('event_attendance').select('id', { count: 'exact', head: true }).eq('calendar_entry_id', entryId)
+    supabase.from('event_signups').select('id, status').eq('calendar_entry_id', entryId).maybeSingle(),
+    supabase.from('event_attendance').select('id', { count: 'exact', head: true }).eq('calendar_entry_id', entryId),
+    // The growth strip's "Open the recap" (Posts admin UX step 5).
+    supabase.from('calendar_entries').select('id').eq('recap_of', entryId).maybeSingle()
   ]);
   if (!entry) notFound();
 
-  const row = entry as unknown as CalendarEntryRow;
+  const row = entry as unknown as PostFormRow & { bucket_id: number | null; description: string | null };
   const template = templateOf(categories, row.category);
   const rule = creditRuleFor(categories as Parameters<typeof creditRuleFor>[0], row.category);
   const signupId = signup ? (signup.id as number) : null;
@@ -175,9 +178,15 @@ export default async function CalendarEntryPage({
     }
   }
 
-  // The Entry tab's bucket control (Plans/Buckets-Lookup.md) — the list only when that tab is open.
+  // The Post tab's Remove the date says what hangs off the date (the same rule the database enforces).
+  const dependents =
+    tab === 'entry' && row.is_dated
+      ? (((await supabase.rpc('posts_dependents', { p_entry: entryId })).data as string | null) ?? null)
+      : null;
+
+  // The Post tab's bucket control (Plans/Buckets-Lookup.md) — the list only when that tab is open.
   const bucket =
-    tab === 'entry'
+    tab === 'entry' && row.is_dated
       ? { bucketId: ((row as { bucket_id?: number | null }).bucket_id ?? null) as number | null, buckets: await listBucketsAction() }
       : null;
 
@@ -193,17 +202,33 @@ export default async function CalendarEntryPage({
     description: row.description ?? null,
     details_md: row.details_md ?? null,
     on_calendar: row.on_calendar,
-    show_on_homepage: row.show_on_homepage ?? false
+    show_on_homepage: row.show_on_homepage ?? false,
+    is_dated: row.is_dated,
+    featured: row.featured ?? false
+  };
+  const growth: GrowthInput = {
+    isDated: row.is_dated,
+    status: row.status,
+    archived: row.archived_at != null,
+    entryDate: row.entry_date,
+    endDate: row.end_date ?? null,
+    signupStatus: signup ? (signup.status as string) : null,
+    // The strip follows the category's template (decision 14): trips ask for a signup, meetings for an agenda.
+    kind: template === 'meeting' ? 'agenda' : template === 'announcement' ? 'plain' : 'trip',
+    hasAgenda: meeting != null,
+    isMeeting: categories.find((c) => c.label === row.category)?.behavior === 'meeting',
+    recapId: recap ? Number(recap.id) : null,
+    today: centralToday()
   };
 
   return (
     <Workbench
       entry={workbenchEntry}
-      // The full row feeds the Entry panel's form, which is the same
-      // component the list's "+ Add Entry" dialog uses.
-      row={{ ...row, hasAgenda: false }}
+      // The full row feeds the Post tab's form: the one post editor (Posts Phase 4e).
+      row={row}
       categories={categories}
-      onSaveDetails={updateCalendarEntry}
+      dependents={dependents}
+      growth={growth}
       template={template}
       tab={tab}
       meeting={meeting ? { id: meeting.id as number, status: meeting.status as string } : null}
@@ -212,7 +237,8 @@ export default async function CalendarEntryPage({
           ? {
               meeting: meeting as Meeting,
               sessions: agenda.sessions,
-              board: agenda.board,
+              // The planner tray is troop meetings only; a committee agenda is built by hand (step 6).
+              board: growth.isMeeting ? agenda.board : undefined,
               onUpdateMeeting: updateMeeting,
               onSetStatus: setMeetingStatus,
               onCreateSession: createSession,
@@ -246,7 +272,6 @@ export default async function CalendarEntryPage({
             }
           : null
       }
-      onCreateEntry={createCalendarEntry}
       onAddAgenda={createMeeting}
       onEnableSignup={enableSignup}
       bucket={bucket}

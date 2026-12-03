@@ -4,6 +4,7 @@
  * category, meetings, sort, direction and page are all in the URL (lib/posts-list does the reads, 25 a page).
  */
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createAdminClient } from '@/lib/supabase/server';
 import { requireCapability } from '@/lib/require-capability';
@@ -89,6 +90,8 @@ export default async function PostsPage({ searchParams }: { searchParams: Promis
   await requireCapability('posts.write');
   const sp = await searchParams;
   const state = parsePostsParams(sp);
+  // Old Add Event links (?new=1) and the registry's "Add a calendar entry" open a new post with its date fields open.
+  if (state.newOpen) redirect('/admin/posts/new?do=dated');
   const today = centralToday();
   const sb = createAdminClient();
   const filters = { q: state.q || undefined, category: state.category || undefined };
@@ -119,10 +122,7 @@ export default async function PostsPage({ searchParams }: { searchParams: Promis
     <>
       <PageTitle back={null} title="Posts" sub="News, events and meetings. A post with a date can go on the calendar.">
         <div className={styles.headActions}>
-          <Button variant="quiet" href={postsHref(spPlain, { new: '1' })}>
-            New event with a date
-          </Button>
-          <Button variant="primary" href="/admin/news/articles/new">
+          <Button variant="primary" href="/admin/posts/new">
             New post
           </Button>
         </div>
@@ -151,7 +151,6 @@ export default async function PostsPage({ searchParams }: { searchParams: Promis
         sort={state.sort}
         dir={state.dir}
         categories={categories}
-        newOpen={state.newOpen}
         today={today}
       />
 

@@ -16,7 +16,7 @@ import type { CalendarCategoryRow } from '@/lib/calendar-categories';
 import type { ListTab, PostsListRow, PostsSort } from '@/lib/posts-list';
 import type { StageKey } from '@/lib/post-stage';
 import { authorInitials, dateHover, dateLabel, goingLabel } from '@/lib/calendar-list';
-import { postPath } from '@/lib/post-paths';
+import { postPath, adminPostHref } from '@/lib/post-paths';
 import { fmtDate } from '@/lib/format-date';
 import { useUrlSearch } from '../_components/use-url-search';
 import { TabStrip } from '../_components/tab-strip';
@@ -29,18 +29,12 @@ import { HelpBadge } from '../../_components/help-badge';
 import { Button } from '../../_components/button';
 import { StatusPills } from '../calendar/status-pills';
 import { CloneForm, MergePanel, type MergeTarget } from '../calendar/entry-list-actions';
-import { CalendarEntryForm } from '../calendar/entry-form';
-import {
-  cloneCalendarEntry,
-  createCalendarEntry,
-  mergeCalendarEntries,
-  setEntryPromoted,
-  updateCalendarEntry
-} from '../calendar/actions';
-import { cloneArticle, publishArticle, setFeatured } from '../news/articles/actions';
+import { cloneCalendarEntry, mergeCalendarEntries, setEntryPromoted } from '../calendar/actions';
+import { cloneArticle, setFeatured } from '../news/articles/actions';
+import { publishPost } from './save-post';
 import { archivePost, deletePost, loadMergeTargets, unarchivePost } from './actions';
 import { RecapDialog } from './recap-dialog';
-import { POSTS_PATH, POST_TABS, postsHref, tabHref, type PostsSearchParams } from './posts-url';
+import { POSTS_PATH, POST_TABS, tabHref, type PostsSearchParams } from './posts-url';
 import calendarStyles from '../calendar/calendar.module.css';
 import styles from './posts.module.css';
 
@@ -97,7 +91,6 @@ interface Props {
   sort: PostsSort;
   dir: 'asc' | 'desc';
   categories: CalendarCategoryRow[];
-  newOpen: boolean;
   /** Central calendar day, from the server, for the Home pill's "Ended". */
   today: string;
 }
@@ -114,7 +107,6 @@ export function PostsList({
   sort,
   dir,
   categories,
-  newOpen,
   today
 }: Props) {
   const router = useRouter();
@@ -123,10 +115,10 @@ export function PostsList({
   const [busyId, setBusyId] = useState<number | null>(null);
   const [rowErr, setRowErr] = useState<{ id: number; msg: string } | null>(null);
 
-  // Clone (dated) and New event share one dialog, as on the Calendar list.
+  // Clone (dated) asks for the copy's date. A new post is its own page (/admin/posts/new, Phase 4e).
   const formRef = useRef<HTMLDialogElement>(null);
   const [cloneFor, setCloneFor] = useState<PostRowVM | null>(null);
-  const formOpen = newOpen || cloneFor !== null;
+  const formOpen = cloneFor !== null;
   useEffect(() => {
     const dlg = formRef.current;
     if (!dlg) return;
@@ -135,8 +127,6 @@ export function PostsList({
   }, [formOpen]);
   function closeForm() {
     setCloneFor(null);
-    // Back to the exact list it was opened from (push would also reset the page).
-    if (newOpen) router.push(postsHref(sp, { new: null }), { scroll: false });
   }
 
   const [mergeFor, setMergeFor] = useState<PostRowVM | null>(null);
@@ -194,7 +184,7 @@ export function PostsList({
   function onAction(row: PostRowVM, action: string) {
     switch (action) {
       case 'publish':
-        return run(row, () => publishArticle(row.id));
+        return run(row, () => publishPost(row.id));
       case 'archive':
         return run(row, () => archivePost(row.id));
       case 'unarchive':
@@ -211,7 +201,7 @@ export function PostsList({
       case 'clone':
         // A story copies as a draft in one click and opens; a dated post asks for the copy's date first.
         if (row.is_dated) return setCloneFor(row);
-        return run(row, () => cloneArticle(row.id), (id) => (id ? router.push(`/admin/news/articles/${id}`) : router.refresh()));
+        return run(row, () => cloneArticle(row.id), (id) => (id ? router.push(adminPostHref(id)) : router.refresh()));
       case 'merge':
         return openMerge(row);
       case 'delete':
@@ -378,23 +368,13 @@ export function PostsList({
       </div>
 
       <Dialog ref={formRef} onClose={closeForm}>
-        {newOpen && !cloneFor && (
-          <CalendarEntryForm
-            key="new"
-            row={null}
-            categories={categories}
-            onCreate={createCalendarEntry}
-            onUpdate={updateCalendarEntry}
-            onClose={closeForm}
-          />
-        )}
         {cloneFor && (
           <CloneForm
             key={`clone-${cloneFor.id}`}
             source={cloneFor}
             onClone={cloneCalendarEntry}
             onClose={closeForm}
-            onDone={(id) => router.push(`/admin/calendar/${id}`)}
+            onDone={(id) => router.push(adminPostHref(id))}
           />
         )}
       </Dialog>
@@ -443,7 +423,7 @@ export function PostsList({
         onClose={() => setRecapFor(null)}
         onDone={(recapId) => {
           setRecapFor(null);
-          if (recapId) router.push(`/admin/news/articles/${recapId}`);
+          if (recapId) router.push(adminPostHref(recapId));
           else router.refresh();
         }}
       />
@@ -525,7 +505,7 @@ function PostRow({
   onAction: (action: string) => void;
 }) {
   // The title opens the post's editor, by kind (one editor in Phase 4e).
-  const editHref = row.is_dated ? `/admin/calendar/${row.id}` : `/admin/news/articles/${row.id}`;
+  const editHref = adminPostHref(row.id);
   const options = rowOptions(row, isMeeting).map((o) =>
     o.value === 'merge' && mergeOpen ? { ...o, disabled: true } : o
   );

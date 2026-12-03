@@ -1,63 +1,27 @@
-import { notFound, redirect } from 'next/navigation';
-import { createAdminClient } from '@/lib/supabase/server';
+import { notFound, permanentRedirect } from 'next/navigation';
 import { requireCapability } from '@/lib/require-capability';
-import type { Media } from '@/lib/supabase/types';
-import { ArticleEditor, type CategoryOption } from './article-editor';
-import { NEWS_POST_COLUMNS, articleFromPost, newsPosts, type NewsPostRow } from '@/lib/news-posts';
+import { createAdminClient } from '@/lib/supabase/server';
 import { loadPostIdForOldArticle } from '@/lib/post-lookup';
+import { adminPostHref } from '@/lib/post-paths';
 
-export default async function ArticleEditPage({ params }: { params: Promise<{ id: string }> }) {
+/**
+ * The news editor retired into the one post editor (Plans/Posts-Admin-UX.md step 5, Posts Phase 4e). Bookmarks land
+ * on the post's editor; an old article id (from before Phase 3) goes to the post it became; /new opens a new post.
+ */
+export default async function OldArticleEditor({ params }: { params: Promise<{ id: string }> }) {
+  await requireCapability('posts.write');
   const { id } = await params;
-  // Was reading the leader cookie directly, which bounced an identity actor
-  // to /admin/login even when they held posts.write (Phase C, 2026-08-16).
-  const session = await requireCapability('posts.write');
-
-  const supabase = createAdminClient();
-  // The ONE taxonomy (2026-08-21): news picks from Calendar Categories.
-  const { data: cats } = await supabase
-    .from('calendar_categories')
-    .select('label, color')
-    .order('sort_order', { ascending: true });
-  const allCategories = (cats ?? []) as CategoryOption[];
-
-  if (id === 'new') {
-    return (
-      <ArticleEditor
-        article={null}
-        selectedCategories={[]}
-        heroMedia={null}
-        allCategories={allCategories}
-        sessionName={session.label}
-      canAddDate={session.capabilities.has('posts.write')}
-      />
-    );
-  }
-
-  const articleId = Number(id);
-  if (!Number.isFinite(articleId)) notFound();
-
-  // Posts Phase 3: a story is an undated post. An old article id (from a bookmark) goes to the post it became.
-  const { data: article, error } = await newsPosts(supabase, `${NEWS_POST_COLUMNS}, hero_media:hero_media_id(*)`)
-    .eq('id', articleId)
-    .maybeSingle();
-  if (error) notFound();
-  if (!article) {
-    const moved = await loadPostIdForOldArticle(articleId);
-    if (moved && moved !== articleId) redirect(`/admin/news/articles/${moved}`);
-    notFound();
-  }
-
-  const row = article as unknown as NewsPostRow & { hero_media: Media | null };
-  const selectedCategories = [row.category];
-
-  return (
-    <ArticleEditor
-      article={articleFromPost(row)}
-      selectedCategories={selectedCategories}
-      heroMedia={row.hero_media}
-      allCategories={allCategories}
-      sessionName={session.label}
-      canAddDate={session.capabilities.has('posts.write')}
-    />
-  );
+  if (id === 'new') permanentRedirect('/admin/posts/new');
+  const n = Number(id);
+  if (!Number.isInteger(n) || n <= 0) notFound();
+  // Same order the news editor used: a story with this id, then an old article id's post, then any post (a story
+  // that has since taken a date keeps its id).
+  const sb = createAdminClient();
+  const { data: story } = await sb.from('calendar_entries').select('id').eq('id', n).eq('is_dated', false).maybeSingle();
+  if (story) permanentRedirect(adminPostHref(n));
+  const moved = await loadPostIdForOldArticle(n);
+  if (moved) permanentRedirect(adminPostHref(moved));
+  const { data: any } = await sb.from('calendar_entries').select('id').eq('id', n).maybeSingle();
+  if (any) permanentRedirect(adminPostHref(n));
+  notFound();
 }

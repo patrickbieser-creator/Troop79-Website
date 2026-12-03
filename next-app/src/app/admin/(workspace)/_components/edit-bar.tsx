@@ -35,6 +35,7 @@ export function EditBar({
   blocked,
   onBlocked,
   saveLabel,
+  savedLabel,
   changes,
   status,
   cleanStatus,
@@ -51,6 +52,9 @@ export function EditBar({
   onBlocked?: () => void;
   /** Save's label while dirty; defaults to "Save changes". */
   saveLabel?: string;
+  /** Save's label while clean; defaults to "Saved". A create form passes its own verb ("Save draft"), greyed until
+   *  something is written (create-once forms: "anything filled in" is the gate). */
+  savedLabel?: string;
   /** How many things are unsaved, for the default dirty line. */
   changes?: number;
   /** Replaces the whole status line (dirty and clean). */
@@ -91,6 +95,7 @@ export function EditBar({
         blocked={blocked}
         onBlocked={onBlocked}
         dirtyLabel={saveLabel}
+        savedLabel={savedLabel}
         onClick={onSave}
       />
       <DiscardButton dirty={dirty} pending={pending} onClick={onDiscard} />
