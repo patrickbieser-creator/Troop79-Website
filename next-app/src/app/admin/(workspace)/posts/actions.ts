@@ -140,11 +140,13 @@ export async function unarchivePost(id: number): Promise<Result> {
 
 async function setPostArchived(id: number, by: string | null): Promise<Result> {
   const sb = createAdminClient();
-  const { error } = await sb
+  const { data, error } = await sb
     .from('calendar_entries')
     .update(by ? { archived_at: new Date().toISOString(), archived_by: by } : { archived_at: null, archived_by: null })
-    .eq('id', id);
+    .eq('id', id)
+    .select('id');
   if (error) return { ok: false, error: error.message };
+  if (!data?.length) return { ok: false, error: 'That post no longer exists.' };
   await recordAudit({
     area: 'calendar',
     action: by ? 'archive' : 'unarchive',
@@ -240,38 +242,27 @@ export async function writeRecap(id: number, mode: 'copy' | 'archive'): Promise<
   );
   if (refusal) return { ok: false, error: refusal };
 
-  let recapId: number | undefined;
-  if (mode === 'copy') {
-    const { data: created, error } = await sb
-      .from('calendar_entries')
-      .insert({
-        title: recapTitle(post.title),
-        is_dated: false,
-        on_calendar: false,
-        entry_date: centralToday(),
-        status: 'draft',
-        category: post.category,
-        description: post.description,
-        details_md: post.details_md,
-        hero_media_id: post.hero_media_id,
-        show_hero: post.show_hero ?? true,
-        author_name: session.label,
-        author_role: 'leader',
-        recap_of: id
-      })
-      .select('id')
-      .single();
-    if (error || !created) return { ok: false, error: error?.message ?? 'Could not start the recap.' };
-    recapId = created.id as number;
+  if (mode === 'archive') {
+    const archived = await setPostArchived(id, session.label);
+    if (!archived.ok) return archived;
+    await recordAudit({ area: 'calendar', action: 'update', entityType: 'calendar_entry', entityId: id, summary: `Archived "${post.title}" (no recap)` });
+    return { ok: true, id: undefined };
   }
-  const archived = await setPostArchived(id, session.label);
-  if (!archived.ok) return archived;
+  // (a) in one transaction: the recap draft and the archive land together or not at all.
+  const { data: recapId, error: recapError } = await sb.rpc('posts_start_recap', {
+    p_entry: id,
+    p_title: recapTitle(post.title),
+    p_actor: session.label,
+    p_today: centralToday()
+  });
+  if (recapError) return { ok: false, error: recapError.message };
   await recordAudit({
     area: 'calendar',
     action: 'update',
     entityType: 'calendar_entry',
     entityId: id,
-    summary: recapId ? `Archived "${post.title}" and started its recap (post #${recapId})` : `Archived "${post.title}" (no recap)`
+    summary: `Archived "${post.title}" and started its recap (post #${recapId as number})`
   });
-  return { ok: true, id: recapId };
+  revalidatePostEverywhere();
+  return { ok: true, id: recapId as number };
 }

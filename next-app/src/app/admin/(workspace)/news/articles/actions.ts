@@ -368,22 +368,6 @@ export async function unarchiveArticle(id: number): Promise<ActionResult> {
   return result;
 }
 
-export async function deleteArticle(id: number): Promise<ActionResult> {
-  await requireCapability('posts.write');
-  const supabase = createAdminClient();
-  const { error } = await supabase.from('calendar_entries').delete().eq('id', id).eq('is_dated', false);
-  if (error) return { ok: false, error: error.message };
-  await recordAudit({
-    area: 'news',
-    action: 'delete',
-    entityType: 'article',
-    entityId: id,
-    summary: `Deleted article #${id}`
-  });
-  revalidateNews();
-  return { ok: true };
-}
-
 /** Leader-only: pin/unpin an article and set its manual order among pinned articles. */
 export async function setFeatured(id: number, featured: boolean, order: number | null): Promise<ActionResult> {
   await requireCapability('posts.write');

@@ -116,3 +116,60 @@ describe('writeRecap', () => {
     expect(count).toBe(0);
   });
 });
+
+describe('recap_of and the recap rules in the database', () => {
+  it('Database_RefusesASecondRecap_ForOnePost', async () => {
+    const ev = await freshEvent('2026-01-10');
+    const first = await writeRecap(ev.calendarEntryId, 'copy');
+    expect(first.ok).toBe(true);
+    const { error } = await admin
+      .from('calendar_entries')
+      .insert({ title: 'zz-vitest second recap', is_dated: false, on_calendar: false, entry_date: '2026-12-01', category: 'Campout / Overnight', recap_of: ev.calendarEntryId });
+    expect(error?.code).toBe('23505');
+  });
+
+  it('Database_RefusesAPostThatRecapsItself', async () => {
+    const ev = await freshEvent();
+    const { error } = await admin.from('calendar_entries').update({ recap_of: ev.calendarEntryId }).eq('id', ev.calendarEntryId);
+    expect(error?.code).toBe('23514');
+  });
+
+  it('StartRecap_SaysSo_WhenTheRaceIsLost', async () => {
+    const ev = await freshEvent('2026-01-10');
+    await admin
+      .from('calendar_entries')
+      .insert({ title: 'zz-vitest racing recap', is_dated: false, on_calendar: false, entry_date: '2026-12-01', category: 'Campout / Overnight', recap_of: ev.calendarEntryId });
+    const { error } = await admin.rpc('posts_start_recap', { p_entry: ev.calendarEntryId, p_title: 'x', p_actor: 'Vitest', p_today: '2026-12-02' });
+    expect(error?.message).toBe('This post already has a recap.');
+  });
+
+  it('Leader_CannotWriteARecap_ForATroopMeeting', async () => {
+    const ev = await freshEvent('2026-01-11');
+    const { data: cat } = await admin.from('calendar_categories').select('label').eq('behavior', 'meeting').limit(1).single();
+    await admin.from('calendar_entries').update({ category: cat!.label }).eq('id', ev.calendarEntryId);
+    const res = await writeRecap(ev.calendarEntryId, 'copy');
+    expect(res.error).toMatch(/troop meeting has no recap/);
+  });
+
+  it('Archive_SaysSo_WhenThePostIsGone', async () => {
+    expect(await archivePost(-1)).toEqual({ ok: false, error: 'That post no longer exists.' });
+  });
+});
+
+describe('loadAttendees', () => {
+  it('Recap_NamesRosterScoutsTheYouthWay_AndAdultsByFullName', async () => {
+    const { loadAttendees } = await import('../src/lib/post-recap-links');
+    const ev = await freshEvent('2026-01-10');
+    const scout = await createTestScout(admin, 'Who4c');
+    scouts.push(scout);
+    const { data: adult } = await admin.from('people').select('id').eq('id', 82).single();
+    await admin.from('event_attendance').insert([
+      { calendar_entry_id: ev.calendarEntryId, person_id: scout.personId },
+      { calendar_entry_id: ev.calendarEntryId, person_id: adult!.id }
+    ]);
+    const rows = await loadAttendees(admin, ev.calendarEntryId);
+    expect(rows.find((r) => r.youth)?.display_name).toBeTruthy();
+    expect(rows.filter((r) => !r.youth)).toHaveLength(1);
+    await admin.from('event_attendance').delete().eq('calendar_entry_id', ev.calendarEntryId);
+  });
+});

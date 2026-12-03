@@ -37,3 +37,36 @@ $$;
 
 revoke all on function public.posts_history(bigint) from public, anon, authenticated;
 grant execute on function public.posts_history(bigint) to service_role;
+
+-- posts_start_recap(): "Write the recap" option (a) in one transaction (QA, 2026-12-02): the recap draft is inserted
+-- and the promo archived together, so a failure can't leave an orphan draft beside a live promo. The rules (dated,
+-- past its last day, not a troop meeting, not archived) are checked by the server action first; this re-checks the
+-- two that a race could break, and refuses with plain words.
+create or replace function public.posts_start_recap(p_entry bigint, p_title text, p_actor text, p_today date)
+returns bigint
+language plpgsql set search_path = public as $$
+declare
+  v_src public.calendar_entries%rowtype;
+  v_id bigint;
+begin
+  select * into v_src from public.calendar_entries where id = p_entry for update;
+  if not found then raise exception 'That post no longer exists.' using errcode = 'no_data_found'; end if;
+  if v_src.archived_at is not null then raise exception 'This post is already archived.' using errcode = 'check_violation'; end if;
+  if exists (select 1 from public.calendar_entries where recap_of = p_entry) then
+    raise exception 'This post already has a recap.' using errcode = 'unique_violation';
+  end if;
+
+  insert into public.calendar_entries
+    (title, is_dated, on_calendar, entry_date, status, category, description, details_md, hero_media_id, show_hero,
+     author_name, author_role, recap_of)
+  values
+    (p_title, false, false, p_today, 'draft', v_src.category, v_src.description, v_src.details_md, v_src.hero_media_id,
+     coalesce(v_src.show_hero, true), p_actor, 'leader', p_entry)
+  returning id into v_id;
+
+  update public.calendar_entries set archived_at = now(), archived_by = p_actor where id = p_entry;
+  return v_id;
+end $$;
+
+revoke all on function public.posts_start_recap(bigint, text, text, date) from public, anon, authenticated;
+grant execute on function public.posts_start_recap(bigint, text, text, date) to service_role;

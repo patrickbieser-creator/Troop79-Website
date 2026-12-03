@@ -9,10 +9,8 @@ import { recordAudit } from '@/lib/audit';
 import { CLONE_DROPPED_ENTRY_COLUMNS } from '@/lib/clone-entry-columns';
 import { revalidatePostPages } from '@/lib/revalidate-posts';
 import {
-  calendarEntryDependents,
   planCalendarEntryMerge,
   executeCalendarEntryMerge,
-  type CalendarEntryDependents,
   type CalendarEntryMergePlan
 } from '@/lib/calendar-admin';
 
@@ -506,63 +504,6 @@ export async function importCalendarEntries(
   });
   revalidateCalendar();
   return { ok: true, inserted: inserts.length, updated };
-}
-
-/**
- * Leader-only, matching every other destructive News & Events action.
- *
- * Same confirm=false dry-run pattern as deleteSlot/deleteQuestion in
- * events/actions.ts: a first call reports who/what is attached before
- * anything is destroyed, rather than deleting outright. Added 2026-08-20
- * after a deleted duplicate entry orphaned its ledger credit (SET NULL,
- * survives but unlinked) while its attendance vanished (CASCADE) — the
- * orphaned credit then read as a stray duplicate in the Advancement Ledger and
- * got deleted for real. See calendarEntryDependents() for the FK asymmetry
- * this exists to surface before it fires.
- */
-export async function deleteCalendarEntry(
-  id: number,
-  confirm = false
-): Promise<ActionResult & { needsConfirm?: boolean; dependents?: CalendarEntryDependents }> {
-  await requireCapability('posts.write');
-  const supabase = createAdminClient();
-
-  if (!confirm) {
-    const dependents = await calendarEntryDependents(supabase, id);
-    if (dependents.attendanceCount > 0 || dependents.creditCount > 0) {
-      const parts: string[] = [];
-      if (dependents.attendanceCount > 0) {
-        parts.push(
-          `${dependents.attendanceCount} attendance ${dependents.attendanceCount === 1 ? 'record' : 'records'}`
-        );
-      }
-      if (dependents.creditCount > 0) {
-        parts.push(`${dependents.creditCount} ledger ${dependents.creditCount === 1 ? 'credit' : 'credits'}`);
-      }
-      return {
-        ok: false,
-        needsConfirm: true,
-        dependents,
-        error:
-          `${parts.join(' and ')} reference this entry: ${dependents.names.join(', ')}. ` +
-          `Attendance is deleted outright; ledger credit survives but loses its link to this event ` +
-          `and drops off the reconciliation audit. If this is a duplicate of another entry, reassign ` +
-          `or re-run Roll Call on the real one first rather than deleting this one blind.`
-      };
-    }
-  }
-
-  const { error } = await supabase.from('calendar_entries').delete().eq('id', id);
-  if (error) return { ok: false, error: error.message };
-  await recordAudit({
-    area: 'calendar',
-    action: 'delete',
-    entityType: 'calendar_entry',
-    entityId: id,
-    summary: `Deleted calendar entry #${id}`
-  });
-  revalidateCalendar();
-  return { ok: true };
 }
 
 /**
