@@ -56,6 +56,8 @@ async function uniqueSlug(sb: ReturnType<typeof createAdminClient>, wanted: stri
 /** The database's refusals (calendar_entries_post_rules) already read plainly; one gets a next step. */
 function plainError(message: string): string {
   if (/meeting category needs a date\.$/i.test(message)) return 'The meeting category needs a date. Change the category first.';
+  // Two saves of the same title at once: the slug was free when checked and taken by the time it was written (QA N2).
+  if (/calendar_entries_slug_key/.test(message)) return 'Another post took that web address a moment ago. Save again and this post gets the next free one.';
   return message;
 }
 

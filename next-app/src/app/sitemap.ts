@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next';
 import { createAdminClient } from '@/lib/supabase/server';
 import { fetchAllRows } from '@/lib/supabase/paginate';
 import { siteUrl } from '@/lib/site-url';
+import { centralToday } from '@/lib/dates';
 import { buildSitemap, loadSeoSettings, resolveSeo, seoFlagOn, type SitemapInput } from '@/lib/seo';
 
 /**
@@ -33,9 +34,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [settings, events, categories, meritBadges, ranks, scouts] = await Promise.all([
     loadSeoSettings(supabase),
     // Every PUBLISHED post with a public page: events (on the calendar or not) and stories, but not an archived story
-    // (its page is the archive's, as the old articles_public view had it).
+    // (its page is the archive's, as the old articles_public view had it), nor one past its auto-archive day.
     fetchAllRows<{ slug: string; updated_at: string | null }>((from, to) =>
-      supabase.from('calendar_entries').select('slug, updated_at').eq('status', 'published').or('is_dated.eq.true,archived_at.is.null').order('id').range(from, to)
+      supabase
+        .from('calendar_entries')
+        .select('slug, updated_at')
+        .eq('status', 'published')
+        .or(`is_dated.eq.true,and(archived_at.is.null,or(auto_archive_at.is.null,auto_archive_at.gt.${centralToday()}))`)
+        .order('id')
+        .range(from, to)
     ),
     fetchAllRows<{ slug: string }>((from, to) =>
       supabase.from('calendar_categories').select('slug').order('slug').range(from, to)

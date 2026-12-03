@@ -1,5 +1,6 @@
-import { notFound, permanentRedirect } from 'next/navigation';
-import { loadPostSlug } from '@/lib/post-lookup';
+import { notFound, permanentRedirect, redirect } from 'next/navigation';
+import { actorHas, resolveAdminActor } from '@/lib/admin-actor';
+import { loadPostSlugForRedirect } from '@/lib/post-lookup';
 import { postSignupPath, withQuery } from '@/lib/post-paths';
 
 /**
@@ -15,9 +16,13 @@ export default async function OldEventSignupPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { id } = await params;
-  const n = Number(id);
-  if (!Number.isInteger(n) || n <= 0) notFound();
-  const slug = await loadPostSlug(n);
-  if (!slug) notFound();
-  permanentRedirect(withQuery(postSignupPath(slug), await searchParams));
+  if (!/^\d+$/.test(id)) notFound();
+  const post = await loadPostSlugForRedirect(Number(id));
+  if (!post) notFound();
+  const to = withQuery(postSignupPath(post.slug), await searchParams);
+  if (post.published) permanentRedirect(to);
+  // Unpublished: its slug is built from its title, so only a posts editor may see it, and the redirect is temporary
+  // (a draft's slug can still change).
+  if (!actorHas(await resolveAdminActor(), 'posts.write')) notFound();
+  redirect(to);
 }

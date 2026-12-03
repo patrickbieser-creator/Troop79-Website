@@ -23,22 +23,8 @@ describe('articles became posts', () => {
     expect(one(`select count(*) from public.articles a where (select count(*) from public.post_redirects r where r.old_article_id = a.id) <> 1;`)).toBe('0');
   });
 
-  // featured_order isn't compared: from Posts Phase 5 the Front page order panel renumbers the Headline queue on every
-  // Save (save_front_page), so it moves on from the articles copy by design.
-  it('EveryPost_CarriesItsArticlesContent', () => {
-    expect(
-      one(`select count(*) from public.articles a
-             join public.post_redirects r on r.old_article_id = a.id
-             join public.calendar_entries e on e.id = r.calendar_entry_id
-            where e.title is distinct from a.title or e.details_md is distinct from a.body
-               or e.description is distinct from a.excerpt or e.hero_media_id is distinct from a.hero_media_id
-               or e.show_hero is distinct from a.show_hero or e.status is distinct from a.status
-               or e.author_name is distinct from a.author_name or e.author_role is distinct from a.author_role
-               or e.published_at is distinct from a.published_at or e.featured is distinct from a.featured
-               or e.archived_at is distinct from a.archived_at
-               or e.auto_archive_at is distinct from a.auto_archive_at;`)
-    ).toBe('0');
-  });
+  // EveryPost_CarriesItsArticlesContent is retired (2026-12-03): the posts are edited and archived as posts now (post
+  // 159 was archived after the copy), so matching the frozen articles copy is no longer an invariant.
 
   it('EveryMigratedPost_IsAnUndatedStoryOffTheCalendar', () => {
     expect(one(`select count(*) from public.post_redirects r join public.calendar_entries e on e.id = r.calendar_entry_id where e.is_dated or e.on_calendar;`)).toBe('0');

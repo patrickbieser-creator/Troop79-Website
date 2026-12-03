@@ -97,9 +97,10 @@ describe('an undated post cannot own a dependent row', () => {
     ['financial_transactions', 'calendar_entry_id'],
     ['reimbursement_requests', 'calendar_entry_id'],
     ['mm_menus', 'calendar_entry_id'],
-    ['health_reminders_sent', 'event_id']
+    ['health_reminders_sent', 'event_id'],
+    ['event_resources', 'calendar_entry_id']
   ])('UndatedPost_CannotOwnA_%s_Row', (table, col) => {
-    // No semicolon after \gset: psql would read it as part of the variable prefix.
+    // No semicolon after \\gset: psql would read it as part of the variable prefix.
     const run = inTx(`${undated()}\ninsert into public.${table} (${col}) values (:e_id);`);
     expect(run.out).toMatch(/has no date/);
   });
@@ -110,6 +111,35 @@ describe('an undated post cannot own a dependent row', () => {
       insert into public.event_signups (calendar_entry_id, deadline) values (:e_id, timestamptz '2031-04-25 21:00-05');
       update public.calendar_entries set is_dated = false, on_calendar = false where id = :e_id;`);
     expect(run.out).toMatch(/still has/);
+  });
+
+  // QA W4: the parent side, one dependent at a time. The row goes in with triggers off and every NOT NULL dropped (all
+  // rolled back), so the test needs no table's full shape; the date removal then runs with triggers on.
+  it.each([
+    ['event_signups', 'calendar_entry_id', 'a signup'],
+    ['meetings', 'calendar_entry_id', 'an agenda'],
+    ['event_attendance', 'calendar_entry_id', 'attendance'],
+    ['ledger_entries', 'calendar_entry_id', 'ledger credit'],
+    ['event_card_payments', 'calendar_entry_id', 'card payments'],
+    ['financial_transactions', 'calendar_entry_id', 'money'],
+    ['reimbursement_requests', 'calendar_entry_id', 'reimbursements'],
+    ['mm_menus', 'calendar_entry_id', 'a menu'],
+    ['health_reminders_sent', 'event_id', 'health reminders'],
+    ['event_resources', 'calendar_entry_id', 'resource links']
+  ])('ADatedEntry_CannotLoseItsDate_WhileItHas_%s', (table, col, label) => {
+    const run = inTx(`
+      insert into public.calendar_entries (entry_date, category, title) values (date '2031-05-01', 'Scout News', 'ZZVITEST dependent') returning id \\gset e_
+      do $$ declare c record; begin
+        for c in select attname from pg_attribute where attrelid = 'public.${table}'::regclass and attnum > 0 and attnotnull and not attisdropped
+                   and attname not in ('id', '${col}') loop
+          execute format('alter table public.${table} alter column %I drop not null', c.attname);
+        end loop;
+      end $$;
+      set local session_replication_role = replica;
+      insert into public.${table} (${col}) values (:e_id);
+      set local session_replication_role = origin;
+      update public.calendar_entries set is_dated = false, on_calendar = false where id = :e_id;`);
+    expect(run.out).toContain(`This post still has ${label}, so it needs its date.`);
   });
 
   it('ADatedEntry_CanLoseItsDate_WhenNothingDependsOnIt', () => {
@@ -190,6 +220,39 @@ describe('slugs: filled by the database, unique, frozen once published', () => {
       insert into public.calendar_entries (entry_date, category, title, status) values (date '2031-05-01', 'Social Event', 'ZZVITEST Draft', 'draft') returning id \\gset e_
       update public.calendar_entries set slug = 'zzvitest-renamed' where id = :e_id returning slug;`);
     expect(run.out).toMatch(/^zzvitest-renamed$/m);
+  });
+
+  // QA N3: a slug named by hand meets the same rule as a generated one.
+  it('AHandSetSlug_CannotBeAReservedWord', () => {
+    const run = inTx(`insert into public.calendar_entries (entry_date, category, title, slug) values (date '2031-05-01', 'Social Event', 'ZZVITEST x', 'admin');`);
+    expect(run.out).toMatch(/"admin" is taken or reserved/);
+  });
+
+  it('ADraftSlug_CannotBeRenamedToAnOldArticleAddress', () => {
+    const run = inTx(`
+      insert into public.calendar_entries (entry_date, category, title, status) values (date '2031-05-01', 'Social Event', 'ZZVITEST Draft', 'draft') returning id \\gset e_
+      insert into public.calendar_entries (entry_date, category, title, status) values (date '2031-05-01', 'Social Event', 'ZZVITEST Owner', 'draft') returning id \\gset o_
+      insert into public.post_redirects (old_article_id, old_slug, calendar_entry_id) values (-424242, 'zzvitest-old-article', :o_id);
+      update public.calendar_entries set slug = 'zzvitest-old-article' where id = :e_id;`);
+    expect(run.out).toMatch(/is taken or reserved/);
+  });
+
+  // QA N1: the old article addresses come from post_redirects (kept forever), not the articles table.
+  it('AnOldArticleAddress_IsNotGivenToANewPost', () => {
+    const run = inTx(`
+      insert into public.calendar_entries (entry_date, category, title, status) values (date '2031-05-01', 'Social Event', 'ZZVITEST Owner', 'draft') returning id \\gset o_
+      update public.calendar_entries set slug = 'zzvitest-owner-elsewhere' where id = :o_id;
+      insert into public.post_redirects (old_article_id, old_slug, calendar_entry_id) values (-424243, 'zzvitest-was-an-article', :o_id);
+      insert into public.calendar_entries (entry_date, category, title) values (date '2031-05-01', 'Social Event', 'ZZVITEST Was An Article') returning slug;`);
+    expect(run.out).toMatch(/^zzvitest-was-an-article-2031$/m);
+  });
+
+  it('APost_MayKeepTheOldArticleAddressThatIsItsOwn', () => {
+    const run = inTx(`
+      insert into public.calendar_entries (entry_date, category, title, status, slug) values (date '2031-05-01', 'Social Event', 'ZZVITEST Mine', 'draft', 'zzvitest-mine') returning id \\gset o_
+      insert into public.post_redirects (old_article_id, old_slug, calendar_entry_id) values (-424244, 'zzvitest-mine', :o_id);
+      update public.calendar_entries set title = 'ZZVITEST Mine, renamed' where id = :o_id returning slug;`);
+    expect(run.out).toMatch(/^zzvitest-mine$/m);
   });
 
   it('EveryEntry_HasAUniqueSlug', () => {

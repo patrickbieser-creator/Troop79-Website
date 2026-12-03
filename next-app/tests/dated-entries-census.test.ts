@@ -60,7 +60,7 @@ const ALLOWED: Record<string, { count: number; why: string }> = {
     count: 5,
     why: 'archive, delete and the recap fork: BY-ID reads and WRITEs of one post, and its recap by recap_of'
   },
-  'lib/post-lookup.ts': { count: 4, why: 'BY-ID / by slug: one post, or the slugs for known ids' },
+  'lib/post-lookup.ts': { count: 5, why: 'BY-ID / by slug: one post, or the slugs for known ids; the old /events/<id> redirect reads status too' },
   'lib/post-recap-links.ts': { count: 2, why: 'BY-ID: a recap by recap_of, and the post it recaps' },
   'lib/signup-confirmation-send.ts': { count: 1, why: 'BY-ID' }
 };

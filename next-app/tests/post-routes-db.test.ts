@@ -8,12 +8,23 @@ vi.mock('@/lib/supabase/server', async () => {
 const redirects: string[] = [];
 vi.mock('next/navigation', () => ({
   permanentRedirect: (to: string) => {
-    redirects.push(to);
+    redirects.push(`308 ${to}`);
+    throw new Error('NEXT_REDIRECT');
+  },
+  redirect: (to: string) => {
+    redirects.push(`307 ${to}`);
     throw new Error('NEXT_REDIRECT');
   },
   notFound: () => {
     throw new Error('NEXT_NOT_FOUND');
   }
+}));
+
+// The visitor is anonymous unless a test signs in a posts editor.
+const editor = { signedIn: false };
+vi.mock('@/lib/admin-actor', () => ({
+  resolveAdminActor: async () => (editor.signedIn ? { id: 82 } : null),
+  actorHas: (actor: unknown, cap: string) => actor != null && cap === 'posts.write'
 }));
 
 import { loadPostIdBySlug, loadPostSlug } from '../src/lib/post-lookup';
@@ -28,24 +39,35 @@ import OldEventSignupPage from '../src/app/(public)/events/[id]/signup/page';
 const sb = adminClient();
 let id = 0;
 let slug = '';
+let draftId = 0;
+let draftSlug = '';
 
 beforeAll(async () => {
   const { data, error } = await sb
     .from('calendar_entries')
-    .insert({ entry_date: '2088-06-01', category: 'Day Activity / Outing', title: `ZZVITEST Post Routes ${process.pid}` })
+    .insert({ entry_date: '2088-06-01', category: 'Day Activity / Outing', title: `ZZVITEST Post Routes ${process.pid}`, status: 'published' })
     .select('id, slug')
     .single();
   if (error) throw new Error(error.message);
   id = data.id;
   slug = data.slug;
+  const draft = await sb
+    .from('calendar_entries')
+    .insert({ entry_date: '2088-06-02', category: 'Day Activity / Outing', title: `ZZVITEST Secret Draft ${process.pid}`, status: 'draft' })
+    .select('id, slug')
+    .single();
+  if (draft.error) throw new Error(draft.error.message);
+  draftId = draft.data.id;
+  draftSlug = draft.data.slug;
 });
 
 afterAll(async () => {
-  if (id) await sb.from('calendar_entries').delete().eq('id', id);
+  await sb.from('calendar_entries').delete().in('id', [id, draftId].filter(Boolean));
 });
 
-async function landing(run: () => Promise<unknown>): Promise<string> {
+async function landing(run: () => Promise<unknown>, asEditor = false): Promise<string> {
   redirects.length = 0;
+  editor.signedIn = asEditor;
   try {
     await run();
   } catch (e) {
@@ -73,7 +95,7 @@ describe('old /events/<id> addresses redirect permanently', () => {
     const to = await landing(() =>
       OldEventPage({ params: Promise.resolve({ id: String(id) }), searchParams: Promise.resolve({ from: 'bugle' }) })
     );
-    expect(to).toBe(`/posts/${slug}?from=bugle`);
+    expect(to).toBe(`308 /posts/${slug}?from=bugle`);
   });
 
   it('TheSignupPage_RedirectsToThePostsSignup_KeepingTheQuery', async () => {
@@ -83,7 +105,7 @@ describe('old /events/<id> addresses redirect permanently', () => {
         searchParams: Promise.resolve({ household: 'h41', saved: '1' })
       })
     );
-    expect(to).toBe(`/posts/${slug}/signup?household=h41&saved=1`);
+    expect(to).toBe(`308 /posts/${slug}/signup?household=h41&saved=1`);
   });
 
   it('AnUnknownId_IsNotFound', async () => {
@@ -98,5 +120,33 @@ describe('old /events/<id> addresses redirect permanently', () => {
       OldEventPage({ params: Promise.resolve({ id: 'winter-camp' }), searchParams: Promise.resolve({}) })
     );
     expect(to).toBe('404');
+  });
+
+  it('AnIdWithExtraCharacters_IsNotFound', async () => {
+    const to = await landing(() => OldEventPage({ params: Promise.resolve({ id: `${id}e0` }), searchParams: Promise.resolve({}) }));
+    expect(to).toBe('404');
+  });
+});
+
+/** QA W1: an unpublished post's slug is built from its title, so a redirect to it would leak the title. */
+describe('old /events/<id> addresses of an unpublished post', () => {
+  it('AVisitor_GetsNotFound_ForADraft', async () => {
+    const to = await landing(() => OldEventPage({ params: Promise.resolve({ id: String(draftId) }), searchParams: Promise.resolve({}) }));
+    expect(to).toBe('404');
+  });
+
+  it('AVisitor_GetsNotFound_ForADraftsSignup', async () => {
+    const to = await landing(() =>
+      OldEventSignupPage({ params: Promise.resolve({ id: String(draftId) }), searchParams: Promise.resolve({}) })
+    );
+    expect(to).toBe('404');
+  });
+
+  it('APostsEditor_IsSentOn_WithATemporaryRedirect', async () => {
+    const to = await landing(
+      () => OldEventPage({ params: Promise.resolve({ id: String(draftId) }), searchParams: Promise.resolve({}) }),
+      true
+    );
+    expect(to).toBe(`307 /posts/${draftSlug}`);
   });
 });

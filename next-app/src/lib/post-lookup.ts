@@ -2,13 +2,21 @@ import 'server-only';
 import { createAdminClient } from '@/lib/supabase/server';
 
 /**
- * Slug ↔ id for a post (Plans/Posts.md, Phase 2). Neither filters on status: the post page applies its own published
- * rule (a draft 404s there), and an old /events/<id> link should land on the same answer the post page gives.
+ * Slug ↔ id for a post (Plans/Posts.md, Phase 2). These don't filter on status: callers apply their own published rule.
+ * A public redirect must use loadPostSlugForRedirect, or an unpublished post's title leaks through its slug.
  */
 export async function loadPostIdBySlug(slug: string): Promise<number | null> {
   const { data, error } = await createAdminClient().from('calendar_entries').select('id').eq('slug', slug).maybeSingle();
   if (error) throw new Error(`post lookup by slug: ${error.message}`);
   return (data?.id as number | undefined) ?? null;
+}
+
+/** For an old /events/<id> address: the post's slug and whether it is published. The redirect pages show an unpublished
+ *  post's address only to a posts editor (a visitor gets not-found, as the old event page gave), and never cache it. */
+export async function loadPostSlugForRedirect(id: number): Promise<{ slug: string; published: boolean } | null> {
+  const { data, error } = await createAdminClient().from('calendar_entries').select('slug, status').eq('id', id).maybeSingle();
+  if (error) throw new Error(`post lookup by id: ${error.message}`);
+  return data ? { slug: data.slug as string, published: data.status === 'published' } : null;
 }
 
 export async function loadPostSlug(id: number): Promise<string | null> {
