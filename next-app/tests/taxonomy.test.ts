@@ -4,7 +4,7 @@ import { adminClient } from './helpers/admin-client';
 /**
  * ONE taxonomy (Patrick, 2026-08-21: "One taxonomy for both, please"):
  * calendar_categories is the vocabulary for events, photo albums, news
- * articles (article_categories) and — optionally — library resources. The
+ * stories (calendar_entries.category) and — optionally — library resources. The
  * old tags/article_tags are gone. Requires local Supabase.
  */
 describe('one taxonomy — schema (db)', () => {
@@ -26,7 +26,7 @@ describe('one taxonomy — schema (db)', () => {
   });
 
   // Posts Phase 3: a story is an undated post with ONE category (decision 3) — calendar_entries.category, the same FK
-  // events use. article_categories is read-only until Phase 6 drops it.
+  // events use. article_categories was dropped in Phase 6.
   it('AStorysCategory_RenamesCascade_AndDeleteIsBlockedWhileInUse', async () => {
     const admin = adminClient();
     const label = 'ZZVITEST Taxonomy Cat';

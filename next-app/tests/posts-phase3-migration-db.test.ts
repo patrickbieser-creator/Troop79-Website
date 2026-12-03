@@ -1,12 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 
 /**
  * Posts Phase 3 (Plans/Posts.md): every news article became an undated post with the same content, and every old
  * article id and slug maps to its post (post_redirects, permanent). `articles` is read-only through the soak, except
- * the two changes foreign keys make. Read-only checks, and writes inside rolled-back transactions.
+ * the two changes foreign keys make. Read-only checks, and writes inside rolled-back transactions. The category
+ * backfill check and the re-run check retired with article_categories (Posts Phase 6, B33): the migration reads it.
  */
 function psql(sql: string): { ok: boolean; out: string } {
   try {
@@ -64,20 +63,6 @@ describe('articles became posts', () => {
     ).toBe('0');
   });
 
-  it('AnArticleWithNoCategory_BecomesScoutNews', () => {
-    expect(
-      one(`select count(*) from public.articles a join public.post_redirects r on r.old_article_id = a.id
-             join public.calendar_entries e on e.id = r.calendar_entry_id
-            where a.type = 'news' and not exists (select 1 from public.article_categories c where c.article_id = a.id)
-              and e.category <> 'Scout News';`)
-    ).toBe('0');
-  });
-
-  it('RunningTheMigrationAgain_CopiesNothing', () => {
-    const sql = readFileSync(join(__dirname, '..', 'supabase', 'migrations', '20270111100000_posts_phase3_articles.sql'), 'utf8');
-    const run = psql(`begin;\nselect count(*) as before from public.calendar_entries \\gset\n${sql}\nselect count(*) - :before from public.calendar_entries;\nrollback;`);
-    expect(run.out.trim().split('\n').filter((l) => /^-?\d+$/.test(l)).pop()).toBe('0');
-  });
 });
 
 describe('articles are read-only through the soak', () => {

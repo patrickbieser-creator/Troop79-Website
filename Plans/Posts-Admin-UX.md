@@ -1,6 +1,7 @@
 # Posts Admin UX: One Editor That Grows, Feature Pills, Two-List Front Page Order
 
-**Status:** Designed (prototypes approved by Patrick, 2026-12-02); building the order of work from 2026-12-02
+**Status:** Built and shipped 2026-12-02 (order of work steps 1–8, decisions B1–B33). Waiting on the soak: the
+`articles` drop and the legacy home columns (B33).
 **Started:** 2026-12-02
 **Priority:** High (it shapes Posts Phase 4e and Phase 5)
 **Builds on:** Plans/Posts.md (decisions 1–20). This plan changes no decision there. It settles how the admin
@@ -178,22 +179,22 @@ Top to bottom:
 
 ## Acceptance Criteria
 
-- [ ] One editor serves every stage; nothing routes between `/admin/news/articles/[id]` and
+- [x] One editor serves every stage; nothing routes between `/admin/news/articles/[id]` and
       `/admin/calendar/[id]` any more (Posts Phase 4e).
-- [ ] The growth strip shows the right step and next-step button at every stage, and every button does what its
+- [x] The growth strip shows the right step and next-step button at every stage, and every button does what its
       label says without leaving the post.
-- [ ] "+ Add a date" works inside the form with no save-first warning and no page change.
-- [ ] The editor keeps every feature in Posts.md's parity inventory; nothing on the Post tab is lost compared
+- [x] "+ Add a date" works inside the form with no save-first warning and no page change.
+- [x] The editor keeps every feature in Posts.md's parity inventory; nothing on the Post tab is lost compared
       with `prototypes/posts/admin-new-post.html`.
-- [ ] Every row in the Posts list shows its features in seven aligned slots, each opening its tab.
-- [ ] The All tab lists every post that isn't archived.
-- [ ] The Headline queue reproduces today's headline handoff exactly (Posts.md acceptance: same posts, same
+- [x] Every row in the Posts list shows its features in seven aligned slots, each opening its tab.
+- [x] The All tab lists every post that isn't archived.
+- [x] The Headline queue reproduces today's headline handoff exactly (Posts.md acceptance: same posts, same
       handoff).
-- [ ] In Other News runs in date order until a leader drags it, and "Back to date order" restores the default.
-- [ ] A post moved by hand still leaves the home page on its Show until date.
-- [ ] A queued headline that can never show is flagged before saving.
-- [ ] Moving a post in the editor and in the list changes the same stored order.
-- [ ] No pin control exists anywhere.
+- [x] In Other News runs in date order until a leader drags it, and "Back to date order" restores the default.
+- [x] A post moved by hand still leaves the home page on its Show until date.
+- [x] A queued headline that can never show is flagged before saving.
+- [x] Moving a post in the editor and in the list changes the same stored order.
+- [x] No pin control exists anywhere.
 
 ## Test Plan
 
@@ -402,6 +403,16 @@ Each ships on its own, and each one puts in place what the next one needs:
   Phase 6 contract must move the Posts list's row-menu toggles (`setFeatured`, `setEntryPromoted`) to
   `home_placement` before the legacy columns go. `posts-phase3-migration-db` no longer compares `featured_order`
   (the panel renumbers it by design).
+- **B33. Step 8 (migration 20270116100000) contracts only what nothing live reads:** the posts.write grant re-run,
+  the old `calendar.write` / `news.write` rows deleted, the CHECK narrowed (B2's order), and `article_categories`
+  dropped. Two Phase 3 migration checks retired with the table (the category backfill check and the re-run check,
+  which needs the table); every other Phase 3 check stays through the soak. **Left for after the soak (not done):**
+  the guarded drop of `articles` and `post_redirects`' dependence on it, and the legacy home columns (`featured`,
+  `show_on_homepage`, the mirror trigger, `orderFrontPage`), which first needs the Posts list's row-menu toggles
+  (`setFeatured`, `setEntryPromoted`) moved to `home_placement` (B32).
+  Once this is on production, rolling the app back to a deploy older than 2026-12-02's step 1 would lock out every
+  leader (no old-right rows left); the nightly production-to-local sync should run only after the push, so local
+  never takes a pre-cleanup dump.
 
 ## Notes
 

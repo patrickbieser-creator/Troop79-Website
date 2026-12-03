@@ -470,6 +470,8 @@ Written before the implementation steps by design. Test names follow `{Persona}_
      auto-archive, category) so /admin/news/articles retires; "New event with a date" goes.
 6. **Phase 5, home page:** the unified order and age-off rules.
 7. **Phase 6, cleanup:** drop `article_categories`; after a soak, the guarded drop of `articles`.
+   `article_categories` and the retired `calendar.write` / `news.write` rights were dropped 2026-12-02
+   (migration 20270116100000, Posts-Admin-UX B33); the `articles` drop and the legacy home columns wait for the soak.
 
 Migrations wait on a branch until Patrick says ship (D-404).
 

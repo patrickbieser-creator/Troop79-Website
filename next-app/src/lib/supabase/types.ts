@@ -351,8 +351,9 @@ export interface Media {
 }
 
 /* `Tag` is gone (2026-08-21): news shares the ONE taxonomy with calendar
-   entries — calendar_categories, joined via article_categories. See
-   lib/news-feed NewsCategory. */
+   entries — calendar_categories; a story's one category is
+   calendar_entries.category (Posts Phase 3; article_categories dropped in
+   Phase 6). See lib/news-feed NewsCategory. */
 
 /*
  * The CalendarCategory union that used to stand here is gone (D-082):

@@ -1136,7 +1136,7 @@ export async function promoteScoutToAdult(formData: FormData): Promise<Result> {
 }
 
 // ── Tags ── gone (2026-08-21): news shares the ONE taxonomy with the
-// calendar — manage categories above; article_categories joins to them.
+// calendar — manage categories above; a story's category is calendar_entries.category.
 
 // ── Internal Requirement Codes (top-level rows) ─────────────────────────────
 
