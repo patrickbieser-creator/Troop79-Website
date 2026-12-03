@@ -26,7 +26,8 @@ export function ActionsMenu({
   onAction,
   ariaLabel,
   placeholder = 'Actions…',
-  disabled
+  disabled,
+  compact = false
 }: {
   options: ActionsMenuOption[];
   onAction: (value: string) => void;
@@ -34,10 +35,13 @@ export function ActionsMenu({
   placeholder?: string;
   /** Disables the whole menu (e.g. while a transition is pending). */
   disabled?: boolean;
+  /** A row's ⋯ menu: the closed control stays narrow; a native select otherwise grows to its longest option
+   *  (the Posts list's Actions column was 210px wide, 2026-12-02). The open list still shows every label. */
+  compact?: boolean;
 }) {
   return (
     <select
-      className={styles.select}
+      className={compact ? `${styles.select} ${styles.compact}` : styles.select}
       value=""
       aria-label={ariaLabel}
       disabled={disabled}

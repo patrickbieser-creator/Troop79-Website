@@ -7,6 +7,7 @@ const deletePost = vi.fn();
 const archivePost = vi.fn();
 const writeRecap = vi.fn();
 const push = vi.fn();
+const setEntryPromoted = vi.fn();
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ refresh: vi.fn(), push }),
   usePathname: () => '/admin/posts',
@@ -23,7 +24,7 @@ vi.mock('../src/app/admin/(workspace)/calendar/actions', () => ({
   cloneCalendarEntry: vi.fn(),
   createCalendarEntry: vi.fn(),
   mergeCalendarEntries: vi.fn(),
-  setEntryPromoted: vi.fn(),
+  setEntryPromoted: (...a: unknown[]) => setEntryPromoted(...a),
   updateCalendarEntry: vi.fn()
 }));
 vi.mock('../src/app/admin/(workspace)/news/articles/actions', () => ({
@@ -70,12 +71,14 @@ function row(over: Partial<PostRowVM>): PostRowVM {
     signupStatus: null,
     attendance: null,
     going: null,
+    moneyRows: 0,
+    recapId: null,
     ...over
   } as PostRowVM;
 }
 
 function renderList(rows: PostRowVM[]) {
-  const counts = { drafts: 0, proposed: 0, news: 0, upcoming: 0, past: rows.length, archived: 0 };
+  const counts = { all: rows.length, drafts: 0, proposed: 0, news: 0, upcoming: 0, past: rows.length, archived: 0 };
   render(
     <PostsList
       rows={rows}
@@ -88,8 +91,12 @@ function renderList(rows: PostRowVM[]) {
       meetingsHidden={0}
       sort="when"
       dir="desc"
-      categories={[]}
+      categories={[
+        { label: 'Campout / Overnight', color: '#000', sort_order: 1, behavior: null, template: null, credit_kind: null },
+        { label: 'Troop Meeting', color: '#000', sort_order: 2, behavior: 'meeting', template: 'meeting', credit_kind: null }
+      ] as never}
       newOpen={false}
+      today="2026-12-02"
     />
   );
 }
@@ -137,6 +144,11 @@ describe('Posts list — designed delete and recap (Posts 4c)', () => {
     expect(upcoming).toBeNull();
   });
 
+  it('Leader_IsNotOfferedARecap_ForATroopMeeting', () => {
+    renderList([row({ title: 'Troop Meeting', category: 'Troop Meeting' })]);
+    expect(within(menu(/Actions for Troop Meeting/)).queryByRole('option', { name: 'Write the recap…' })).toBeNull();
+  });
+
   it('Leader_StartsTheRecap_AndLandsOnTheDraft', async () => {
     writeRecap.mockResolvedValue({ ok: true, id: 99 });
     const user = userEvent.setup();
@@ -155,5 +167,18 @@ describe('Posts list — designed delete and recap (Posts 4c)', () => {
     await user.click(screen.getByRole('radio', { name: /Archive only/ }));
     await user.click(screen.getByRole('button', { name: 'Archive it' }));
     expect(writeRecap).toHaveBeenCalledWith(7, 'archive');
+  });
+
+  it('Leader_PutsADatedPostOnTheHomePage_FromTheMenu', async () => {
+    setEntryPromoted.mockResolvedValue({ ok: true });
+    const user = userEvent.setup();
+    renderList([row({})]);
+    await user.selectOptions(menu(/Actions for HAT 2026/), 'home-on');
+    expect(setEntryPromoted).toHaveBeenCalledWith(7, true);
+  });
+
+  it('Leader_IsOfferedTakeOff_WhenThePostIsOnTheHomePage', () => {
+    renderList([row({ show_on_homepage: true })]);
+    expect(within(menu(/Actions for HAT 2026/)).queryByRole('option', { name: 'Take off the home page' })).not.toBeNull();
   });
 });

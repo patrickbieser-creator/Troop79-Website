@@ -25,14 +25,14 @@ export const metadata = {
 };
 
 /**
- * Each dated row's layers — agenda, signup, roll call, going — for the Status pills, the Going column and the stage
- * (an open signup is "Signups open"). The same three reads the Calendar list makes, restricted to this page's ids
- * (calendar_list_counts takes no argument; only this page's rows are kept from it). Stories have no layers.
+ * Each row's layers for the feature pills, the Going column and the stage (an open signup is "Signups open"). Agendas
+ * and signups by id; attendance, headcount, money rows and the recap from one page-scoped aggregate
+ * (posts_list_layers, step 4). Stories have no layers; their Home pill reads the row itself.
  */
 async function withLayers(sb: SupabaseClient, rows: PostsListRow[], today: string): Promise<PostRowVM[]> {
   const ids = rows.filter((r) => r.is_dated).map((r) => r.id);
   type Layer = { id: number; calendar_entry_id: number; status: string };
-  type Count = { calendar_entry_id: number; scouts: number; adults: number; going: number };
+  type Count = { calendar_entry_id: number; scouts: number; adults: number; going: number; money_rows: number; recap_id: number | null };
   let agendas: Layer[] = [];
   let signups: Layer[] = [];
   let counts: Count[] = [];
@@ -40,19 +40,18 @@ async function withLayers(sb: SupabaseClient, rows: PostsListRow[], today: strin
     const [a, s, c] = await Promise.all([
       sb.from('meetings').select('id, calendar_entry_id, status').in('calendar_entry_id', ids).is('archived_at', null),
       sb.from('event_signups').select('id, calendar_entry_id, status').in('calendar_entry_id', ids),
-      sb.rpc('calendar_list_counts')
+      sb.rpc('posts_list_layers', { p_ids: ids })
     ]);
     if (a.error) throw new Error(`Meeting layers failed to load: ${a.error.message}`);
     if (s.error) throw new Error(`Signup layers failed to load: ${s.error.message}`);
     if (c.error) throw new Error(`Post counts failed to load: ${c.error.message}`);
     agendas = (a.data ?? []) as Layer[];
     signups = (s.data ?? []) as Layer[];
-    const onPage = new Set(ids);
-    counts = ((c.data ?? []) as Count[]).filter((x) => onPage.has(x.calendar_entry_id));
+    counts = (c.data ?? []) as Count[];
   }
   const agendaBy = new Map(agendas.map((m) => [m.calendar_entry_id, m]));
   const signupBy = new Map(signups.map((m) => [m.calendar_entry_id, m]));
-  const countBy = new Map(counts.map((m) => [m.calendar_entry_id, m]));
+  const countBy = new Map(counts.map((m) => [Number(m.calendar_entry_id), m]));
 
   return rows.map((r) => {
     const agenda = r.is_dated ? agendaBy.get(r.id) : undefined;
@@ -79,7 +78,9 @@ async function withLayers(sb: SupabaseClient, rows: PostsListRow[], today: strin
       signupId: signup?.id ?? null,
       signupStatus: signup?.status ?? null,
       attendance: present > 0 ? { scouts: c!.scouts, adults: c!.adults } : null,
-      going: signup ? (c?.going ?? 0) : null
+      going: signup ? (c?.going ?? 0) : null,
+      moneyRows: c?.money_rows ?? 0,
+      recapId: c?.recap_id != null ? Number(c.recap_id) : null
     };
   });
 }
@@ -151,6 +152,7 @@ export default async function PostsPage({ searchParams }: { searchParams: Promis
         dir={state.dir}
         categories={categories}
         newOpen={state.newOpen}
+        today={today}
       />
 
       {list.total > 0 && (

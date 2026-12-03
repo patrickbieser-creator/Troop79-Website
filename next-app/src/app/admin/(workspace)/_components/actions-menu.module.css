@@ -20,3 +20,5 @@
   outline: none;
   border-color: var(--admin-navy);
 }
+/* compact: a row's ⋯ menu keeps a fixed narrow width instead of growing to its longest option (2026-12-02). */
+.compact { width: 52px; padding: 7px 6px; }

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { authorInitials, dateHover, dateLabel, goingLabel, statusPills, truncate } from '../src/lib/calendar-list';
+import { authorInitials, dateHover, dateLabel, goingLabel, PILL_COLUMNS, statusPills, truncate } from '../src/lib/calendar-list';
 
 /**
  * Admin calendar list row helpers (Patrick, 2026-08-24: the Roll Call list
@@ -57,48 +57,80 @@ describe('dateHover — weekday, time, note', () => {
   });
 });
 
-describe('statusPills', () => {
-  const base = { id: 7, on_calendar: true, agendaStatus: null, signupStatus: null, attendance: null };
+describe('statusPills — seven feature slots (Posts admin UX step 4)', () => {
+  const today = '2026-12-02';
+  const base = {
+    id: 7,
+    is_dated: true,
+    on_calendar: true,
+    featured: false,
+    show_on_homepage: false,
+    promo_end: null,
+    agendaStatus: null,
+    signupStatus: null,
+    attendance: null,
+    moneyRows: 0,
+    recapId: null
+  };
+  const slot = (row: Parameters<typeof statusPills>[0], key: string) => statusPills(row, today).find((p) => p.slot === key);
 
-  it('PlainOnCalendarEntry_HasNoPills', () => {
-    expect(statusPills(base)).toEqual([]);
+  it('Leader_SeesSevenSlots_InFixedOrder', () => {
+    expect(PILL_COLUMNS).toEqual(['home', 'calendar', 'signup', 'agenda', 'money', 'rollcall', 'recap']);
   });
 
-  it('OffCalendar_IsTheOnlyTimeOAppears_InRed', () => {
-    expect(statusPills({ ...base, on_calendar: false })).toEqual([
-      { letter: 'O', label: 'Off calendar — not published to the calendar or .ics feed', tone: 'off', href: null }
-    ]);
+  it('Leader_SeesCalendarWhenOn_AndOffCalWhenOff_BothGrey', () => {
+    expect(slot(base, 'calendar')).toMatchObject({ text: 'Calendar', tone: 'closed', href: null });
+    expect(slot({ ...base, on_calendar: false }, 'calendar')).toMatchObject({ text: 'Off cal.', tone: 'closed' });
   });
 
-  // Every pill opens the entry workbench on that layer's tab (Patrick,
-  // 2026-08-25: "calendar be the central point of activity") — no pill routes
-  // out to a standalone layer screen any more.
-  it('Agenda_PublishedIsGreen_DraftIsYellow_AndOpensTheAgendaTab', () => {
-    expect(statusPills({ ...base, agendaId: 3, agendaStatus: 'published' })[0]).toMatchObject({
-      letter: 'A', tone: 'live', href: '/admin/calendar/7?tab=agenda'
-    });
-    expect(statusPills({ ...base, agendaId: 3, agendaStatus: 'draft' })[0]).toMatchObject({ letter: 'A', tone: 'draft' });
+  it('Story_HasNoCalendarPill', () => {
+    expect(slot({ ...base, is_dated: false, on_calendar: false }, 'calendar')).toBeUndefined();
   });
 
-  it('Signup_OpenIsGreen_ClosedIsGrey_AndOpensTheSignupTab', () => {
-    expect(statusPills({ ...base, signupId: 9, signupStatus: 'open' })[0]).toMatchObject({
-      letter: 'S', tone: 'live', href: '/admin/calendar/7?tab=signup'
-    });
-    expect(statusPills({ ...base, signupId: 9, signupStatus: 'closed' })[0]).toMatchObject({ letter: 'S', tone: 'closed' });
+  it('Leader_SeesHeadline_ForAFeaturedPostOnTheHomePage', () => {
+    expect(slot({ ...base, featured: true, show_on_homepage: true }, 'home')).toMatchObject({ text: 'Headline', tone: 'info' });
+    expect(slot({ ...base, is_dated: false, featured: true }, 'home')).toMatchObject({ text: 'Headline', href: '/admin/news/articles/7' });
   });
 
-  it('RollCall_AppearsOnlyOnceTaken_WithTheCountInTheHover', () => {
-    expect(statusPills(base).some((p) => p.letter === 'R')).toBe(false);
-    const r = statusPills({ ...base, attendance: { scouts: 12, adults: 3 } }).find((p) => p.letter === 'R')!;
-    expect(r).toMatchObject({ tone: 'live', href: '/admin/calendar/7?tab=roll-call' });
+  it('Leader_SeesOtherNews_ForAPromotedDatedPost', () => {
+    expect(slot({ ...base, show_on_homepage: true }, 'home')).toMatchObject({ text: 'Other news', tone: 'info', href: '/admin/calendar/7' });
+  });
+
+  it('Leader_SeesEnded_WhenShowUntilHasPassed', () => {
+    expect(slot({ ...base, show_on_homepage: true, promo_end: '2026-11-30' }, 'home')).toMatchObject({ text: 'Ended', tone: 'closed' });
+  });
+
+  it('Leader_SeesNoHomePill_WhenNotOnTheHomePage', () => {
+    expect(slot(base, 'home')).toBeUndefined();
+  });
+
+  it('Signup_OpenGreen_DraftYellow_ClosedGrey_OpensTheSignupTab', () => {
+    expect(slot({ ...base, signupStatus: 'open' }, 'signup')).toMatchObject({ text: 'Signup', tone: 'live', href: '/admin/calendar/7?tab=signup' });
+    expect(slot({ ...base, signupStatus: 'draft' }, 'signup')).toMatchObject({ tone: 'draft' });
+    expect(slot({ ...base, signupStatus: 'closed' }, 'signup')).toMatchObject({ tone: 'closed' });
+  });
+
+  it('Agenda_PublishedGreen_DraftYellow_OpensTheAgendaTab', () => {
+    expect(slot({ ...base, agendaStatus: 'published' }, 'agenda')).toMatchObject({ text: 'Agenda', tone: 'live', href: '/admin/calendar/7?tab=agenda' });
+    expect(slot({ ...base, agendaStatus: 'draft' }, 'agenda')).toMatchObject({ tone: 'draft' });
+  });
+
+  it('Money_ShowsWhenThereAreMoneyRows_AndOpensTheMoneyTab', () => {
+    expect(slot(base, 'money')).toBeUndefined();
+    const m = slot({ ...base, moneyRows: 12 }, 'money')!;
+    expect(m).toMatchObject({ text: 'Money', tone: 'live', href: '/admin/calendar/7?tab=signup&view=money' });
+    expect(m.label).toContain('12');
+  });
+
+  it('RollCall_ShowsThePresentCount', () => {
+    expect(slot(base, 'rollcall')).toBeUndefined();
+    const r = slot({ ...base, attendance: { scouts: 12, adults: 3 } }, 'rollcall')!;
+    expect(r).toMatchObject({ text: 'Roll call 15', tone: 'live', href: '/admin/calendar/7?tab=roll-call' });
     expect(r.label).toContain('12 scouts + 3 adults');
   });
 
-  it('Order_IsAgendaSignupRollCallOffCalendar', () => {
-    const letters = statusPills({
-      ...base, on_calendar: false, agendaId: 1, agendaStatus: 'draft', signupId: 2, signupStatus: 'open', attendance: { scouts: 1, adults: 0 }
-    }).map((p) => p.letter);
-    expect(letters).toEqual(['A', 'S', 'R', 'O']);
+  it('Recap_ShowsOnAPromoWithARecap_AndOpensTheRecap', () => {
+    expect(slot({ ...base, recapId: 99 }, 'recap')).toMatchObject({ text: 'Recap', tone: 'live', href: '/admin/news/articles/99' });
   });
 });
 

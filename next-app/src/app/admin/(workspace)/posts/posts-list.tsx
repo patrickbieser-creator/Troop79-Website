@@ -13,9 +13,9 @@ import { Fragment, useEffect, useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { CalendarCategoryRow } from '@/lib/calendar-categories';
-import type { PostsListRow, PostsSort } from '@/lib/posts-list';
-import type { PostTab, StageKey } from '@/lib/post-stage';
-import { dateHover, dateLabel, goingLabel } from '@/lib/calendar-list';
+import type { ListTab, PostsListRow, PostsSort } from '@/lib/posts-list';
+import type { StageKey } from '@/lib/post-stage';
+import { authorInitials, dateHover, dateLabel, goingLabel } from '@/lib/calendar-list';
 import { postPath } from '@/lib/post-paths';
 import { fmtDate } from '@/lib/format-date';
 import { useUrlSearch } from '../_components/use-url-search';
@@ -54,6 +54,10 @@ export interface PostRowVM extends PostsListRow {
   signupStatus: string | null;
   attendance: { scouts: number; adults: number } | null;
   going: number | null;
+  /** Live money rows in the post's money scope (the Money pill). */
+  moneyRows: number;
+  /** The post written as this one's recap (the Recap pill). */
+  recapId: number | null;
 }
 
 const STAGE_TONE: Record<StageKey, BadgeVariant> = {
@@ -68,7 +72,8 @@ const STAGE_TONE: Record<StageKey, BadgeVariant> = {
 };
 
 /** "Nothing here yet" — the empty state carries what the tab is for. "Nothing matches" is separate. */
-const EMPTY: Record<PostTab, string> = {
+const EMPTY: Record<ListTab, string> = {
+  all: 'No posts yet. New post starts one.',
   drafts: 'No drafts. New post starts one.',
   proposed: 'Nothing waiting. Stories families and scouts send in land here.',
   news: 'No news posts yet.',
@@ -83,8 +88,8 @@ interface Props {
   rows: PostRowVM[];
   /** The page's query, so tab links keep the search and category. */
   sp: PostsSearchParams;
-  tab: PostTab;
-  counts: Record<PostTab, number>;
+  tab: ListTab;
+  counts: Record<ListTab, number>;
   q: string;
   category: string;
   meetings: boolean;
@@ -93,6 +98,8 @@ interface Props {
   dir: 'asc' | 'desc';
   categories: CalendarCategoryRow[];
   newOpen: boolean;
+  /** Central calendar day, from the server, for the Home pill's "Ended". */
+  today: string;
 }
 
 export function PostsList({
@@ -107,7 +114,8 @@ export function PostsList({
   sort,
   dir,
   categories,
-  newOpen
+  newOpen,
+  today
 }: Props) {
   const router = useRouter();
   const { setText, push, inputProps } = useUrlSearch({ path: POSTS_PATH, q, resetPage: true, keepScroll: true });
@@ -150,6 +158,7 @@ export function PostsList({
   }, [del]);
 
   const filtering = q !== '' || category !== '';
+  const meetingLabels = new Set(categories.filter((c) => c.behavior === 'meeting').map((c) => c.label));
 
   /** Failures render inline on the row, never in an alert you must dismiss before you can see which row it was. */
   function run(row: PostRowVM, action: () => Promise<Result & { id?: number }>, after?: (id?: number) => void) {
@@ -190,6 +199,12 @@ export function PostsList({
         return run(row, () => archivePost(row.id));
       case 'unarchive':
         return run(row, () => unarchivePost(row.id));
+      // The quick home switch moved from its own column into the menu (the Home pill shows the state; B14).
+      case 'home-on':
+      case 'home-off': {
+        const on = action === 'home-on';
+        return run(row, () => (row.is_dated ? setEntryPromoted(row.id, on) : setFeatured(row.id, on, row.featured_order ?? 0)));
+      }
       case 'recap':
         setRowErr(null);
         return setRecapFor(row);
@@ -225,6 +240,14 @@ export function PostsList({
       router.refresh();
     });
   }
+
+  // All is five tab queries laid end to end, each in its own order, so it has no column sort (step 4).
+  const header = (label: string, key: PostsSort, className?: string) =>
+    tab === 'all' ? (
+      <th className={className}>{label}</th>
+    ) : (
+      <SortHeader label={label} colKey={key} sortKey={sort} sortDir={dir} toggle={toggleSort} className={className} />
+    );
 
   function toggleSort(key: PostsSort) {
     const next = sort === key ? (dir === 'asc' ? 'desc' : 'asc') : 'asc';
@@ -264,7 +287,7 @@ export function PostsList({
             </option>
           ))}
         </select>
-        {tab === 'upcoming' && (
+        {(tab === 'upcoming' || tab === 'all') && (
           <>
             <label className={styles.check}>
               <input type="checkbox" checked={meetings} onChange={(e) => push({ meetings: e.target.checked ? '1' : null })} />
@@ -279,22 +302,29 @@ export function PostsList({
         )}
       </div>
 
+      {/* The four tones, once, above the table (plan: "a key above the table explains the four tones"). */}
+      <p className={`${styles.pillKey} ${styles.hideMd}`}>
+        Features:
+        <span className={`${calendarStyles.pill} ${calendarStyles.pillLive}`}>live</span>
+        <span className={`${calendarStyles.pill} ${calendarStyles.pillDraft}`}>draft</span>
+        <span className={`${calendarStyles.pill} ${calendarStyles.pillClosed}`}>closed or not showing</span>
+        <span className={`${calendarStyles.pill} ${calendarStyles.pillInfo}`}>home page</span>
+      </p>
       <div className={styles.tableWrap} role="tabpanel">
         <table className={styles.table}>
           <thead>
             <tr>
-              <SortHeader label="When" colKey="when" sortKey={sort} sortDir={dir} toggle={toggleSort} />
-              <SortHeader label="Title" colKey="title" sortKey={sort} sortDir={dir} toggle={toggleSort} />
-              <SortHeader label="Category" colKey="category" sortKey={sort} sortDir={dir} toggle={toggleSort} className={styles.hideMd} />
+              {header("When", "when")}
+              {header("Title", "title")}
+              {header("Category", "category", styles.hideLg)}
               <th className={styles.hideSm}>Stage</th>
               <th className={styles.hideMd}>
-                Status <HelpBadge id="calendar.status" />
+                Features <HelpBadge id="calendar.status" />
               </th>
               <th className={`${styles.numCell} ${styles.hideMd}`}>
                 Going <HelpBadge id="calendar.going" />
               </th>
-              <SortHeader label="Author" colKey="author" sortKey={sort} sortDir={dir} toggle={toggleSort} className={styles.hideMd} />
-              <th className={styles.hideMd}>Home page</th>
+              {header("Author", "author", styles.hideXl)}
               <th className={styles.actionsCell}>
                 <span className={styles.srOnly}>Actions</span>
               </th>
@@ -303,10 +333,10 @@ export function PostsList({
           <tbody>
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={9} className={styles.empty}>
+                <td colSpan={8} className={styles.empty}>
                   {filtering
                     ? 'No posts match that search or category in this tab.'
-                    : tab === 'upcoming' && meetingsHidden > 0
+                    : (tab === 'upcoming' || tab === 'all') && meetingsHidden > 0
                       ? `Nothing coming up but meetings. Tick Include meetings to see ${meetingsHidden === 1 ? 'it' : 'them'}.`
                       : EMPTY[tab]}
                 </td>
@@ -315,18 +345,17 @@ export function PostsList({
               rows.map((row) => (
                 <Fragment key={row.id}>
                   <PostRow
+                    today={today}
+                    isMeeting={meetingLabels.has(row.category)}
                     row={row}
                     busy={busyId === row.id}
                     error={rowErr?.id === row.id ? rowErr.msg : null}
                     mergeOpen={mergeFor !== null}
                     onAction={(a) => onAction(row, a)}
-                    onHomePage={(on) =>
-                      run(row, () => (row.is_dated ? setEntryPromoted(row.id, on) : setFeatured(row.id, on, row.featured_order ?? 0)))
-                    }
                   />
                   {mergeFor?.id === row.id && (
                     <tr className={styles.mergeRow}>
-                      <td colSpan={9}>
+                      <td colSpan={8}>
                         <MergePanel
                           key={row.id}
                           source={row}
@@ -443,7 +472,10 @@ function WhenCell({ row }: { row: PostRowVM }) {
   return (
     <td className={styles.whenCell}>
       {row.status === 'published' && row.published_at ? (
-        `Published ${fmtDate(row.published_at)}`
+        <>
+          {fmtDate(row.published_at)}
+          <span className={styles.sub}>Published</span>
+        </>
       ) : (
         <span className={styles.muted}>Not published</span>
       )}
@@ -451,42 +483,50 @@ function WhenCell({ row }: { row: PostRowVM }) {
   );
 }
 
-function rowOptions(row: PostRowVM): ActionsMenuOption[] {
+function rowOptions(row: PostRowVM, isMeeting: boolean): ActionsMenuOption[] {
   const archive: ActionsMenuOption = row.archived_at
     ? { value: 'unarchive', label: 'Unarchive' }
     : { value: 'archive', label: 'Archive' };
+  const homeOn = row.is_dated ? row.show_on_homepage : row.featured;
+  // Archived posts never show on the home page, so they get no switch.
+  const home: ActionsMenuOption[] = row.archived_at
+    ? []
+    : [homeOn ? { value: 'home-off', label: 'Take off the home page' } : { value: 'home-on', label: 'Put on the home page' }];
   if (row.is_dated) {
-    const out: ActionsMenuOption[] = [{ value: 'clone', label: 'Clone…' }];
-    // The recap fork (decision 8) once the post's last day has passed; the server refuses a troop meeting.
-    if (row.stageKey === 'past') out.push({ value: 'recap', label: 'Write the recap…' });
+    const out: ActionsMenuOption[] = [...home, { value: 'clone', label: 'Clone…' }];
+    // The recap fork (decision 8) once the post's last day has passed. A troop meeting has none (B6).
+    if (row.stageKey === 'past' && !isMeeting) out.push({ value: 'recap', label: 'Write the recap…' });
     out.push(archive, { value: 'merge', label: 'Merge…' }, { value: 'delete', label: 'Delete…' });
     return out;
   }
   const out: ActionsMenuOption[] = [];
   if (!row.archived_at && row.status !== 'published') out.push({ value: 'publish', label: 'Publish' });
+  out.push(...home);
   out.push(archive, { value: 'clone', label: 'Clone' }, { value: 'delete', label: 'Delete…' });
   return out;
 }
 
 function PostRow({
   row,
+  today,
+  isMeeting,
   busy,
   error,
   mergeOpen,
-  onAction,
-  onHomePage
+  onAction
 }: {
   row: PostRowVM;
+  today: string;
+  /** The row's category is the troop-meeting one: no recap. */
+  isMeeting: boolean;
   busy: boolean;
   error: string | null;
   mergeOpen: boolean;
   onAction: (action: string) => void;
-  onHomePage: (on: boolean) => void;
 }) {
   // The title opens the post's editor, by kind (one editor in Phase 4e).
   const editHref = row.is_dated ? `/admin/calendar/${row.id}` : `/admin/news/articles/${row.id}`;
-  const homeOn = row.is_dated ? row.show_on_homepage : row.featured;
-  const options = rowOptions(row).map((o) =>
+  const options = rowOptions(row, isMeeting).map((o) =>
     o.value === 'merge' && mergeOpen ? { ...o, disabled: true } : o
   );
 
@@ -498,32 +538,20 @@ function PostRow({
         <span className={styles.slug}>{postPath(row.slug)}</span>
         {error && <Notice>{error}</Notice>}
       </td>
-      <td className={`${styles.muted} ${styles.nowrap} ${styles.hideMd}`}>{row.category}</td>
+      <td className={`${styles.muted} ${styles.hideLg}`}>{row.category}</td>
       <td className={`${styles.nowrap} ${styles.hideSm}`}>
         <Badge variant={STAGE_TONE[row.stageKey]}>{row.stageLabel}</Badge>
       </td>
       <td className={`${styles.nowrap} ${styles.hideMd}`}>
-        {/* A story has no layers: four empty slots keep the column lined up. */}
-        <StatusPills row={row} empty={!row.is_dated} />
+        {/* Seven slots, empty when a feature is off, so the pills line up down the list. */}
+        <StatusPills row={row} today={today} />
       </td>
       <td className={`${styles.numCell} ${styles.hideMd}`} title={row.going ? `${row.going} going` : undefined}>
         {goingLabel(row.going)}
       </td>
-      <td className={`${styles.nowrap} ${styles.hideMd}`}>{row.author_name ?? <span className={styles.muted}>—</span>}</td>
-      <td className={`${styles.nowrap} ${styles.hideMd}`}>
-        <input
-          type="checkbox"
-          checked={homeOn}
-          disabled={busy}
-          aria-label={row.is_dated ? `Promote ${row.title} to the home page` : `Feature ${row.title} on the home page`}
-          onChange={(e) => onHomePage(e.target.checked)}
-        />
-        {/* Hero is a stronger form of promoted: shown only while promotion is on, where it takes effect. */}
-        {row.is_dated && row.show_on_homepage && row.featured && (
-          <span className={calendarStyles.heroTag} title="Takes the home page hero slot for its promotion window">
-            Hero
-          </span>
-        )}
+      {/* Initials, full name on hover, as the Calendar list did: the Features column needs the width (step 4). */}
+      <td className={`${styles.nowrap} ${styles.hideXl}`} title={row.author_name ?? undefined}>
+        {row.author_name ? authorInitials(row.author_name) : <span className={styles.muted}>—</span>}
       </td>
       <td className={styles.actionsCell}>
         {options.length > 0 && (
@@ -531,6 +559,7 @@ function PostRow({
             options={options}
             onAction={onAction}
             placeholder="⋯"
+            compact
             ariaLabel={`Actions for ${row.title}${row.is_dated ? `, ${dateLabel(row.entry_date, row.end_date)}` : ''}`}
             disabled={busy}
           />

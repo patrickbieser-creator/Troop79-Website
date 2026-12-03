@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { adminClient } from './helpers/admin-client';
-import { loadPostsList, loadPostsTabCounts, countProposed } from '../src/lib/posts-list';
+import { loadPostsList, loadPostsTabCounts, countProposed, allTabSegments } from '../src/lib/posts-list';
 
 /**
  * Posts Phase 4a: the one Posts list. Each tab is a query; counts follow the search and category; meetings stay out
@@ -90,7 +90,7 @@ describe('the Posts list tabs', () => {
 
   it('Leader_SeesTabCountsFollowTheCategory', async () => {
     const c = await loadPostsTabCounts(sb, { category: CAT }, TODAY);
-    expect(c).toEqual({ drafts: 2, proposed: 1, news: 1, upcoming: 2, past: 1, archived: 2 });
+    expect(c).toEqual({ all: 7, drafts: 2, proposed: 1, news: 1, upcoming: 2, past: 1, archived: 2 });
   });
 
   it('Leader_SeesTheProposedCount_WhateverTheFilter', async () => {
@@ -101,5 +101,56 @@ describe('the Posts list tabs', () => {
     const r = await loadPostsList(sb, { tab: 'news', page: 1 }, TODAY);
     const dates = r.rows.map((x) => x.entry_date);
     expect(dates).toEqual([...dates].sort().reverse());
+  });
+});
+
+describe('the All tab (Posts admin UX step 4)', () => {
+  it('Leader_SeesEveryPostButArchived_OnAllTab', async () => {
+    const got = await list('all', { meetings: true });
+    expect(has(got, 'story', 'proposal', 'storyDraft', 'eventDraft', 'upcoming', 'underway', 'past', 'archivedStory', 'archivedEvent')).toEqual([
+      true, true, true, true, true, true, true, false, false
+    ]);
+  });
+
+  it('Leader_SeesAllGrouped_ProposedDraftsUpcomingNewsPast', async () => {
+    const got = await list('all', { meetings: true });
+    const order = ['proposal', 'storyDraft', 'upcoming', 'story', 'past'].map((n) => got.indexOf(ids[n]));
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+  });
+
+  it('Leader_SeesTheFiveTabCountsAddUpToAll', async () => {
+    const c = await loadPostsTabCounts(sb, { category: CAT, meetings: true }, TODAY);
+    const { count } = await sb.from('calendar_entries').select('id', { count: 'exact', head: true }).eq('category', CAT).is('archived_at', null);
+    expect(c.drafts + c.proposed + c.upcoming + c.news + c.past).toBe(count);
+    expect(c.all).toBe(count);
+  });
+
+  it('Leader_DoesNotSeeMeetingsInAll_WhenIncludeMeetingsOff', async () => {
+    const res = await loadPostsList(sb, { tab: 'all', category: MEET, q: 'ZZVITEST PL', page: 1 }, TODAY);
+    expect(res.rows.map((r) => r.id)).not.toContain(ids.meeting);
+    expect(res.meetingsHidden).toBe(1);
+  });
+});
+
+describe('allTabSegments', () => {
+  const counts = { proposed: 3, drafts: 0, upcoming: 30, news: 4, past: 100 };
+
+  it('PageOne_TakesProposedThenUpcoming', () => {
+    expect(allTabSegments(counts, 0, 25)).toEqual([
+      { tab: 'proposed', from: 0, to: 2 },
+      { tab: 'upcoming', from: 0, to: 21 }
+    ]);
+  });
+
+  it('PageTwo_SpansUpcomingNewsAndPast', () => {
+    expect(allTabSegments(counts, 25, 25)).toEqual([
+      { tab: 'upcoming', from: 22, to: 29 },
+      { tab: 'news', from: 0, to: 3 },
+      { tab: 'past', from: 0, to: 12 }
+    ]);
+  });
+
+  it('APastTheEndPage_IsEmpty', () => {
+    expect(allTabSegments(counts, 500, 25)).toEqual([]);
   });
 });

@@ -3,12 +3,13 @@
  * is linkable and survives back-nav. Pure and plain (no 'use client'), so the server page and the client list build
  * the same links.
  */
-import type { PostTab } from '@/lib/post-stage';
-import type { PostsSort } from '@/lib/posts-list';
+import type { ListTab, PostsSort } from '@/lib/posts-list';
 
 export const POSTS_PATH = '/admin/posts';
 
-export const POST_TABS: readonly { key: PostTab; label: string }[] = [
+/** All first: every post but archived, in segments (step 4). Upcoming stays the default tab (build decision B12). */
+export const POST_TABS: readonly { key: ListTab; label: string }[] = [
+  { key: 'all', label: 'All' },
   { key: 'drafts', label: 'Drafts' },
   { key: 'proposed', label: 'Proposed' },
   { key: 'news', label: 'News' },
@@ -17,18 +18,18 @@ export const POST_TABS: readonly { key: PostTab; label: string }[] = [
   { key: 'archived', label: 'Archived' }
 ];
 
-export const DEFAULT_POST_TAB: PostTab = 'upcoming';
+export const DEFAULT_POST_TAB: ListTab = 'upcoming';
 
 const SORTS: readonly PostsSort[] = ['when', 'title', 'category', 'author'];
 /** Tabs read newest first by default (lib/posts-list's NEWEST_FIRST). */
-const NEWEST_FIRST: readonly PostTab[] = ['past', 'news', 'archived'];
+const NEWEST_FIRST: readonly ListTab[] = ['past', 'news', 'archived'];
 
 export type PostsSearchParams = Record<string, string | string[] | undefined>;
 
 const one = (v: string | string[] | undefined): string => ((Array.isArray(v) ? v[0] : v) ?? '').trim();
 
 export interface PostsListState {
-  tab: PostTab;
+  tab: ListTab;
   q: string;
   category: string;
   meetings: boolean;
@@ -43,7 +44,7 @@ export interface PostsListState {
 
 export function parsePostsParams(sp: PostsSearchParams): PostsListState {
   const rawTab = one(sp.tab);
-  const tab = (POST_TABS.find((t) => t.key === rawTab)?.key ?? DEFAULT_POST_TAB) as PostTab;
+  const tab = (POST_TABS.find((t) => t.key === rawTab)?.key ?? DEFAULT_POST_TAB) as ListTab;
   const rawSort = one(sp.sort) as PostsSort;
   const sort = SORTS.includes(rawSort) ? rawSort : 'when';
   const rawDir = one(sp.dir);
@@ -79,6 +80,6 @@ export function postsHref(sp: PostsSearchParams, over: Record<string, string | n
 }
 
 /** A tab link: search and category carry over; the page and any column sort reset (each tab has its own order). */
-export function tabHref(sp: PostsSearchParams, tab: PostTab): string {
+export function tabHref(sp: PostsSearchParams, tab: ListTab): string {
   return postsHref(sp, { tab: tab === DEFAULT_POST_TAB ? null : tab, page: null, sort: null, dir: null, new: null });
 }

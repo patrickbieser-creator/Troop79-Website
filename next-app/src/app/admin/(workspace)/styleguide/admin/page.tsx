@@ -63,6 +63,7 @@ import dlg from '../../_components/dialog.module.css';
 import me from '../../_components/message-editor-dialog.module.css';
 import dt from '../../_components/data-table.module.css';
 import cal from '../../calendar/calendar.module.css';
+import { StatusPills } from '../../calendar/status-pills';
 import lk from '../../advancement/lookups/lookups.module.css';
 import ev from '../../events/events-admin.module.css';
 import mm from '../../news/media-manager/media-manager.module.css';
@@ -737,25 +738,19 @@ export default function StyleguidePage() {
             <Badge variant="muted">Historical</Badge>
           </Specimen>
           <Specimen
-            label="Letter status pills — calendar list (.pill)"
+            label="Feature pills — Posts list (StatusPills)"
             canonical
-            note="Patrick 2026-08-24, when the Roll Call list folded into the Calendar: a row that carries several LAYERS shows one letter per layer instead of a wordy Badge each — A agenda, S signup, R roll call taken, O off the calendar. Tones: green live, yellow draft, grey closed, RED for the exception (O shows only when an entry is off-calendar; on-calendar is the norm and shows nothing). Every letter keeps its own 18px slot (.pillSlot) so pills align down a list. The whole word is the hover/aria-label; a pill whose layer has a screen renders as a Link to it. Rules + order: lib/calendar-list.ts statusPills() / PILL_COLUMNS. Use it where one row summarizes several parts; keep Badges for a single status word."
+            note="Plans/Posts-Admin-UX.md step 4 (2026-12-02), replacing the 2026-08-24 A/S/R/O letters: seven fixed slots, a word each — Home · Calendar · Signup · Agenda · Money · Roll call · Recap. Each slot has its own width (.slotHome…) so pills line up down the list; an empty slot keeps it. Tones: green live, yellow draft, grey closed or not showing (Calendar is grey either way), navy for the home page. The full wording is the hover/aria-label; every pill but Calendar is a Link to its editor tab. Rules + order: lib/calendar-list.ts statusPills() / PILL_COLUMNS. Use it where one row summarizes several parts; keep Badges for a single status word."
           >
-            <span className={cal.statusCell}>
-              <span className={`${cal.pill} ${cal.pillLive}`} title="Agenda published">A</span>
-              <span className={`${cal.pill} ${cal.pillDraft}`} title="Agenda draft">A</span>
-              <span className={`${cal.pill} ${cal.pillLive}`} title="Signup open">S</span>
-              <span className={`${cal.pill} ${cal.pillClosed}`} title="Signup closed">S</span>
-              <span className={`${cal.pill} ${cal.pillLive}`} title="Roll call taken">R</span>
-              <span className={`${cal.pill} ${cal.pillOff}`} title="Off calendar">O</span>
-            </span>
+            <StatusPills
+              today="2026-12-02"
+              row={{ id: 1, on_calendar: true, featured: true, show_on_homepage: true, agendaStatus: null, signupStatus: 'open', moneyRows: 12, attendance: null }}
+            />
             <div>
-              <span className={cal.statusCell}>
-                <span className={cal.pillSlot} aria-hidden="true" />
-                <span className={`${cal.pill} ${cal.pillLive}`} title="Signup open">S</span>
-                <span className={cal.pillSlot} aria-hidden="true" />
-                <span className={`${cal.pill} ${cal.pillOff}`} title="Off calendar">O</span>
-              </span>
+              <StatusPills
+                today="2026-12-02"
+                row={{ id: 2, on_calendar: false, show_on_homepage: true, promo_end: '2026-11-30', agendaStatus: 'draft', signupStatus: 'closed', attendance: { scouts: 18, adults: 6 }, recapId: 3 }}
+              />
             </div>
           </Specimen>
           <Specimen

@@ -320,6 +320,20 @@ Each ships on its own, and each one puts in place what the next one needs:
 - **B9. Who went on a recap**: anyone on the scout roster, and any guest (a guest may be a child), is named the
   scout way (`troopScoutName`); everyone else by full name; test people never.
 - **B10. Archive is one action for every post** (`archivePost`), replacing the story-only archive in the list.
+- **B11. The Money pill's hover gives the number of ledger entries, not the amount paid.** "Paid" on the Money tab
+  is per person (owed vs paid, fee covers, refunds); a list-level total would disagree with it. The pill counts live
+  rows in the Money tab's own scope (the post's rows plus its bucket's), from `posts_list_layers()`.
+- **B12. Upcoming stays the default tab.** All comes first in the strip but isn't the landing tab. All has no column
+  sort: it is five tab queries laid end to end, each in its own order.
+- **B13. Steps 3 and 4 ship together**, one gate, as steps 1 and 2 did (QA fixes on step 3 landed while step 4 was
+  being built).
+- **B14. The quick home switch moved into the row's ⋯ menu** ("Put on the home page" / "Take off the home page").
+  The Home pill shows the state, and the plan's column list has no Home page column. To fit the seven slots on a
+  laptop screen, Author shows as initials and hides below 1600px, Category hides below 1400px (its filter stays),
+  and "Published" sits under the date. The ⋯ menu got a `compact` width (`ActionsMenu`).
+- **Step 3 QA fixes:** the old `deleteCalendarEntry` / `deleteArticle` actions are gone (they bypassed the designed
+  delete), and starting a recap is one transaction (`posts_start_recap()`). Dead `calendar-editor.tsx` was removed
+  early (step 8 had it).
 
 ## Notes
 

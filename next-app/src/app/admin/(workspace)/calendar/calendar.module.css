@@ -161,20 +161,26 @@ textarea.editInput { resize: vertical; min-height: 68px; line-height: 1.5; }
 .titleCell a { color: var(--admin-navy); font-weight: 600; }
 .titleCell a:hover { text-decoration: underline; }
 
-/* Letter status pills (2026-08-24): A agenda · S signup · R roll call taken ·
-   O off the calendar. Tones follow the status tokens — green live, yellow
-   draft, grey closed, red off-calendar (O appears ONLY then). Every letter
-   keeps its own 18px slot so the pills align down the list. Specimen on the
-   admin styleguide. */
-.statusCell { display: inline-flex; gap: 4px; }
-.pillSlot { display: inline-block; width: 18px; height: 18px; }
+/* Feature pills (Plans/Posts-Admin-UX.md step 4, replacing the 2026-08-24 letters): seven fixed slots, a word each,
+   Home · Calendar · Signup · Agenda · Money · Roll call · Recap. Each slot has its own width so pills line up down the
+   list; an empty slot keeps it. Tones follow the status tokens: green live, yellow draft, grey closed or not showing,
+   navy (info) the home page. Specimen on the admin styleguide. */
+.statusCell { display: inline-flex; gap: 2px; white-space: nowrap; }
+.pillSlot { display: inline-block; height: 18px; }
+.slotHome { width: 64px; }
+.slotCalendar { width: 52px; }
+.slotSignup { width: 41px; }
+.slotAgenda { width: 45px; }
+.slotMoney { width: 41px; }
+.slotRollcall { width: 62px; }
+.slotRecap { width: 40px; }
 /* Going (2026-08-25): a short right-aligned count in the same quiet mono as the date; blank at zero. */
 .goingHead, .goingCell { text-align: right; white-space: nowrap; }
 .goingCell { font-family: 'Menlo', 'Consolas', monospace; font-size: 11.5px; color: var(--admin-gray-700); font-variant-numeric: tabular-nums; }
 .pill {
   display: inline-flex; align-items: center; justify-content: center;
-  width: 18px; height: 18px; border-radius: 50%;
-  font-family: var(--admin-font-ui); font-size: 10px; font-weight: 700; line-height: 1;
+  height: 18px; padding: 0 3px; border-radius: var(--admin-radius-sm);
+  font-family: var(--admin-font-ui); font-size: 10px; font-weight: 600; line-height: 1; white-space: nowrap;
   border: 1px solid transparent; text-decoration: none; cursor: help;
 }
 a.pill { cursor: pointer; }
@@ -182,7 +188,7 @@ a.pill:hover { outline: 2px solid var(--admin-navy); outline-offset: 1px; }
 .pillLive { background: var(--admin-status-success-bg); color: var(--admin-forest); border-color: color-mix(in srgb, var(--admin-forest) 35%, var(--admin-white)); }
 .pillDraft { background: var(--admin-status-warning-bg); color: var(--admin-accent-gold); border-color: color-mix(in srgb, var(--admin-accent-gold) 40%, var(--admin-white)); }
 .pillClosed { background: var(--admin-gray-100); color: var(--admin-gray-500); border-color: var(--admin-gray-200); }
-.pillOff { background: var(--admin-status-error-bg); color: var(--admin-danger-dark); border-color: color-mix(in srgb, var(--admin-danger) 40%, var(--admin-white)); }
+.pillInfo { background: var(--admin-status-info-bg); color: var(--admin-navy); border-color: color-mix(in srgb, var(--admin-navy) 30%, var(--admin-white)); }
 .nowrap { white-space: nowrap; }
 
 /* .newBtn deleted Phase B (2026-08-21) — dead copy, no consumers (the header

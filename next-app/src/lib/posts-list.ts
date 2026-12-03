@@ -38,8 +38,33 @@ export interface PostsListRow {
 
 export type PostsSort = 'when' | 'title' | 'category' | 'author';
 
+/** The list's tabs: each post tab, plus All (every post but archived, in segments; step 4). */
+export type ListTab = PostTab | 'all';
+
+/** All's segments, in order (decision 17 / the plan's tab spec): proposed → drafts → upcoming → news → past. */
+export const ALL_SEGMENTS = ['proposed', 'drafts', 'upcoming', 'news', 'past'] as const;
+type Segment = (typeof ALL_SEGMENTS)[number];
+
+/**
+ * Which slice of which segment a page of All covers: PostgREST can only order by columns, so All is the five tab
+ * queries laid end to end, and a page reads only the one or two it overlaps (tech-lead, 2026-12-02). Inclusive ranges.
+ */
+export function allTabSegments(counts: Record<Segment, number>, from: number, size: number): { tab: Segment; from: number; to: number }[] {
+  const out: { tab: Segment; from: number; to: number }[] = [];
+  const end = from + size; // exclusive
+  let start = 0;
+  for (const tab of ALL_SEGMENTS) {
+    const n = counts[tab];
+    const lo = Math.max(from, start);
+    const hi = Math.min(end, start + n);
+    if (lo < hi) out.push({ tab, from: lo - start, to: hi - start - 1 });
+    start += n;
+  }
+  return out;
+}
+
 export interface PostsListQuery {
-  tab: PostTab;
+  tab: ListTab;
   q?: string;
   category?: string;
   /** Upcoming only: include meeting-category posts (decision 13: off by default). */
@@ -108,6 +133,7 @@ export async function loadPostsList(
   query: PostsListQuery,
   today: string
 ): Promise<{ rows: PostsListRow[]; total: number; meetingsHidden: number }> {
+  if (query.tab === 'all') return loadAllTab(sb, query, today);
   const hideMeetings = query.tab === 'upcoming' && !query.meetings;
   const meetings = hideMeetings ? await meetingLabels(sb) : [];
   let q = filtered(forTab(sb, query.tab, POSTS_LIST_COLUMNS, today, { count: 'exact' }), query);
@@ -119,13 +145,41 @@ export async function loadPostsList(
   const { data, count, error } = await q;
   if (error) throw new Error(`posts list (${query.tab}): ${error.message}`);
 
-  let meetingsHidden = 0;
-  if (meetings.length) {
-    const hidden = await filtered(forTab(sb, 'upcoming', 'id', today, { count: 'exact', head: true }), query).in('category', meetings);
-    if (hidden.error) throw new Error(`posts list: hidden meetings: ${hidden.error.message}`);
-    meetingsHidden = hidden.count ?? 0;
-  }
+  const meetingsHidden = meetings.length ? await countHiddenMeetings(sb, query, meetings, today) : 0;
   return { rows: (data ?? []) as PostsListRow[], total: count ?? 0, meetingsHidden };
+}
+
+async function countHiddenMeetings(sb: Pick<SupabaseClient, 'from'>, f: { q?: string; category?: string }, meetings: string[], today: string): Promise<number> {
+  const hidden = await filtered(forTab(sb, 'upcoming', 'id', today, { count: 'exact', head: true }), f).in('category', meetings);
+  if (hidden.error) throw new Error(`posts list: hidden meetings: ${hidden.error.message}`);
+  return hidden.count ?? 0;
+}
+
+/** All: each segment in its own tab's default order (soonest first ahead, newest first behind); the sort headers are
+ *  off on this tab. The meetings switch narrows the Upcoming segment, as it does the Upcoming tab. */
+async function loadAllTab(
+  sb: Pick<SupabaseClient, 'from'>,
+  query: PostsListQuery,
+  today: string
+): Promise<{ rows: PostsListRow[]; total: number; meetingsHidden: number }> {
+  const meetings = query.meetings ? [] : await meetingLabels(sb);
+  const counts = await loadPostsTabCounts(sb, { q: query.q, category: query.category, meetings: query.meetings }, today);
+  const from = (Math.max(1, query.page) - 1) * POSTS_PAGE_SIZE;
+  const parts = await Promise.all(
+    allTabSegments(counts, from, POSTS_PAGE_SIZE).map(async (seg) => {
+      let q = filtered(forTab(sb, seg.tab, POSTS_LIST_COLUMNS, today), query);
+      if (seg.tab === 'upcoming' && meetings.length) q = q.not('category', 'in', inList(meetings));
+      const ascending = !NEWEST_FIRST.includes(seg.tab);
+      const { data, error } = await q
+        .order('entry_date', { ascending, nullsFirst: false })
+        .order('id', { ascending })
+        .range(seg.from, seg.to);
+      if (error) throw new Error(`posts list (all: ${seg.tab}): ${error.message}`);
+      return (data ?? []) as PostsListRow[];
+    })
+  );
+  const meetingsHidden = meetings.length ? await countHiddenMeetings(sb, query, meetings, today) : 0;
+  return { rows: parts.flat(), total: counts.all, meetingsHidden };
 }
 
 const TABS: readonly PostTab[] = ['drafts', 'proposed', 'news', 'upcoming', 'past', 'archived'];
@@ -135,7 +189,7 @@ export async function loadPostsTabCounts(
   sb: Pick<SupabaseClient, 'from'>,
   f: { q?: string; category?: string; meetings?: boolean },
   today: string
-): Promise<Record<PostTab, number>> {
+): Promise<Record<ListTab, number>> {
   const meetings = f.meetings ? [] : await meetingLabels(sb);
   const results = await Promise.all(
     TABS.map((tab) => {
@@ -144,12 +198,14 @@ export async function loadPostsTabCounts(
       return q;
     })
   );
-  const out = {} as Record<PostTab, number>;
+  const out = {} as Record<ListTab, number>;
   TABS.forEach((tab, i) => {
     const r = results[i] as { count: number | null; error: { message: string } | null };
     if (r.error) throw new Error(`posts list count (${tab}): ${r.error.message}`);
     out[tab] = r.count ?? 0;
   });
+  // The five non-archived tabs' predicates are disjoint, so All is their sum (tested against a direct count).
+  out.all = ALL_SEGMENTS.reduce((n, t) => n + out[t], 0);
   return out;
 }
 

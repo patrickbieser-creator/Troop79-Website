@@ -39,7 +39,7 @@
 .titleCell { width: 100%; min-width: 0; }
 /* Wide screens: the title gets room before the short columns do (it wrapped to one word a line at 1280). */
 @media (min-width: 901px) {
-  .titleCell { min-width: 16rem; }
+  .titleCell { min-width: 12rem; }
 }
 .titleCell a { color: var(--admin-navy); font-weight: var(--admin-weight-semibold); }
 .titleCell a:hover { text-decoration: underline; }
@@ -54,7 +54,15 @@
 
 .frontPage { margin-top: var(--admin-space-10); }
 
-/* Secondary columns go first on narrow screens: When · Title · Stage · ⋯ stay; on a phone, When · Title · ⋯. */
+/* Secondary columns go first on narrow screens: When · Title · Stage · ⋯ stay; on a phone, When · Title · ⋯.
+   Author goes first of all (below 1600px), then Category (below 1400px), so the seven feature slots fit a laptop screen (step 4); the
+   category filter stays. */
+@media (max-width: 1600px) {
+  .hideXl { display: none; }
+}
+@media (max-width: 1400px) {
+  .hideLg { display: none; }
+}
 @media (max-width: 900px) {
   .hideMd { display: none; }
 }
@@ -75,3 +83,5 @@
 .choice { display: flex; gap: var(--admin-space-2); align-items: flex-start; cursor: pointer; }
 .choice input { margin-top: 3px; }
 .choiceHint { display: block; color: var(--admin-gray-600); font-size: var(--admin-text-sm); }
+/* The feature pills' tone key, one quiet line above the table (step 4). */
+.pillKey { display: flex; align-items: center; gap: var(--admin-space-3); margin: 0 0 var(--admin-space-2); font-size: var(--admin-text-xs); color: var(--admin-gray-500); }

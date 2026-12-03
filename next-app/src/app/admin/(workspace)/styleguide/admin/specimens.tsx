@@ -55,14 +55,27 @@ export function SortHeaderSpecimen() {
 
 export function ActionsMenuSpecimen() {
   return (
-    <ActionsMenu
-      ariaLabel="Sample actions"
-      options={[
-        { value: 'record', label: 'Record a transaction' },
-        { value: 'export', label: 'Export CSV (backup)' }
-      ]}
-      onAction={() => {}}
-    />
+    <>
+      <ActionsMenu
+        ariaLabel="Sample actions"
+        options={[
+          { value: 'record', label: 'Record a transaction' },
+          { value: 'export', label: 'Export CSV (backup)' }
+        ]}
+        onAction={() => {}}
+      />{' '}
+      {/* compact: a row's ⋯ menu stays narrow however long its options (Posts list, 2026-12-02). */}
+      <ActionsMenu
+        ariaLabel="Sample row actions"
+        placeholder="⋯"
+        compact
+        options={[
+          { value: 'home', label: 'Put on the home page' },
+          { value: 'delete', label: 'Delete…' }
+        ]}
+        onAction={() => {}}
+      />
+    </>
   );
 }
 

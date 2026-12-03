@@ -44,19 +44,23 @@ export const HELP = {
     )
   },
   'calendar.status': {
-    title: 'Status pills',
+    title: 'Features',
     body: (
       <>
-        <p>What each entry carries. Click a pill to open that layer.</p>
+        <p>What each post carries, one slot each. Click a pill to open that tab.</p>
         <dl>
-          <dt>A</dt>
-          <dd>Agenda — green when published, yellow while a draft.</dd>
-          <dt>S</dt>
-          <dd>Signup — green when open, yellow while a draft, grey once closed.</dd>
-          <dt>R</dt>
-          <dd>Roll call taken — the count is on hover.</dd>
-          <dt>O</dt>
-          <dd>Off the calendar — only shown when an entry is not published to the public calendar.</dd>
+          <dt>Home</dt>
+          <dd>On the home page: Headline or Other news. Grey while it isn’t showing yet; Ended once Show until has passed.</dd>
+          <dt>Calendar</dt>
+          <dd>On the calendar, or Off cal. when a dated post is kept off it.</dd>
+          <dt>Signup · Agenda</dt>
+          <dd>Green when open or published, yellow while a draft, grey once closed.</dd>
+          <dt>Money</dt>
+          <dd>The post has money in the ledger. The number of entries is on hover.</dd>
+          <dt>Roll call</dt>
+          <dd>Roll call taken, with the number present.</dd>
+          <dt>Recap</dt>
+          <dd>The post has a recap. Opens it.</dd>
         </dl>
       </>
     )
