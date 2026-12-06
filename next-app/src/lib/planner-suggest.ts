@@ -377,3 +377,30 @@ export function addChunks<T>(items: readonly T[], size = ADD_MAX): T[][] {
   for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size));
   return out;
 }
+
+/** Suggestions' Add placed the engine's scouts (lib/planner-suggest-place-db): who went where. */
+export interface SuggestPlacement {
+  /** Placed by this Add: name and group. */
+  placed: { name: string; group: string }[];
+  /** Already in the group for their added requirements (placement put them there). */
+  already: { name: string; group: string }[];
+  /** Would have been placed, but their own choice stands. */
+  kept: { name: string; group: string }[];
+}
+
+const pluralOf = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
+
+/** Add's confirmation: where the requirements went, who it placed (and who was there already), and who kept a choice of
+ *  their own. */
+export function addedFlash(count: number, meetingLabel: string, groups: string[], p: SuggestPlacement): string {
+  const parts = [`✓ Added ${pluralOf(count, 'requirement')} to the ${meetingLabel} plan: ${groups.join(', ')} ${groups.length === 1 ? 'group' : 'groups'}.`];
+  if (p.placed.length) {
+    const there = p.already.length ? ` (${p.already.length} more already there)` : '';
+    parts.push(`Placed ${p.placed.map((x) => `${x.name} in ${x.group}`).join(', ')}${there}.`);
+  } else if (p.already.length) {
+    parts.push(`${pluralOf(p.already.length, 'scout')} already in place.`);
+  }
+  if (p.kept.length) parts.push(`Left where they chose: ${p.kept.map((x) => x.name).join(', ')}.`);
+  parts.push('Change anyone on This week.');
+  return parts.join(' ');
+}

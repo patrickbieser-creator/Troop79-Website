@@ -2,37 +2,82 @@
 
 /**
  * Suggestions' one write of its own (prototypes/meeting-plan-III/README.md, "Screen: Suggestions"): put several
- * requirements on a meeting's plan at once, through This week's own add (lib/meeting-focus-db seedMany, the
- * meeting_seed_many RPC), so This week's checklist and Live see them at once. The planning team (seed) only, on one of
+ * requirements on a meeting's plan at once. Since 2026-12-06 they go INTO the rank and badge groups (the meeting's own
+ * "Suggestions" focus, lib/meeting-focus-db addSuggested) and the scouts the engine suggested them for are placed there
+ * as hand choices (lib/planner-suggest-place-db), so This week, its checklist and Live show who's doing what at once. The planning team (seed) only, on one of
  * the planner's meetings. A teacher from the Teaching view goes through This week's twSetTeacherAction; Save as a
  * focus set through Focus sets' focusSaveSetAction.
  */
 import { addMeetingPick, loadBoardScouts, loadBoardStamp, loadScoutBoard } from '@/lib/meeting-board';
 import { loadAdvancementCatalog } from '@/lib/advancement-catalog';
 import { teachTopic } from '@/lib/meeting-board-supply';
-import { seedMany } from '@/lib/meeting-focus-db';
+import { addSuggested, seedMany } from '@/lib/meeting-focus-db';
+import { placeSuggested, type SuggestPlacement } from '@/lib/planner-suggest-place-db';
+import { loadPlannerLists } from '@/lib/people-lists';
 import { checkReviewers, reviewRule } from '@/lib/planner-reviews';
 import { loadReviewData } from '@/lib/planner-reviews-db';
 import { plannerSeeder } from '@/lib/meeting-planner-seeder';
 import { PLANNER_WEEKS } from '@/lib/this-week';
-import { isGroupKey } from '@/lib/focus-plan';
+import { GROUP_RANKS, isGroupKey } from '@/lib/focus-plan';
+import { rankOfKey } from '@/lib/meeting-board-picklist';
 import { ADD_MAX } from '@/lib/planner-suggest';
 
-export type SuggestAddResult = { ok: true; stamp: string; seeded: string[] } | { ok: false; error: string };
+export type SuggestAddResult = { ok: true; stamp: string; seeded: string[]; placement: SuggestPlacement } | { ok: false; error: string };
 
 /** A requirement the engine suggests: a rank or merit badge requirement's key, never a group, focus or freeform topic. */
 const REQ_KEY = /^[a-z0-9][a-z0-9.-]{0,118}[a-z0-9]$/;
 
-export async function suggestAddAction(input: { entryId: number; keys: string[] }): Promise<SuggestAddResult> {
+/** The most keys one Add places at once (a long Add arrives as several ADD_MAX chunks; the last one places them all). */
+const PLACE_MAX = 200;
+
+/**
+ * `placeKeys`: a long Add comes in chunks; scouts are placed once, on the last chunk, over every key of the Add, so the
+ * group with the most of a scout's requirements wins across chunks. `[]` = don't place yet (an earlier chunk); absent =
+ * place over this chunk's keys (a one-chunk Add).
+ */
+export async function suggestAddAction(input: { entryId: number; keys: string[]; placeKeys?: string[] }): Promise<SuggestAddResult> {
   const keys = input?.keys;
-  if (!Array.isArray(keys) || !keys.length || keys.length > ADD_MAX || !keys.every((k) => typeof k === 'string' && REQ_KEY.test(k) && !isGroupKey(k))) {
+  const okKey = (k: unknown) => typeof k === 'string' && REQ_KEY.test(k) && !isGroupKey(k);
+  if (!Array.isArray(keys) || !keys.length || keys.length > ADD_MAX || !keys.every(okKey)) {
+    return { ok: false, error: 'Malformed request' };
+  }
+  const placeKeys = input.placeKeys;
+  if (placeKeys !== undefined && (!Array.isArray(placeKeys) || placeKeys.length > PLACE_MAX || !placeKeys.every(okKey))) {
     return { ok: false, error: 'Malformed request' };
   }
   const s = await plannerSeeder(input.entryId, { within: PLANNER_WEEKS, right: 'seed' });
   if (!s.ok) return s;
-  const res = await seedMany(s.sb, s.meeting.entryId, [...new Set(keys)], s.actorPersonId);
-  if (!res.ok) return res;
-  return { ok: true, stamp: await loadBoardStamp(s.sb, s.meeting.entryId), seeded: res.seeded };
+  // Into the groups (the meeting's "Suggestions" focus), then the engine's scouts into those groups (2026-12-06).
+  // A Star, Life or Eagle requirement has no group on This week, so it stays a class of its own (seedMany).
+  const wanted = [...new Set(keys)];
+  const catalog = await loadAdvancementCatalog();
+  const classOnly = wanted.filter((k) => {
+    const rank = rankOfKey(k, catalog.ranks);
+    return rank != null && !GROUP_RANKS.includes(rank.id);
+  });
+  const grouped = wanted.filter((k) => !classOnly.includes(k));
+  const toPlace = (placeKeys ?? grouped).filter((k) => {
+    const rank = rankOfKey(k, catalog.ranks);
+    return rank == null || GROUP_RANKS.includes(rank.id);
+  });
+  const seeded: string[] = [];
+  if (classOnly.length) {
+    const res = await seedMany(s.sb, s.meeting.entryId, classOnly, s.actorPersonId);
+    if (!res.ok) return res;
+    seeded.push(...res.seeded);
+  }
+  let placement: SuggestPlacement = { placed: [], already: [], kept: [] };
+  if (grouped.length) {
+    const res = await addSuggested(s.sb, s.meeting.entryId, grouped, s.actorPersonId);
+    if (!res.ok) return res;
+    seeded.push(...res.added);
+  }
+  if (toPlace.length) {
+    const placed = await placeSuggested(s.sb, s.meeting, [...new Set(toPlace)], s.actorPersonId, { lists: await loadPlannerLists(), catalog });
+    if (!placed.ok) return placed;
+    placement = placed.placement;
+  }
+  return { ok: true, stamp: await loadBoardStamp(s.sb, s.meeting.entryId), seeded, placement };
 }
 
 export type ReviewAddResult = { ok: true; stamp: string } | { ok: false; error: string };

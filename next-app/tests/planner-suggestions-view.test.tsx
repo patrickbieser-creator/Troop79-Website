@@ -29,7 +29,7 @@ const cardOf = (title: string) => screen.getByRole('heading', { name: new RegExp
 
 beforeEach(() => {
   for (const f of Object.values(calls)) f.mockReset();
-  calls.add.mockResolvedValue({ ok: true, stamp: 's', seeded: [] });
+  calls.add.mockResolvedValue({ ok: true, stamp: 's', seeded: [], placement: { placed: [], already: [], kept: [] } });
   calls.teach.mockResolvedValue({ ok: true, stamp: 's' });
   calls.saveSet.mockResolvedValue({ ok: true, id: 9 });
 });
@@ -80,6 +80,13 @@ describe('Group sessions', () => {
     view();
     await userEvent.click(within(cardOf('Flag')).getByRole('button', { name: /Add to Nov 1/ }));
     expect([calls.add.mock.calls[0][0], await screen.findByText(/Added 1 requirement to the Sun, Nov 1 plan: Scout group/)]).toEqual([{ entryId: 1, keys: ['scout-2'] }, expect.anything()]);
+  });
+
+  it('AddOne_NamesWhoItPlaced', async () => {
+    calls.add.mockResolvedValueOnce({ ok: true, stamp: 's', seeded: ['scout-2'], placement: { placed: [{ name: 'Anjali S', group: 'Scout' }], already: [], kept: [] } });
+    view();
+    await userEvent.click(within(cardOf('Flag')).getByRole('button', { name: /Add to Nov 1/ }));
+    expect(await screen.findByText(/Placed Anjali S in Scout\./)).toBeTruthy();
   });
 
   it('SoloNeeds_ListWhatOnlyOneScoutNeeds', () => {
@@ -141,7 +148,8 @@ describe('Teaching', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Add with Dan teaching' }));
     expect([calls.add.mock.calls[0][0], calls.teach.mock.calls[0][0]]).toEqual([
       { entryId: 1, keys: ['scout-2'] },
-      { entryId: 1, key: 'scout-2', personId: 7, on: true }
+      // Added into its group (2026-12-06), so the teacher goes on the Scout group.
+      { entryId: 1, key: 'fr:scout', personId: 7, on: true }
     ]);
   });
 

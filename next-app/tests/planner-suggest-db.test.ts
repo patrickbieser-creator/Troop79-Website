@@ -113,11 +113,12 @@ describe('Suggestions reads', () => {
 });
 
 describe('Suggestions Add', () => {
-  it('SeedHolder_AddsSeveral_ThroughThisWeeksAdd', async () => {
+  it('SeedHolder_AddsSeveral_IntoTheMeetingsSuggestionsFocus', async () => {
     state.actor = seederActor();
     const res = await (await actions()).suggestAddAction({ entryId: meeting, keys: ['scout-1a', 'scout-1b'] });
-    const { data } = await sb.from('meeting_topics').select('topic_key').eq('calendar_entry_id', meeting).in('topic_key', ['scout-1a', 'scout-1b']);
-    expect([res.ok, ((data ?? []) as { topic_key: string }[]).map((r) => r.topic_key).sort()]).toEqual([true, ['scout-1a', 'scout-1b']]);
+    const { data } = await sb.from('meeting_topics').select('meeting_topic_members(item_key)').eq('calendar_entry_id', meeting).eq('topic_key', `fg:s${meeting}`).maybeSingle();
+    const items = ((data as { meeting_topic_members: { item_key: string }[] } | null)?.meeting_topic_members ?? []).map((m) => m.item_key).sort();
+    expect([res.ok, items]).toEqual([true, ['scout-1a', 'scout-1b']]);
   });
 
   it('EditWithoutSeed_CannotAdd', async () => {

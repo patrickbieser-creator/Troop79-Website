@@ -19,19 +19,24 @@ import { SAVED_PLAN_CAP, validCriteria, type SavedCriteria, type SavedPlan } fro
 
 export async function captureCriteria(sb: SupabaseClient, entryId: number): Promise<SavedCriteria> {
   const [focus, badges, split, rotation] = await Promise.all([loadMeetingFocus(sb, entryId), loadNightBadges(sb, entryId), loadGroupSplits(sb, entryId), loadRotation(sb, entryId)]);
+  // The meeting's Suggestions focus is saved as its requirements, not as a focus (it has no set behind it).
+  const isSuggested = (key: string) => key.startsWith('fg:s');
+  const sets = focus.focus.filter((f) => !isSuggested(f.key));
+  const suggested = focus.focus.filter((f) => isSuggested(f.key)).flatMap((f) => f.members);
   // Station rotations (step 6): Stations on, as indexes into the focus in station order.
-  const focusKeys = focus.focus.map((f) => f.key);
+  const focusKeys = sets.map((f) => f.key);
   const stations = rotation.on ? rotation.stations.map((st) => focusKeys.indexOf(st.key)).filter((i) => i >= 0) : [];
   // Split groups (S6): the ones in force, not merged ones.
   const splits = [...split.splits]
     .filter(([group]) => !split.mergedBases.has(group))
     .map(([group, sections]) => ({ group, sections, levels: split.splitLevels.get(group) ?? sections.map(() => 0) }));
   return {
-    focus: focus.focus.map((f) => ({ setId: f.setId, title: f.title, items: [...f.members] })),
+    focus: sets.map((f) => ({ setId: f.setId, title: f.title, items: [...f.members] })),
     singles: [...focus.seededSingles],
     badges,
     ...(splits.length ? { splits } : {}),
-    ...(rotation.on ? { stations } : {})
+    ...(rotation.on ? { stations } : {}),
+    ...(suggested.length ? { suggested } : {})
   };
 }
 
@@ -51,7 +56,8 @@ export async function listSavedPlans(sb: SupabaseClient): Promise<SavedPlan[]> {
       singles: r.criteria.singles ?? [],
       badges: r.criteria.badges ?? [],
       ...(r.criteria.splits ? { splits: r.criteria.splits } : {}),
-      ...(r.criteria.stations ? { stations: r.criteria.stations } : {})
+      ...(r.criteria.stations ? { stations: r.criteria.stations } : {}),
+      ...(r.criteria.suggested ? { suggested: r.criteria.suggested } : {})
     },
     updatedAt: r.updated_at,
     createdBy: one(r.people) ? boardName(one(r.people)!.display_name) : null
@@ -64,7 +70,7 @@ const GONE = 'That plan is gone.';
 
 export async function insertSavedPlan(sb: SupabaseClient, input: { entryId: number; name: string; planDate: string; actorPersonId: number }): Promise<SavedWrite<{ id: number }>> {
   const criteria = await captureCriteria(sb, input.entryId);
-  if (!criteria.focus.length && !criteria.singles.length && !criteria.badges.length) return { ok: false, error: 'This meeting has nothing planned to save yet.' };
+  if (!criteria.focus.length && !criteria.singles.length && !criteria.badges.length && !criteria.suggested?.length) return { ok: false, error: 'This meeting has nothing planned to save yet.' };
   if (!validCriteria(criteria)) return { ok: false, error: 'This plan is too big to save, or holds something that can’t be saved.' };
   const { count, error: ce } = await sb.from('meeting_saved_plans').select('id', { count: 'exact', head: true });
   if (ce) return { ok: false, error: FAILED };

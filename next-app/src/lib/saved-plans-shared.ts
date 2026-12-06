@@ -17,6 +17,9 @@ export interface SavedCriteria {
   /** Station rotations (step 6): Stations on, with the station order as indexes into `focus`. Absent = Stations off
    *  (loading it turns the meeting's off). Never the hand moves or also-assignments: a plan holds no people. */
   stations?: number[];
+  /** The meeting's own Suggestions focus ('fg:s<entry>', 2026-12-06): its requirements, loaded back through
+   *  meeting_add_suggested, never as a focus set. Absent = none. */
+  suggested?: string[];
 }
 
 export interface SavedPlan {
@@ -67,6 +70,7 @@ export function validCriteria(c: SavedCriteria): boolean {
             x.levels.length === x.sections.length &&
             x.levels.every((n, i) => Number.isInteger(n) && n >= 0 && n <= 500 && (i === 0 ? n === 0 : n >= x.levels[i - 1]))
         ))) &&
+    (c.suggested === undefined || (Array.isArray(c.suggested) && c.suggested.length <= 300 && c.suggested.every(okKey))) &&
     (c.stations === undefined ||
       (Array.isArray(c.stations) &&
         c.stations.length <= 50 &&
@@ -89,7 +93,7 @@ export const isIsoDate = (s: unknown): s is string => typeof s === 'string' && /
 export function planBadges(c: SavedCriteria, badgeIds: readonly string[]): string[] {
   const byLength = [...badgeIds].sort((a, b) => b.length - a.length);
   const out = new Set(c.badges);
-  for (const key of [...c.singles, ...c.focus.flatMap((f) => f.items)]) {
+  for (const key of [...c.singles, ...(c.suggested ?? []), ...c.focus.flatMap((f) => f.items)]) {
     const id = byLength.find((b) => key.startsWith(`${b}-`));
     if (id) out.add(id);
   }
@@ -114,7 +118,8 @@ const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
 /** '1 focus set · 2 merit badges · 1 added requirement'. */
 export function planSummary(c: SavedCriteria): string {
-  const bits = [c.focus.length ? count(c.focus.length, 'focus set') : '', c.badges.length ? count(c.badges.length, 'merit badge') : '', c.singles.length ? count(c.singles.length, 'added requirement') : ''].filter(Boolean);
+  const added = c.singles.length + (c.suggested?.length ?? 0);
+  const bits = [c.focus.length ? count(c.focus.length, 'focus set') : '', c.badges.length ? count(c.badges.length, 'merit badge') : '', added ? count(added, 'added requirement') : ''].filter(Boolean);
   return bits.length ? bits.join(' · ') : 'Nothing saved';
 }
 
@@ -131,7 +136,8 @@ export function removedByLoad(
   const keepBadges = new Set(saved.badges);
   const keepSingles = new Set(saved.singles);
   return [
-    ...current.focus.filter((f) => f.setId == null || !keepSets.has(f.setId)).map((f) => f.name),
+    // The Suggestions focus ('fg:s…') comes back when the plan saved one.
+    ...current.focus.filter((f) => !(f.key.startsWith('fg:s') && saved.suggested?.length) && (f.setId == null || !keepSets.has(f.setId))).map((f) => f.name),
     ...current.badges.filter((b) => b.direct && !keepBadges.has(b.mbId)).map((b) => `${b.name} merit badge`),
     ...current.extras.filter((x) => x.origin === 'planner' && !keepSingles.has(x.key)).map((x) => x.title)
   ];

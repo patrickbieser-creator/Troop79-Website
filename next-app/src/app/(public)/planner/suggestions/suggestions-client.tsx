@@ -24,6 +24,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   addChunks,
+  addedFlash,
   campoutShown,
   DEFAULT_FILTER,
   GROUPS,
@@ -42,11 +43,14 @@ import {
   type Lens,
   type PlanState,
   type SuggestFilter,
+  type SuggestPlacement,
   type SuggestItem,
   type SuggestionsData,
   type SuggestPerson
 } from '@/lib/planner-suggest';
 import { suggestAddAction } from './actions';
+
+import { GROUP_RANKS } from '@/lib/focus-plan';
 import { ReviewsPanel } from './reviews-panel';
 import type { ReviewData } from '@/lib/planner-reviews-db';
 import { twSetTeacherAction } from '../this-week-actions';
@@ -66,6 +70,7 @@ export interface SuggestMeeting extends PlanState {
 const LENSES: Lens[] = ['sessions', 'scouts', 'teaching'];
 const PILLS: { id: string | null; label: string }[] = [{ id: null, label: 'All' }, ...GROUPS.map((g) => ({ id: g.id, label: g.id === 'mb' ? 'Merit badges' : g.label }))];
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
+
 const firstName = (name: string) => name.split(' ')[0];
 
 /** A rank-coloured name chip (the rank they hold; New scout when none). */
@@ -122,16 +127,23 @@ export function SuggestionsView({
     setProblem(null);
     setFlash(null);
     try {
-      for (const chunk of addChunks(items.map((i) => i.key))) {
-        const res = await suggestAddAction({ entryId: meeting.entryId, keys: chunk });
+      const placed: SuggestPlacement = { placed: [], already: [], kept: [] };
+      const all = items.map((i) => i.key);
+      const chunks = addChunks(all);
+      for (const [n, chunk] of chunks.entries()) {
+        // A long Add places everyone once, on its last chunk, over all its keys.
+        const placeKeys = chunks.length === 1 ? undefined : n === chunks.length - 1 ? all : [];
+        const res = await suggestAddAction({ entryId: meeting.entryId, keys: chunk, placeKeys });
         if (!res.ok) {
           setProblem(res.error);
           return false;
         }
+        placed.placed.push(...res.placement.placed);
+        placed.already.push(...res.placement.already);
+        placed.kept.push(...res.placement.kept);
       }
       const groups = [...new Set(items.map((i) => groupLabel(i.group).replace(/ group$/, '')))];
-      if (!quiet)
-        setFlash(`✓ Added ${plural(items.length, 'requirement')} to the ${meeting.label} plan: ${groups.join(', ')} ${groups.length === 1 ? 'group' : 'groups'}. The checklist and Live update right away.`);
+      if (!quiet) setFlash(addedFlash(items.length, meeting.label, groups, placed));
       const done = new Set(items.map((i) => i.key));
       setTicks((t) => ({ ...t, [at]: (t[at] ?? []).filter((k) => !done.has(k)) }));
       router.refresh();
@@ -168,8 +180,12 @@ export function SuggestionsView({
   /** Teaching's confirm: add it first when it isn't on the plan, then set the teacher. If the add lands and the
    *  teacher doesn't, it says so, and the confirm stays open to try again (the add isn't repeated). */
   const teach = async (item: SuggestItem, personId: number, name: string) => {
-    const target = teacherTarget(item, plan);
-    if (target.add && !(await add([item], true))) return;
+    const before = teacherTarget(item, plan);
+    if (before.add && !(await add([item], true))) return;
+    // Added into its group (2026-12-06): the teacher goes on the group, as for any focus requirement.
+    // A Star, Life or Eagle requirement stays a class of its own, and so does its teacher.
+    const grouped = item.kind === 'mb' || GROUP_RANKS.includes(item.group);
+    const target = before.add && grouped ? { ...teacherTarget(item, { ...plan, focus: [...plan.focus, item.key] }), add: true } : before;
     const added = target.add ? `${item.codeLabel} is on the ${meeting.label} plan, but ` : '';
     setBusy(true);
     try {

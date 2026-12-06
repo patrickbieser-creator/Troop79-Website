@@ -33,6 +33,9 @@ type Gate = Extract<Awaited<ReturnType<typeof gate>>, { ok: true }>;
 const done = async (s: Gate): Promise<TwResult> => ({ ok: true, stamp: await loadBoardStamp(s.sb, s.meeting.entryId) });
 
 const FG_KEY = /^fg:\d{1,18}$/;
+/** What the focus row's × removes: a focus set's topic, or the meeting's own Suggestions focus ('fg:s<entry id>',
+ *  2026-12-06). Nothing else accepts the Suggestions focus: it is never a station and has no teacher of its own. */
+const FOCUS_REMOVE_KEY = /^fg:s?\d{1,18}$/;
 const GROUP_KEY = /^fr:(mb:)?[a-z0-9][a-z0-9-]{0,80}(~[23])?$/;
 const MB_ID = /^[a-z0-9][a-z0-9-]{0,80}$/;
 /** A topic a scout can be placed in from requests and offers: a requirement, a badge or a freeform topic. */
@@ -49,7 +52,7 @@ export async function twAddFocusSetAction(input: { entryId: number; setId: numbe
 
 /** Take a focus set off the night's focus. Its groups go with it unless another set still covers them. */
 export async function twRemoveFocusAction(input: { entryId: number; key: string }): Promise<TwResult> {
-  if (typeof input?.key !== 'string' || !FG_KEY.test(input.key)) return fail('Malformed request');
+  if (typeof input?.key !== 'string' || !FOCUS_REMOVE_KEY.test(input.key)) return fail('Malformed request');
   const s = await gate(input.entryId, 'seed');
   if (!s.ok) return s;
   const res = await unseedTopic(s.sb, s.meeting.entryId, input.key);

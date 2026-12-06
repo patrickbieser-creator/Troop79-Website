@@ -194,6 +194,14 @@ export async function seedMany(sb: SupabaseClient, entryId: number, keys: readon
   return error ? { ok: false, error: said(error.message) } : { ok: true, seeded: (data ?? []) as string[] };
 }
 
+/** Suggestions' Add (2026-12-06): put requirements into the meeting's own "Suggestions" focus ('fg:s<entry>'), so they
+ *  are columns of their rank and badge groups. The keys newly added come back; one already in a focus on the meeting,
+ *  or seeded there by itself, is skipped. */
+export async function addSuggested(sb: SupabaseClient, entryId: number, keys: readonly string[], actorPersonId: number): Promise<FocusWrite<{ added: string[] }>> {
+  const { data, error } = await sb.rpc('meeting_add_suggested', { p_entry: entryId, p_keys: [...keys], p_actor: actorPersonId });
+  return error ? { ok: false, error: said(error.message) } : { ok: true, added: (data ?? []) as string[] };
+}
+
 /** Build a Plan B2: save a new focus set and seed it on the meeting as one class, in one transaction. The set's id. */
 export async function newMix(sb: SupabaseClient, entryId: number, name: string, items: readonly string[], actorPersonId: number): Promise<FocusWrite<{ setId: number }>> {
   const { data, error } = await sb.rpc('meeting_new_mix', { p_entry: entryId, p_name: name, p_items: [...items], p_actor: actorPersonId });
