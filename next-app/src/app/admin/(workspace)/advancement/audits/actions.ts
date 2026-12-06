@@ -7,6 +7,8 @@ import { createAdminClient } from '@/lib/supabase/server';
 import { syncCredit } from '@/lib/attendance-admin';
 import { ledgerCodeFor, qtyForMissingCreditResolution, type CreditKind } from '@/lib/attendance-shared';
 import { expirePeopleLists } from '@/lib/people-lists';
+import { FILL_KINDS, type FillKind } from './types';
+import { validateAwardRows } from '../fast-entry/actions';
 
 /**
  * The Audits section's one write path, shared by every check: backfilling
@@ -22,8 +24,9 @@ interface Result {
 }
 
 interface MissingItem {
-  code: string; // full ledger code, e.g. "tenderfoot-4a.3" or "second-class-1a"
+  code: string; // full ledger code, e.g. "tenderfoot-4a.3", "second-class-1a" or "MB:climbing"
   label: string;
+  kind?: FillKind; // default rank_requirement
 }
 
 export async function fillMissingRankRequirements(formData: FormData): Promise<Result> {
@@ -55,11 +58,64 @@ export async function fillMissingRankRequirements(formData: FormData): Promise<R
     return { ok: false, error: 'Select at least one requirement to fill in', inserted: 0 };
   }
 
+  for (const it of items) {
+    if (!it || typeof it.code !== 'string' || !it.code || typeof it.label !== 'string') {
+      return { ok: false, error: 'Items payload was malformed', inserted: 0 };
+    }
+    const kind = it.kind ?? 'rank_requirement';
+    if (!(FILL_KINDS as readonly string[]).includes(kind)) {
+      return { ok: false, error: `Can't fill in a ${kind} row here`, inserted: 0 };
+    }
+    if (kind === 'merit_badge_award' && !it.code.startsWith('MB:')) {
+      return { ok: false, error: 'Malformed merit badge code', inserted: 0 };
+    }
+  }
+
+  // One row per kind|code, even if the payload repeats one.
+  const seenItems = new Set<string>();
+  items = items.filter((it) => {
+    const key = `${it.kind ?? 'rank_requirement'}|${it.code}`;
+    if (seenItems.has(key)) return false;
+    seenItems.add(key);
+    return true;
+  });
+
   const supabase = createAdminClient();
-  const rows = items.map((it) => ({
+
+  // An award passes the same gate as Fast Entry's: the badge exists, and its requirements are met.
+  const awards = items.filter((it) => it.kind === 'merit_badge_award');
+  if (awards.length) {
+    const ids = awards.map((it) => it.code.slice(3));
+    const { data: badges, error: badgeError } = await supabase.from('merit_badges').select('id').in('id', ids);
+    if (badgeError) return { ok: false, error: badgeError.message, inserted: 0 };
+    const known = new Set((badges ?? []).map((b) => b.id as string));
+    const unknown = ids.find((id) => !known.has(id));
+    if (unknown) return { ok: false, error: `No merit badge "${unknown}" in the catalog`, inserted: 0 };
+    const gate = await validateAwardRows(
+      supabase,
+      awards.map((it) => ({ scout_id: scoutId, kind: 'merit_badge_award' as const, code: it.code, label: it.label, unit: 'complete' }))
+    );
+    if (gate.length) {
+      const g = gate[0];
+      return { ok: false, error: `Can't award ${g.awardLabel} — req ${g.parentCode} "${g.parentLabel}" is at ${g.satisfied} of ${g.required}.`, inserted: 0 };
+    }
+  }
+
+  // A stale page or a second click must not write the same row twice.
+  const { data: existing, error: existingError } = await supabase
+    .from('ledger_active')
+    .select('kind, code')
+    .eq('scout_id', scoutId)
+    .in('code', items.map((it) => it.code));
+  if (existingError) return { ok: false, error: existingError.message, inserted: 0 };
+  const have = new Set((existing ?? []).map((r) => `${r.kind}|${r.code}`));
+  const fresh = items.filter((it) => !have.has(`${it.kind ?? 'rank_requirement'}|${it.code}`));
+  if (fresh.length === 0) return { ok: true, inserted: 0 };
+
+  const rows = fresh.map((it) => ({
     scout_id: scoutId,
     date,
-    kind: 'rank_requirement' as const,
+    kind: it.kind ?? ('rank_requirement' as const),
     code: it.code,
     label: it.label,
     by,

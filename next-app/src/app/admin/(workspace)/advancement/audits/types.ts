@@ -11,7 +11,12 @@ export interface MissingLeaf {
   label: string;
   parentCode: string | null; // set when this leaf is a child of a grouped requirement
   parentLabel: string | null;
+  kind?: FillKind; // ledger kind Fill In writes; default rank_requirement
 }
+
+/** The ledger kinds an audit Fill In may write. */
+export const FILL_KINDS = ['rank_requirement', 'merit_badge_award'] as const;
+export type FillKind = (typeof FILL_KINDS)[number];
 
 export interface Finding {
   checkId: string;

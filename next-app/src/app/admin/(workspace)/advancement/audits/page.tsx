@@ -20,6 +20,7 @@ import * as borRequirements from './checks/bor-requirements';
 import * as activityThresholds from './checks/activity-thresholds';
 import * as rankTimeInGrade from './checks/rank-time-in-grade';
 import * as rankMeritBadges from './checks/rank-merit-badges';
+import * as mbReadyToAward from './checks/mb-ready-to-award';
 import * as rankPor from './checks/rank-por';
 import * as serviceHours from './checks/service-hours';
 import * as duplicateRecords from './checks/duplicate-records';
@@ -31,7 +32,24 @@ export const metadata = {
   title: 'Audits — Troop 79'
 };
 
-const CHECKS = [
+type Check = {
+  id: string;
+  title: string;
+  description: string;
+  run: (input: Awaited<ReturnType<typeof loadAuditInput>>) => Promise<Finding[]>;
+  /** The summary's count of what is missing; default "N requirements missing in total". */
+  missingSummary?: (n: number) => string;
+};
+
+const CHECKS: readonly Check[] = [
+  {
+    id: 'mb-ready-to-award',
+    title: 'Merit Badges Ready to Award',
+    description:
+      'Every requirement of a merit badge is signed off, but the badge itself isn’t recorded as earned, so it doesn’t count toward Star and Life, the Library, or Court of Honor. Check the counselor has signed the blue card before filling it in. The date defaults to the last requirement’s; change it to the blue card’s date if that differs.',
+    run: mbReadyToAward.run,
+    missingSummary: (n) => `${n} badge${n === 1 ? '' : 's'} to record`
+  },
   {
     id: 'bor-requirements',
     title: 'Board of Review Requirements',
@@ -74,7 +92,7 @@ const CHECKS = [
       'A scout has logged enough service hours for Tenderfoot 7b (1 hour), Second Class 8e (3 in all) or First Class 9d (6 in all), or six hours since earning the prior rank for Star 4 (since First Class) or Life 4 (since Star), but that requirement isn’t signed off yet. Life 4 also needs 3 conservation hours, which the ledger doesn’t record, so check those before signing.',
     run: serviceHours.run
   }
-] as const;
+];
 
 export default async function AuditsPage() {
   await requireCapability('advancement.write');
@@ -112,6 +130,7 @@ export default async function AuditsPage() {
           title={check.title}
           description={check.description}
           findings={findingsByCheck[i]}
+          missingSummary={check.missingSummary}
           leaders={leaders}
         />
       ))}
@@ -159,11 +178,13 @@ function AuditSection({
   title,
   description,
   findings,
+  missingSummary,
   leaders
 }: {
   title: string;
   description: string;
   findings: Finding[];
+  missingSummary?: (n: number) => string;
   leaders: { code: string; name: string }[];
 }) {
   const totalMissing = findings.reduce((sum, f) => sum + f.missing.length, 0);
@@ -181,7 +202,14 @@ function AuditSection({
           <div className={styles.summary}>
             <strong>{findings.length}</strong> finding{findings.length === 1 ? '' : 's'} across{' '}
             <strong>{scoutCount}</strong> scout{scoutCount === 1 ? '' : 's'} &mdash;{' '}
-            <strong>{totalMissing}</strong> requirement{totalMissing === 1 ? '' : 's'} missing in total.
+            {missingSummary ? (
+              <strong>{missingSummary(totalMissing)}</strong>
+            ) : (
+              <>
+                <strong>{totalMissing}</strong> requirement{totalMissing === 1 ? '' : 's'} missing in total
+              </>
+            )}
+            .
           </div>
           <div className={styles.list}>
             {findings.map((f) => (

@@ -13,6 +13,7 @@
 //   { "click": "Edit note", "role": "button" }   …restricted to one role
 //   { "fill": "Things we should know", "value": "text" }   a field by its label
 //   { "wait": "From the family" }                until this text is visible
+//   { "scroll": "Merit Badges" }                 scroll this text to the top (admin pages scroll inside .main)
 //   { "press": "Escape" }                        a key
 //   { "shot": "after-edit" }                     a screenshot named <width>-after-edit.png
 //   { "full": true }                             following shots are full-page
@@ -96,6 +97,7 @@ async function run() {
         else if (s.fill) await page.getByLabel(s.fill, { exact: true }).fill(String(s.value ?? ''));
         else if (s.wait) await page.getByText(s.wait).first().waitFor({ timeout: 60_000 });
         else if (s.press) await page.keyboard.press(s.press);
+        else if (s.scroll) await page.getByText(s.scroll).first().evaluate((el) => el.scrollIntoView({ block: 'start' }));
         else if (s.shot) {
           await page.waitForTimeout(300);
           await shoot(s.shot);

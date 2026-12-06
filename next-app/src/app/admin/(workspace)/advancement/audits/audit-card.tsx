@@ -51,7 +51,7 @@ export function AuditCard({
     }
     const items = finding.missing
       .filter((m) => checked.has(m.code))
-      .map((m) => ({ code: m.code, label: m.label }));
+      .map((m) => ({ code: m.code, label: m.label, kind: m.kind ?? 'rank_requirement' }));
 
     const fd = new FormData();
     fd.set('scout_id', finding.scoutId);
