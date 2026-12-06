@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { addLedgerEntries, undoCompletion } from './actions';
+import { BadgeCompleteOffer, type BadgeOffer } from './badge-complete-offer';
+import type { CompletedBadge } from './badge-complete';
 import {
   ItemRow,
   ReqTreeRender,
@@ -39,7 +41,9 @@ interface Props {
   /** Parent removes the undone key from its completion map + refreshes. */
   onCompletionRemoved: (key: string) => void;
   /** Parent applies the optimistic completion update, toasts, and refreshes. */
-  onSaved: (items: PickerItem[], date: string, by: string) => void;
+  /** `badges`: what the save completed (2026-12-06), handed up only when the modal closes; while it stays open the
+   *  modal offers them itself. */
+  onSaved: (items: PickerItem[], date: string, by: string, badges?: CompletedBadge[]) => void;
 }
 
 /**
@@ -70,6 +74,7 @@ export function MbFocusModal({
   const [search, setSearch] = useState('');
   const [err, setErr] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [offer, setOffer] = useState<BadgeOffer | null>(null);
   const [collapsedKeys, setCollapsedKeys] = useState<Set<string>>(new Set());
   const [isPending, startTransition] = useTransition();
 
@@ -188,9 +193,11 @@ export function MbFocusModal({
         return;
       }
       setSelected([]);
+      const badges = res.completedBadges ?? [];
       // Parent applies the optimistic overlay update + reconciles from the
       // server; it no longer closes the modal, so "keep going" can stay open.
-      onSaved(saved, date, by);
+      onSaved(saved, date, by, closeAfter ? badges : []);
+      setOffer((prev) => (!closeAfter && badges.length ? { n: (prev?.n ?? 0) + 1, badges, date, by } : null));
       if (closeAfter) {
         onClose();
       } else {
@@ -428,6 +435,16 @@ export function MbFocusModal({
               </div>
             </div>
           </div>
+
+          {offer && awardItem && (
+            <BadgeCompleteOffer
+              key={offer.n}
+              badges={offer.badges}
+              date={offer.date}
+              by={offer.by}
+              onRecorded={() => onSaved([awardItem], offer.date, offer.by)}
+            />
+          )}
 
           {/* Footer */}
           <div className={styles.mbModalFooter}>

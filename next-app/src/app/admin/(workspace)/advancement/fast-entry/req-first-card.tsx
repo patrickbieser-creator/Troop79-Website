@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { addLedgerEntries, checkExistingCompletions } from './actions';
+import { BadgeCompleteOffer, type BadgeOffer } from './badge-complete-offer';
 import { RequirementPicker } from './picker';
 import type { CatalogPayload, PickerItem } from './picker-types';
 import { DatePickerField } from '../../_components/date-picker-field';
@@ -48,6 +49,7 @@ export function ReqFirstCard({ scouts, leaders, catalog }: Props) {
   const [notes, setNotes] = useState('');
   const [selectedScouts, setSelectedScouts] = useState<Set<string>>(new Set());
   const [status, setStatus] = useState<{ kind: 'ok' | 'err'; msg: string } | null>(null);
+  const [offer, setOffer] = useState<BadgeOffer | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [confirmErr, setConfirmErr] = useState<string | null>(null);
   const [dupWarnings, setDupWarnings] = useState<DupWarning[]>([]);
@@ -109,6 +111,7 @@ export function ReqFirstCard({ scouts, leaders, catalog }: Props) {
     setSelectedScouts(new Set());
     setNotes('');
     setStatus(null);
+    setOffer(null);
     setConfirmOpen(false);
     setDupWarnings([]);
   }
@@ -161,6 +164,8 @@ export function ReqFirstCard({ scouts, leaders, catalog }: Props) {
         return;
       }
       const skippedCount = res.skipped?.length ?? 0;
+      const badges = res.completedBadges ?? [];
+      setOffer((prev) => (badges.length ? { n: (prev?.n ?? 0) + 1, badges, date, by } : null));
       setStatus({
         kind: 'ok',
         msg:
@@ -250,6 +255,8 @@ export function ReqFirstCard({ scouts, leaders, catalog }: Props) {
           onChange={(e) => setNotes(e.target.value)}
         />
       </label>
+
+      {offer && <BadgeCompleteOffer key={offer.n} badges={offer.badges} date={offer.date} by={offer.by} onRecorded={() => router.refresh()} />}
 
       <div className={styles.actionsRow}>
         {status && (

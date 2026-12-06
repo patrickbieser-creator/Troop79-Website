@@ -12,6 +12,7 @@
 //   { "click": "Show more…" }                    a button or link by its accessible name (exact)
 //   { "click": "Edit note", "role": "button" }   …restricted to one role
 //   { "fill": "Things we should know", "value": "text" }   a field by its label
+//   { "select": "Signed Off By", "value": "KPD" }   the first <select> whose label contains this, picking the option with this value
 //   { "wait": "From the family" }                until this text is visible
 //   { "scroll": "Merit Badges" }                 scroll this text to the top (admin pages scroll inside .main)
 //   { "press": "Escape" }                        a key
@@ -95,6 +96,8 @@ async function run() {
         if (s.full !== undefined) fullPage = !!s.full;
         else if (s.click) await (s.role ? page.getByRole(s.role, { name: s.click, exact: true }) : page.getByRole('button', { name: s.click, exact: true }).or(page.getByRole('link', { name: s.click, exact: true }))).first().click();
         else if (s.fill) await page.getByLabel(s.fill, { exact: true }).fill(String(s.value ?? ''));
+        // A <label> wrapping its <select> folds every option into the name, so this matches by substring, first on the page.
+        else if (s.select) await page.getByLabel(s.select).first().selectOption(String(s.value ?? ''));
         else if (s.wait) await page.getByText(s.wait).first().waitFor({ timeout: 60_000 });
         else if (s.press) await page.keyboard.press(s.press);
         else if (s.scroll) await page.getByText(s.scroll).first().evaluate((el) => el.scrollIntoView({ block: 'start' }));

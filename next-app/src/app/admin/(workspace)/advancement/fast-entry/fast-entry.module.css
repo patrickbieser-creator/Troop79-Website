@@ -948,3 +948,29 @@
 .checkingNote   { font-size: var(--admin-text-base); color: var(--admin-gray-500); margin-top: var(--admin-space-6); }
 .statusErrBlock { margin-top: var(--admin-space-6); display: block; }
 .helpTightTop   { margin-top: -2px; margin-bottom: var(--admin-space-4); }
+
+/* "That completes a badge" offer after a save (2026-12-06, badge-complete-offer.tsx). Box and colours are the
+   shared Notice; these only lay out its lines and buttons. */
+.badgeOffer {
+  margin: var(--admin-space-6) 0 var(--admin-space-4);
+}
+.badgeOfferLead,
+.badgeOfferMeta {
+  margin: 0;
+}
+.badgeOfferMeta {
+  margin-top: var(--admin-space-2);
+  font-size: var(--admin-text-sm);
+  color: var(--admin-gray-600);
+}
+.badgeOfferList {
+  margin: var(--admin-space-2) 0 0;
+  padding-left: var(--admin-space-10);
+}
+.badgeOfferActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--admin-space-4);
+  margin-top: var(--admin-space-4);
+}

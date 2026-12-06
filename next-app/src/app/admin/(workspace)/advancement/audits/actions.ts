@@ -116,6 +116,8 @@ export async function fillMissingRankRequirements(formData: FormData): Promise<R
     scout_id: scoutId,
     date,
     kind: it.kind ?? ('rank_requirement' as const),
+    // Award rows carry Fast Entry's unit ('award', every award on the ledger); requirements keep the column default.
+    ...(it.kind === 'merit_badge_award' ? { unit: 'award' } : {}),
     code: it.code,
     label: it.label,
     by,

@@ -27,13 +27,13 @@ import type { Finding } from '../types';
 import { activeScouts, ledgerOfKind, type AuditInput, type AuditLedgerRow } from '../audit-input';
 
 export interface MbCatalog {
-  badges: { id: string; name: string }[];
+  badges: { id: string; name: string; eagle: boolean }[];
   requirements: MeritBadgeRequirement[];
 }
 
 export async function run(input: AuditInput): Promise<Finding[]> {
   const [badgesRes, reqsRes] = await Promise.all([
-    input.supabase.from('merit_badges').select('id, name'),
+    input.supabase.from('merit_badges').select('id, name, eagle'),
     input.supabase
       .from('merit_badge_requirements')
       .select('id, mb_id, parent_id, code, label, complete_rule, complete_n, sort_order')
@@ -50,7 +50,7 @@ export async function run(input: AuditInput): Promise<Finding[]> {
  * (first-aid) and so do some requirement codes (Archery's 5a-a), so neither
  * the first nor the last dash is safe on its own.
  */
-function catalogMbId(code: string, catalogIds: ReadonlyMap<string, unknown>): string | null {
+export function catalogMbId(code: string, catalogIds: ReadonlyMap<string, unknown>): string | null {
   for (let i = code.lastIndexOf('-'); i > 0; i = code.lastIndexOf('-', i - 1)) {
     const prefix = code.slice(0, i);
     if (catalogIds.has(prefix)) return prefix;
@@ -58,9 +58,12 @@ function catalogMbId(code: string, catalogIds: ReadonlyMap<string, unknown>): st
   return null;
 }
 
+/** An award row's label, as Fast Entry writes it (fast-entry/picker-types mbAwardItem). */
+export const mbAwardLabel = (name: string, eagle: boolean) => `${name} — Merit Badge Earned${eagle ? ' ★' : ''}`;
+
 /** Pure core: the snapshot plus the catalog in, findings out. */
 export function findReadyBadges(input: AuditInput, catalog: MbCatalog): Finding[] {
-  const nameByMb = new Map(catalog.badges.map((b) => [b.id, b.name]));
+  const badgeBy = new Map(catalog.badges.map((b) => [b.id, b]));
   const rowsByMb = new Map<string, MeritBadgeRequirement[]>();
   for (const r of catalog.requirements) {
     const list = rowsByMb.get(r.mb_id) ?? [];
@@ -102,7 +105,7 @@ export function findReadyBadges(input: AuditInput, catalog: MbCatalog): Finding[
 
     const lastDate = rows.map((r) => r.date).sort().at(-1)!;
     const signers = [...new Set(rows.map((r) => r.by).filter((b): b is string => !!b))].sort();
-    const name = nameByMb.get(mbId) ?? mbId;
+    const name = badgeBy.get(mbId)?.name ?? mbId;
     findings.push({
       checkId: 'mb-ready-to-award',
       scoutId,
@@ -115,7 +118,7 @@ export function findReadyBadges(input: AuditInput, catalog: MbCatalog): Finding[
         {
           code: `MB:${mbId}`,
           shortCode: 'Award',
-          label: `${name} merit badge earned`,
+          label: mbAwardLabel(name, badgeBy.get(mbId)?.eagle ?? false),
           parentCode: null,
           parentLabel: null,
           kind: 'merit_badge_award'

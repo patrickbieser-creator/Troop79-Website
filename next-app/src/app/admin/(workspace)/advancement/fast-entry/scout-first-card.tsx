@@ -3,6 +3,8 @@
 import { useEffect, useState, useTransition } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { addLedgerEntries, loadScoutCompletion, loadScoutHistory } from './actions';
+import { BadgeCompleteOffer, type BadgeOffer } from './badge-complete-offer';
+import type { CompletedBadge } from './badge-complete';
 import { RequirementPicker, type HistoryRow } from './picker';
 import { MbFocusModal } from './mb-focus-modal';
 import {
@@ -47,6 +49,7 @@ export function ScoutFirstCard({ scouts, leaders, catalog }: Props) {
     leadership: HistoryRow[];
   }>({ service: [], events: [], leadership: [] });
   const [status, setStatus] = useState<{ kind: 'ok' | 'err'; msg: string } | null>(null);
+  const [offer, setOffer] = useState<BadgeOffer | null>(null);
   const [loadingCompletion, setLoadingCompletion] = useState(false);
   const [openMbId, setOpenMbId] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -150,7 +153,24 @@ export function ScoutFirstCard({ scouts, leaders, catalog }: Props) {
   // The modal saved a badge's requirements directly. Apply the same optimistic
   // overlay update + server reconciliation the inline Save uses. Closing is the
   // modal's call (so "Save & keep going" can leave it open).
-  function onMbModalSaved(items: PickerItem[], savedDate: string, savedBy: string) {
+  /** A badge a save completed (2026-12-06): offered under the actions; `badges` empty clears the last offer. */
+  function showOffer(badges: CompletedBadge[] | undefined, offerDate: string, offerBy: string) {
+    setOffer((prev) => (badges?.length ? { n: (prev?.n ?? 0) + 1, badges, date: offerDate, by: offerBy } : null));
+  }
+
+  function reloadCompletion() {
+    router.refresh();
+    loadScoutCompletion(scoutId).then((rows) => {
+      const map: CompletionMap = new Map();
+      for (const r of rows) {
+        map.set(r.key, { entryId: r.entryId, date: r.date, by: r.by, code: r.code });
+      }
+      setCompletion(map);
+    });
+  }
+
+  function onMbModalSaved(items: PickerItem[], savedDate: string, savedBy: string, badges?: CompletedBadge[]) {
+    showOffer(badges, savedDate, savedBy);
     setCompletion((prev) => {
       const next = new Map(prev);
       for (const s of items) {
@@ -176,6 +196,7 @@ export function ScoutFirstCard({ scouts, leaders, catalog }: Props) {
     setSelections([]);
     setNotes('');
     setStatus(null);
+    setOffer(null);
   }
 
   function save() {
@@ -238,6 +259,7 @@ export function ScoutFirstCard({ scouts, leaders, catalog }: Props) {
         return next;
       });
       setStatus({ kind: 'ok', msg: `Saved ${res.inserted} entr${res.inserted === 1 ? 'y' : 'ies'}.` });
+      showOffer(res.completedBadges, date, by);
       setSelections([]);
       setNotes('');
       router.refresh();
@@ -268,6 +290,7 @@ export function ScoutFirstCard({ scouts, leaders, catalog }: Props) {
           value={scoutId}
           onChange={(e) => {
             setScoutId(e.target.value);
+            setOffer(null); // an offer names the last scout; it goes with them
             setSelections([]);
             setStatus(null);
           }}
@@ -358,6 +381,8 @@ export function ScoutFirstCard({ scouts, leaders, catalog }: Props) {
           onChange={(e) => setNotes(e.target.value)}
         />
       </label>
+
+      {offer && <BadgeCompleteOffer key={offer.n} badges={offer.badges} date={offer.date} by={offer.by} onRecorded={reloadCompletion} />}
 
       <div className={styles.actionsRow}>
         {status && (

@@ -48,9 +48,9 @@ const k2 = r('zz-knots', '2', null, 'any');
 const a5 = r('zz-arch', '5a', null);
 const catalog: MbCatalog = {
   badges: [
-    { id: 'zz-arch', name: 'ZZ Archery' },
-    { id: 'zz-knots', name: 'ZZ Knots' },
-    { id: 'zz-first-aid', name: 'ZZ First Aid' }
+    { id: 'zz-arch', name: 'ZZ Archery', eagle: false },
+    { id: 'zz-knots', name: 'ZZ Knots', eagle: false },
+    { id: 'zz-first-aid', name: 'ZZ First Aid', eagle: true }
   ],
   requirements: [
     k1,
@@ -110,7 +110,7 @@ describe('merit badges ready to award', () => {
     const n1 = r('zz-nest', '1', null);
     const n1b = r('zz-nest', '1b', n1.id, 'n-of', 2);
     const nested: MbCatalog = {
-      badges: [{ id: 'zz-nest', name: 'ZZ Nest' }],
+      badges: [{ id: 'zz-nest', name: 'ZZ Nest', eagle: false }],
       requirements: [n1, r('zz-nest', '1a', n1.id), n1b, r('zz-nest', 'x', n1b.id), r('zz-nest', 'y', n1b.id), r('zz-nest', 'z', n1b.id)]
     };
     const ready = (codes: string[]) => findReadyBadges(input(codes.map((c) => req(`zz-nest-${c}`))), nested).length;
@@ -127,6 +127,11 @@ describe('merit badges ready to award', () => {
 
   it('MbReady_MarksTheFillInAsAMeritBadgeAward', () => {
     expect(findReadyBadges(input(knotsDone()), catalog)[0].missing[0].kind).toBe('merit_badge_award');
+  });
+
+  it('MbReady_LabelsTheAwardAsFastEntryDoes_WithAStarWhenEagleRequired', () => {
+    const labels = [findReadyBadges(input(knotsDone()), catalog), findReadyBadges(input([req('zz-first-aid-1'), req('zz-first-aid-2')]), catalog)].map((f) => f[0].missing[0].label);
+    expect(labels).toEqual(['ZZ Knots — Merit Badge Earned', 'ZZ First Aid — Merit Badge Earned ★']);
   });
 
   it('MbReady_NamesWhoSignedTheRequirements', () => {

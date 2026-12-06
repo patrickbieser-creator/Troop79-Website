@@ -2,6 +2,7 @@
 
 import { auditLedgerStatus, loadLedgerForAudit } from '@/lib/ledger-audit';
 import { revalidatePath } from 'next/cache';
+import { badgesCompletedBy, type CompletedBadge } from './badge-complete';
 import { requireCapability } from '@/lib/require-capability';
 import { adminActorLabel } from '@/lib/admin-actor';
 import { createAdminClient } from '@/lib/supabase/server';
@@ -24,6 +25,8 @@ interface SaveResult {
   inserted: number;
   error?: string;
   skipped?: SkippedEntry[];
+  /** Badges this save completed for a scout with no award yet (2026-12-06): Fast Entry offers to record each. */
+  completedBadges?: CompletedBadge[];
 }
 
 interface SkippedEntry {
@@ -170,11 +173,12 @@ export async function addLedgerEntries(formData: FormData): Promise<SaveResult> 
 
   const { error } = await supabase.from('ledger_entries').insert(rows);
   if (error) return { ok: false, inserted: 0, error: error.message };
+  const completedBadges = await badgesCompletedBy(supabase, rows);
 
   revalidatePath('/admin/advancement/fast-entry');
   revalidatePath('/admin/advancement/ledger');
   revalidatePath('/admin');
-  return { ok: true, inserted: rows.length, skipped };
+  return { ok: true, inserted: rows.length, skipped, completedBadges };
 }
 
 interface AwardGateError {

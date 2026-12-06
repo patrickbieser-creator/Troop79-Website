@@ -44,6 +44,12 @@ describe('audit Fill In — merit badge awards', () => {
     expect(await written()).toEqual([{ kind: 'merit_badge_award', code: 'MB:climbing' }]);
   });
 
+  it('AuditFill_WritesTheAwardWithFastEntrysUnit', async () => {
+    await fillMissingRankRequirements(form([climbingAward]));
+    const { data } = await admin.from('ledger_entries').select('unit').eq('entered_by', ENTERED_BY);
+    expect(data).toEqual([{ unit: 'award' }]);
+  });
+
   it('AuditFill_DoesNotWriteTheSameAwardTwice', async () => {
     await fillMissingRankRequirements(form([climbingAward]));
     await fillMissingRankRequirements(form([climbingAward]));
