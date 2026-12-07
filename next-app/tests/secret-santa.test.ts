@@ -123,7 +123,7 @@ async function fresh(status: 'draft' | 'open' | 'drawn' | 'revealed', joined: nu
   ok(await sb.from('ss_assignments').delete().eq('exchange_id', exchangeId));
   ok(await sb.from('ss_exclusions').delete().eq('exchange_id', exchangeId));
   ok(await sb.from('ss_participants').delete().eq('exchange_id', exchangeId));
-  ok(await sb.from('ss_exchanges').update({ status: status === 'draft' ? 'draft' : 'open', join_closes_at: joinClosesAt, drawn_at: null, revealed_at: null }).eq('id', exchangeId));
+  ok(await sb.from('ss_exchanges').update({ status: status === 'draft' ? 'draft' : 'open', join_closes_at: joinClosesAt, drawn_at: null, revealed_at: null, join_subject: null, join_body: null, ready_subject: null, ready_body: null }).eq('id', exchangeId));
   if (joined.length) ok(await sb.from('ss_participants').insert(joined.map((person_id) => ({ exchange_id: exchangeId, person_id, joined_by_person_id: person_id, wishlist: `wish of ${person_id}` }))));
   if (status === 'drawn' || status === 'revealed') {
     asLeader();
@@ -784,6 +784,45 @@ describe('setup', () => {
     asLeader();
     const r = await (await admin()).saveSetupAction({ ...setup, postId: 2147483000 });
     expect(r).toEqual({ ok: false, error: 'That post no longer exists. Pick the party again.' });
+  });
+
+  const wording = async () => {
+    const { defaultWording } = await import('../src/lib/secret-santa-wording');
+    return { join: defaultWording('join', false), ready: defaultWording('ready', false) };
+  };
+  const columns = async () => ok(await sb.from('ss_exchanges').select('join_subject, join_body, ready_subject, ready_body').eq('id', exchangeId).single());
+
+  it('LeadersOwnWording_IsWhatTheMailerIsHanded', async () => {
+    await fresh('open', [sib1]);
+    asLeader();
+    const w = await wording();
+    await (await admin()).saveSetupAction({ ...setup, wording: { ...w, join: { subject: 'Gifts! Budget {budget}', body: 'Come join.\n\n{button}' } } });
+    await (await admin()).emailAction('join', false);
+    expect([state.mail.at(-1)!.subject, state.mail.at(-1)!.text.split('\n')[2]]).toEqual(['Gifts! Budget $20–$25', 'Come join.']);
+  });
+
+  it('WordingLeftAsTheDefault_IsStoredAsNone', async () => {
+    await fresh('open');
+    asLeader();
+    await (await admin()).saveSetupAction({ ...setup, wording: await wording() });
+    expect(await columns()).toEqual({ join_subject: null, join_body: null, ready_subject: null, ready_body: null });
+  });
+
+  it('SavingTheDefaultAgain_ClearsALeadersOwnWording', async () => {
+    await fresh('open');
+    asLeader();
+    const w = await wording();
+    await (await admin()).saveSetupAction({ ...setup, wording: { ...w, ready: { subject: 'Ready', body: 'Go look.' } } });
+    await (await admin()).saveSetupAction({ ...setup, wording: w });
+    expect((await columns())!.ready_subject).toBeNull();
+  });
+
+  it('Leader_IsToldInWords_WhenTheWordingHasAnUnknownPlaceholder', async () => {
+    await fresh('open');
+    asLeader();
+    const w = await wording();
+    const r = await (await admin()).saveSetupAction({ ...setup, wording: { ...w, ready: { subject: 'Ready', body: 'Hi {name}' } } });
+    expect(r).toEqual({ ok: false, error: 'Match ready email: The site doesn’t know {name}. Fix or remove it.' });
   });
 
   it('Leader_WithoutTheCapability_CannotChangeTheSetup', async () => {

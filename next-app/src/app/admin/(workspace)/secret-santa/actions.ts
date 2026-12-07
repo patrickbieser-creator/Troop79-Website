@@ -32,7 +32,7 @@ import {
   type ShownMatch
 } from '@/lib/secret-santa';
 import { sendSantaEmail, type SantaEmailKind, type SantaSend } from '@/lib/secret-santa-email';
-import type { Exchange } from '@/lib/secret-santa-shared';
+import type { Exchange, SantaWording } from '@/lib/secret-santa-shared';
 
 export type AdminResult<T = object> = ({ ok: true } & T) | { ok: false; error: string };
 
@@ -76,6 +76,8 @@ export interface SetupInput {
   joinTime: string;
   revealDate: string;
   revealTime: string;
+  /** The words of both emails, as typed. Left out = unchanged. */
+  wording?: Record<SantaEmailKind, SantaWording>;
 }
 
 /** Create the exchange (it starts as a draft) or change its settings. */
@@ -90,6 +92,8 @@ export async function saveSetupAction(input: SetupInput): Promise<AdminResult> {
   const max = dollarsToCents(input.budgetMax);
   if (!Number.isFinite(min) || !Number.isFinite(max)) return { ok: false, error: 'The budget must be a dollar amount.' };
   if (input.postId != null && !Number.isInteger(input.postId)) return { ok: false, error: 'Pick the party from the list.' };
+  const words = (w: SantaWording | undefined): SantaWording => ({ subject: String(w?.subject ?? ''), body: String(w?.body ?? '') });
+  const wording = input.wording ? { join: words(input.wording.join), ready: words(input.wording.ready) } : undefined;
   try {
     const current = await loadCurrentExchange(sb);
     const saved = await saveSetup(sb, current, {
@@ -98,7 +102,8 @@ export async function saveSetupAction(input: SetupInput): Promise<AdminResult> {
       budgetMinCents: min,
       budgetMaxCents: max,
       joinClosesAt: centralToInstant(input.joinDate, input.joinTime),
-      revealAt: input.revealDate ? centralToInstant(input.revealDate, input.revealTime || '07:00') : null
+      revealAt: input.revealDate ? centralToInstant(input.revealDate, input.revealTime || '07:00') : null,
+      wording
     });
     await recordAuditAs(sb, { personId: who.personId, label: who.label }, {
       area: 'secret_santa', action: current ? 'update' : 'create', entityType: 'ss_exchange', entityId: saved.id,

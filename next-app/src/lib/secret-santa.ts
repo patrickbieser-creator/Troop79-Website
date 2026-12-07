@@ -30,8 +30,11 @@ import {
   type Exchange,
   type ExchangeStatus,
   type ParticipantStatus,
-  type Party
+  type Party,
+  type SantaEmailKind,
+  type SantaWording
 } from '@/lib/secret-santa-shared';
+import { cleanWording, defaultWording, sameWording, wordingProblem } from '@/lib/secret-santa-wording';
 
 /** A refusal with a sentence a family or leader can read. Anything else thrown is a fault. */
 export class SecretSantaError extends Error {}
@@ -52,14 +55,17 @@ const BUDGET_MAX_CENTS = 100_000;
 
 // ── the exchange ──────────────────────────────────────────────────────────────────────────────────────────
 
-const EXCHANGE_COLS = 'id, name, post_id, budget_min_cents, budget_max_cents, join_closes_at, reveal_at, status, drawn_at, revealed_at';
+const EXCHANGE_COLS = 'id, name, post_id, budget_min_cents, budget_max_cents, join_closes_at, reveal_at, status, drawn_at, revealed_at, join_subject, join_body, ready_subject, ready_body';
 type ExchangeRow = {
   id: number; name: string; post_id: number | null; budget_min_cents: number; budget_max_cents: number;
   join_closes_at: string; reveal_at: string | null; status: ExchangeStatus; drawn_at: string | null; revealed_at: string | null;
+  join_subject: string | null; join_body: string | null; ready_subject: string | null; ready_body: string | null;
 };
+const wordingOf = (subject: string | null, body: string | null): SantaWording | null => (subject != null && body != null ? { subject, body } : null);
 const toExchange = (r: ExchangeRow): Exchange => ({
   id: r.id, name: r.name, postId: r.post_id, budgetMinCents: r.budget_min_cents, budgetMaxCents: r.budget_max_cents,
-  joinClosesAt: r.join_closes_at, revealAt: r.reveal_at, status: r.status, drawnAt: r.drawn_at, revealedAt: r.revealed_at
+  joinClosesAt: r.join_closes_at, revealAt: r.reveal_at, status: r.status, drawnAt: r.drawn_at, revealedAt: r.revealed_at,
+  wording: { join: wordingOf(r.join_subject, r.join_body), ready: wordingOf(r.ready_subject, r.ready_body) }
 });
 
 /** The exchange: the newest one that is not closed, or null. */
@@ -88,6 +94,19 @@ export interface ExchangeSetup {
   budgetMaxCents: number;
   joinClosesAt: string;
   revealAt: string | null;
+  /** The words of both emails. Left out = unchanged. */
+  wording?: Record<SantaEmailKind, SantaWording>;
+}
+
+const EMAIL_NAME: Record<SantaEmailKind, string> = { join: 'Join email', ready: 'Match ready email' };
+
+/** The columns for one email's wording: null when it is the default, so it keeps following the default. */
+function wordingColumns(kind: SantaEmailKind, w: SantaWording): Record<string, string | null> {
+  const problem = wordingProblem(w);
+  if (problem) refuse(`${EMAIL_NAME[kind]}: ${problem}`);
+  const isDefault = sameWording(w, defaultWording(kind, true)) || sameWording(w, defaultWording(kind, false));
+  const c = cleanWording(w);
+  return { [`${kind}_subject`]: isDefault ? null : c.subject, [`${kind}_body`]: isDefault ? null : c.body };
 }
 
 function checkSetup(s: ExchangeSetup): ExchangeSetup {
@@ -110,7 +129,8 @@ export async function saveSetup(sb: SupabaseClient, current: Exchange | null, se
   if (s.postId != null && !must(await datedEntries(sb, 'id').eq('id', s.postId).maybeSingle())) refuse('That post no longer exists. Pick the party again.');
   const fields = {
     name: s.name, post_id: s.postId, budget_min_cents: s.budgetMinCents, budget_max_cents: s.budgetMaxCents,
-    join_closes_at: s.joinClosesAt, reveal_at: s.revealAt
+    join_closes_at: s.joinClosesAt, reveal_at: s.revealAt,
+    ...(s.wording ? { ...wordingColumns('join', s.wording.join), ...wordingColumns('ready', s.wording.ready) } : {})
   };
   const row = current
     ? must(await sb.from('ss_exchanges').update(fields).eq('id', current.id).neq('status', 'closed').select(EXCHANGE_COLS).single())

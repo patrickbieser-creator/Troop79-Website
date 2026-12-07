@@ -3,6 +3,15 @@
  * A plain module on purpose: a constant exported from a 'use client' file reaches server code as a reference.
  */
 
+export type SantaEmailKind = 'join' | 'ready';
+
+/** A leader's own words for one email (lib/secret-santa-wording). */
+export interface SantaWording {
+  /** Also the email's heading. */
+  subject: string;
+  body: string;
+}
+
 export type ExchangeStatus = 'draft' | 'open' | 'drawn' | 'revealed' | 'closed';
 export type ParticipantStatus = 'active' | 'withdrawn' | 'dropped';
 
@@ -20,6 +29,8 @@ export interface Exchange {
   status: ExchangeStatus;
   drawnAt: string | null;
   revealedAt: string | null;
+  /** A leader's own words for each email; null = the site's default wording. */
+  wording: Record<SantaEmailKind, SantaWording | null>;
 }
 
 export interface Party {

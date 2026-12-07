@@ -4,15 +4,15 @@
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { renderEmail, sendEmail, type SendResult } from '@/lib/email';
+import { sendEmail, type SendResult } from '@/lib/email';
 import { recipientsForScouts } from '@/lib/email-recipients';
 import { emailsForPeople } from '@/lib/person-emails';
-import { fmtDateTime, fmtDay } from '@/lib/format-date';
 import { siteUrl } from '@/lib/site-url';
 import { loadParticipants, loadPool, type PoolScout } from '@/lib/secret-santa';
-import { budgetLabel, type Exchange, type Party } from '@/lib/secret-santa-shared';
+import type { Exchange, Party, SantaEmailKind } from '@/lib/secret-santa-shared';
+import { santaMessage } from '@/lib/secret-santa-wording';
 
-export type SantaEmailKind = 'join' | 'ready';
+export type { SantaEmailKind };
 
 /**
  * Every address for these scouts' families: each scout's parents, plus the scout's own address when they have
@@ -36,35 +36,14 @@ export async function santaAudience(sb: SupabaseClient, e: Exchange, kind: Santa
   return familyAddresses(sb, pool.filter((s) => taking.has(s.personId)));
 }
 
+/** One email as it goes out: the exchange's saved wording, or the default (lib/secret-santa-wording). */
 export function santaEmail(e: Exchange, party: Party | null, kind: SantaEmailKind): { subject: string; html: string; text: string } {
-  const url = `${siteUrl()}/member/secret-santa`;
-  const partyDay = party ? fmtDay(party.date) : null;
-  const where = party ? `the ${party.title}${partyDay ? ` on ${partyDay}` : ''}` : 'the party';
-  const budget = budgetLabel(e);
-  if (kind === 'join') {
-    const body = renderEmail({
-      heading: 'Secret Santa: scouts, join by ' + fmtDay(e.joinClosesAt),
-      intro: `The scouts are doing a Secret Santa at ${where}. Each scout who joins is given one other scout to buy a gift for, and brings it to the party.`,
-      bullets: [
-        `Gift budget: ${budget}.`,
-        `Join and write a wishlist by ${fmtDateTime(e.joinClosesAt)}.`,
-        ...(e.revealAt ? [`Matches come out ${fmtDay(e.revealAt)}, on the Members page.`] : []),
-        'A scout signs in and joins for themself, or a parent signs in and joins for them.'
-      ],
-      actionUrl: url,
-      actionLabel: 'Join Secret Santa',
-      outro: 'Joining is optional. Only scouts who join are matched.'
-    });
-    return { subject: `Secret Santa: join by ${fmtDay(e.joinClosesAt)}`, ...body };
-  }
-  const body = renderEmail({
-    heading: 'Your Secret Santa match is ready',
-    intro: 'Sign in to see who your scout is buying for, and their wishlist. We don’t put names in email, so the surprise stays a surprise.',
-    bullets: [`Gift budget: ${budget}.`, `Bring the wrapped gift to ${where}.`],
-    actionUrl: url,
-    actionLabel: 'See the match'
-  });
-  return { subject: 'Your Secret Santa match is ready', ...body };
+  return santaMessage(kind, e.wording[kind], e, party, santaPageUrl());
+}
+
+/** Where both emails send people: they sign in there. Never a match. */
+export function santaPageUrl(): string {
+  return `${siteUrl()}/member/secret-santa`;
 }
 
 /** The subject and plain text of one email, as a family's mail program shows it. */

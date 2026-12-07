@@ -8,7 +8,8 @@
 import { requireCapability } from '@/lib/require-capability';
 import { createAdminClient } from '@/lib/supabase/server';
 import { loadAdminView, loadCurrentExchange } from '@/lib/secret-santa';
-import { santaEmailTexts } from '@/lib/secret-santa-email';
+import { santaPageUrl } from '@/lib/secret-santa-email';
+import { defaultWording } from '@/lib/secret-santa-wording';
 import { centralToday, instantToCentral } from '@/lib/dates';
 import { datedEntries } from '@/lib/dated-entries';
 import { fmtDate, fmtDateTime } from '@/lib/format-date';
@@ -43,9 +44,6 @@ export default async function SecretSantaAdminPage() {
     }
   }
 
-  // The words of both emails, from the saved setup: read them before sending either.
-  const emails = exchange && view ? santaEmailTexts(exchange, view.party) : null;
-
   const join = instantToCentral(exchange?.joinClosesAt);
   const shown = instantToCentral(exchange?.revealAt);
   const setup: SetupDraft = {
@@ -56,13 +54,16 @@ export default async function SecretSantaAdminPage() {
     joinDate: join.date,
     joinTime: join.time || '21:00',
     revealDate: shown.date,
-    revealTime: shown.time || '07:00'
+    revealTime: shown.time || '07:00',
+    // The words of both emails: the leader's own, or the default they start from.
+    join: exchange?.wording.join ?? defaultWording('join', exchange?.revealAt != null),
+    ready: exchange?.wording.ready ?? defaultWording('ready', exchange?.revealAt != null)
   };
 
   return (
     <>
       <PageTitle back={null} title="Secret Santa" sub="The scouts’ gift exchange. This screen never shows who has whom: that takes Show matches, with a reason, and is logged." />
-      <SantaWorkspace key={exchange?.id ?? 'new'} view={view} posts={posts} setup={setup} lastSent={lastSent} emails={emails} />
+      <SantaWorkspace key={exchange?.id ?? 'new'} view={view} posts={posts} setup={setup} lastSent={lastSent} pageUrl={santaPageUrl()} />
     </>
   );
 }
