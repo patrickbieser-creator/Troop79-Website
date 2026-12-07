@@ -8,6 +8,9 @@ Agents/
 # Production DB backups — contain real family PII, never commit
 backups/
 
+# Prototype data generated from the local database: real scouts' names, never commit
+prototypes/**/data.local.js
+
 # Office lock/owner files
 ~$*
 

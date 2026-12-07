@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meeting Plan IV prototypes</title>
+<link rel="stylesheet" href="shared.css">
+<style>
+.idx { max-width: 760px; margin: 0 auto; padding: 28px 20px 80px; }
+.idx h1 { margin: 0; font: 700 var(--fs-2xl)/1.2 var(--font-display); color: var(--navy); }
+.idx .lede { margin: 6px 0 22px; color: var(--text-meta); font-size: var(--fs-sm); }
+.idx h2 { margin: 26px 0 6px; font: 700 var(--fs-xs)/1.3 var(--font-ui); color: var(--text-meta); }
+.idx ul.links { list-style: none; margin: 0; padding: 0; background: #fff; border-radius: var(--rad-lg); box-shadow: var(--shadow-card); }
+.idx .links li { display: grid; grid-template-columns: 110px 1fr; gap: 4px 16px; padding: 11px 16px; border-bottom: 1px solid var(--border-light); align-items: baseline; }
+.idx .links li:last-child { border-bottom: 0; }
+.idx .links a { font-weight: 700; font-size: var(--fs-md); }
+.idx .links span { font-size: var(--fs-sm); }
+.idx ol { margin: 0; padding-left: 22px; font-size: var(--fs-sm); }
+.idx ol li { padding: 4px 0; }
+.idx .data { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; font-size: var(--fs-sm); }
+@media (max-width: 520px) { .idx .links li { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<script src="boot.js"></script>
+<main class="idx">
+  <h1>Meeting Plan IV</h1>
+  <p class="lede">One requirement at a time. Every page shows the same plan: rearrange it in one, look at it in another.</p>
+
+  <h2>Planning</h2>
+  <ul class="links">
+    <li><a data-go href="board.html">Board</a><span>Is dragging a scout between requirement cards the fast rearranging you want?</span></li>
+    <li><a data-go href="grid.html">Grid</a><span>Is seeing every scout against every requirement, and clicking cells, faster than cards? Do clusters show up as blocks?</span></li>
+    <li><a data-go href="scouts.html">By scout</a><span>Do you think scout first? Tick a few scouts and it says what they share.</span></li>
+  </ul>
+
+  <h2>After the plan</h2>
+  <ul class="links">
+    <li><a data-go href="night.html">Tonight</a><span>On a phone: who is here, what can run with the teachers present, start it, finish it.</span></li>
+    <li><a data-go href="family.html">Family</a><span>What one scout could work on Sunday. No order, no times.</span></li>
+  </ul>
+
+  <h2>Data</h2>
+  <p class="data"><span id="src"></span><a id="swap" href="#"></a><button type="button" class="btn" id="reset">Reset the plan</button></p>
+
+  <h2>Questions for Patrick</h2>
+  <ol>
+    <li><b>Move or add?</b> On the Board a drag moves the scout and Ctrl-drag (or “Also add”) keeps them on both. Which should the plain gesture be?</li>
+    <li><b>What is a cluster?</b> Built as a tag over whole requirement cards, so everyone on those cards is in it. Or is it a set of scouts, with the cards following?</li>
+    <li><b>One requirement, two batches.</b> Nine scouts need the same thing: do you need to split it into two cards with a teacher each? Not built.</li>
+    <li><b>Adding a requirement Suggestions didn’t offer.</b> It lands with the scouts working that rank who need it. Should it land empty instead?</li>
+    <li><b>The minutes tip-off.</b> A dot on the chip and a ringed number in the right column when a scout is over the meeting’s minutes. With real data about half the scouts are over: useful, or noise?</li>
+    <li><b>Not this week.</b> The × sets a requirement aside with its scouts, to put back later. Worth having, or is Remove enough?</li>
+    <li><b>What families see.</b> Built: the requirement, its rank, and a teacher only once that teacher has said yes. Minutes left out. Right?</li>
+    <li><b>Signing off on the night.</b> Does Done on the Tonight page write to the ledger, or is it a tally you enter later in Fast Entry? It assumes everyone finished unless you tap a name.</li>
+    <li><b>A teacher on the night.</b> Built as one requirement at a time. Should a teacher be able to start a whole cluster (two or three requirements, same scouts) in one go?</li>
+    <li><b>Card order.</b> Cards stay where they landed. Would you rather tagged cards pull together?</li>
+  </ol>
+</main>
+<script>
+(function () {
+  const P = window.Plan, local = P.source === 'local';
+  document.querySelectorAll('a[data-go]').forEach((a) => { a.href += P.q; });
+  document.getElementById('src').textContent = local ? 'Showing your local data (data.local.js).' : 'Showing sample data: invented names.';
+  const swap = document.getElementById('swap');
+  if (local) { swap.textContent = 'Use the sample instead'; swap.href = 'index.html?sample'; }
+  else if (P.q) { swap.textContent = 'Use local data if it exists'; swap.href = 'index.html'; }
+  else swap.remove();
+  document.getElementById('reset').onclick = () => P.reset();
+})();
+</script>
+</body>
+</html>

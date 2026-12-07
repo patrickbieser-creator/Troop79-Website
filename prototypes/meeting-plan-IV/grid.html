@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grid · Meeting Plan IV</title>
+<link rel="stylesheet" href="shared.css">
+<style>
+/* Concept B: every scout against every requirement on the plan. A cell is the thing you click. */
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin-bottom: 8px; min-height: 32px; }
+.bar .sum { margin: 0; flex: 1 1 320px; min-height: 18px; }
+.bar .sum .ctx b { color: var(--text-head); }
+/* The grid takes the window's whole width and its columns share it; it scrolls sideways only when they cannot all fit. */
+.wrap { overflow: auto; max-height: calc(100vh - 128px); background: #fff; border-radius: var(--rad-lg); box-shadow: var(--shadow-card); }
+table.grid { --cw: 30px; width: 100%; border-collapse: separate; border-spacing: 0; font-size: var(--fs-sm); }
+.grid col.nmCol, .grid col.numCol { width: 1px; }   /* names and minutes stay as narrow as their text: the spare width goes to the requirement columns */
+.grid th, .grid td { padding: 0; text-align: center; }
+.grid thead th { position: sticky; z-index: 3; background: #fff; }
+.grid thead tr.src th { top: 0; height: 42px; padding: 4px 3px 0; font: 700 var(--fs-2xs)/1.15 var(--font-ui); color: var(--text-meta); vertical-align: bottom; border-left: 1px solid var(--border-light); }
+.grid thead tr.src th span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: break-word; max-height: 38px; }
+.grid thead tr.cols th { top: 42px; border-bottom: 1px solid var(--border-mid); vertical-align: bottom; }
+.grid thead tr.cols th.first { border-left: 1px solid var(--border-light); }
+.grid thead tr.src th.corner, .grid thead tr.cols th.corner { left: 0; z-index: 4; border-left: 0; }
+.colBtn { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%; min-width: var(--cw); padding: 4px 0 5px; border: 0; background: none; border-radius: var(--rad-md); }
+.colBtn:hover { background: rgba(30,58,74,.06); }
+.colBtn .tag { width: 16px; height: 16px; font-size: 10px; border-width: 1px; }
+.colBtn .tag:not([data-tag]) { visibility: hidden; }
+.colBtn .cd { font-weight: 700; color: var(--text-head); font-size: var(--fs-xs); white-space: nowrap; }
+.colBtn .mn { font-size: var(--fs-2xs); color: var(--text-meta); }
+.grid th.nm { position: sticky; left: 0; z-index: 2; background: #fff; text-align: left; padding: 0 10px 0 12px; white-space: nowrap; font-weight: 600; }
+.grid th.nm .chip { min-height: 22px; font-size: var(--fs-xs); }
+.grid th.nm .narrow { display: none; }
+.grid td.num { position: relative; }   /* keeps its screen-reader text inside the scrolling box */
+.grid td.num, .grid th.numH { padding: 0 12px 0 8px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; font-size: var(--fs-xs); }
+.grid th.numH { color: var(--text-meta); font-weight: 400; }
+.grid tbody tr:hover th.nm, .grid tbody tr:hover td, .grid tr.hl th.nm, .grid tr.hl td { background: #f6f3ec; }
+.grid td.first { border-left: 1px solid var(--border-light); }
+.grid col.hl { background: #f6f3ec; }
+.cell { display: flex; align-items: center; justify-content: center; width: 100%; min-width: var(--cw); height: 28px; padding: 0; border: 0; background: none; color: var(--khaki); font-size: 12px; line-height: 1; }
+.cell:focus-visible { outline-offset: -2px; }
+.cell .need { width: 8px; height: 8px; border-radius: 50%; background: var(--khaki); }
+.cell .has { color: var(--khaki-light); font-size: 10px; }
+/* On the plan but in no cluster: a hatched grey square, a suggestion. In a cluster: the cluster's solid colour, an assignment. */
+.cell .on { width: 20px; height: 20px; border-radius: 5px; border: 1.5px solid #6f767e; background: repeating-linear-gradient(135deg, #6f767e 0 2px, #dfe2e5 2px 5px); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; }
+td[data-tag] .cell .on, .legend .on.solid { border: 0; background: var(--c, var(--navy)); }
+.cell .on.re, td[data-tag] .cell .on.re { background: var(--warn-bg); color: var(--warn); border: 1.5px dashed var(--warn-edge); }
+.cell:hover .need { background: var(--navy-light); transform: scale(1.35); }
+.grid tfoot td, .grid tfoot th { position: sticky; bottom: 0; background: #fff; border-top: 1px solid var(--border-mid); height: 26px; font-size: var(--fs-xs); color: var(--text-meta); font-variant-numeric: tabular-nums; }
+.grid tfoot th { left: 0; z-index: 2; text-align: left; padding-left: 12px; font-weight: 400; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 8px 2px 0; font-size: var(--fs-xs); color: var(--text-meta); align-items: center; }
+.legend span { display: inline-flex; align-items: center; gap: 5px; }
+.legend .cell { width: 20px; min-width: 20px; height: 20px; cursor: default; }
+/* Clusters: up to three across, each as tall as its own pulled-down scout list. Not this week sits under them. */
+.under { margin-top: 18px; }
+.under .groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 36px; align-items: start; max-width: 1320px; }
+.under .groups > li { align-content: start; }
+.under .bumped { margin-top: 8px; }
+@media (max-width: 1000px) { .under .groups { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 620px) { .under .groups { grid-template-columns: minmax(0, 1fr); } }
+@media (pointer: coarse) { table.grid { --cw: 44px; } .cell { height: 44px; } .colBtn { min-height: 44px; } }
+@media (max-width: 760px) { .grid th.nm { padding: 0 6px 0 8px; } .grid th.nm .wide { display: none; } .grid th.nm .narrow { display: inline; } .grid th.nm .chip { padding: 2px 8px; } }
+</style>
+</head>
+<body class="wide">
+<script src="boot.js"></script>
+<main class="page">
+  <div class="bar">
+    <p class="sum" id="sum"></p>
+    <span class="seg" role="group" aria-label="Row order">
+      <button type="button" data-order="roster" data-fid="o|roster" aria-pressed="true">Roster</button>
+      <button type="button" data-order="alike" data-fid="o|alike" aria-pressed="false" title="Scouts planned for the same things, together">Alike</button>
+    </span>
+  </div>
+  <div class="wrap" id="wrap"></div>
+  <div class="legend" aria-hidden="true">
+    <span><span class="cell"><span class="on"></span></span>on the plan, no cluster yet</span>
+    <span><span class="cell"><span class="on solid" data-tag="A"></span></span>in a cluster</span>
+    <span><span class="cell"><span class="need"></span></span>needs it</span>
+    <span><span class="cell"><span class="has">✓</span></span>has it</span>
+    <span><span class="cell"><span class="on re">↻</span></span>planned again: a retake</span>
+  </div>
+  <div class="under" id="under"></div>
+</main>
+<script>
+(function () {
+  'use strict';
+  const P = window.Plan, esc = P.esc, D = P.data;
+  P.mountTop('grid', {
+    actions: '<button type="button" class="btn primary" id="addReq" data-fid="addreq">+ Requirement</button>',
+    keys: [['↑ ↓ ← →', 'move'], ['Space', 'plan / unplan'], ['Del', 'unplan'], ['1 – 9', 'tag the column A to I'], ['0', 'untag'], ['T', 'column: any tag (A to L), teacher, not this week'], ['Ctrl Z', 'undo']]
+  });
+  const wrap = document.getElementById('wrap'), sumEl = document.getElementById('sum');
+  let order = D.scouts.map((s) => s.id);    // rows stay put until a sort is asked for: nothing jumps under the cursor
+  let orderName = 'roster';
+  let cur = null;                           // 'sid|key' of the cell that holds the tab stop
+  let cols = [];
+
+  const tail = (code) => code.trim().split(/\s+/).pop();
+
+  function render() {
+    const bands = P.bands();   // ranks in rank order, then each merit badge, requirement numbers in order within each
+    cols = [].concat(...bands.map((b) => b.items));
+    if (!cur || !P.item(cur.split('|')[1]) || P.item(cur.split('|')[1]).bumped) cur = cols.length ? order[0] + '|' + cols[0].key : null;
+    const firsts = new Set(bands.map((b) => b.items[0].key));
+    let h = '<table class="grid" role="grid" aria-label="Scouts by requirement"><colgroup><col class="nmCol">' + cols.map((i) => `<col data-col="${esc(i.key)}" style="width:${(100 / cols.length).toFixed(3)}%">`).join('') + '<col class="numCol"></colgroup><thead>';
+    h += '<tr class="src"><th class="corner"></th>' + bands.map((b) => `<th colspan="${b.items.length}" scope="colgroup" style="min-width:${Math.max(b.items.length * 30, 72)}px" title="${esc(b.source)}"><span>${esc(b.source)}</span></th>`).join('') + '<th></th></tr>';
+    h += '<tr class="cols"><th class="corner"></th>' + cols.map((i) => {
+      const r = P.req(i.key), t = P.teacherOf(i);
+      return `<th scope="col" class="${firsts.has(i.key) ? 'first' : ''}"><button type="button" class="colBtn" data-menu="${esc(i.key)}" data-fid="m|${esc(i.key)}" ` +
+        `title="${esc(r.code)} ${esc(r.label)}${t ? ' · ' + esc(t.name) : ''}" aria-label="${esc(r.code)} ${esc(r.label)}, ${P.mins(r.minutes)}${i.tag ? ', tagged ' + i.tag : ''}${t ? ', ' + esc(t.name) : ''}">` +
+        `<span class="tag"${i.tag ? ` data-tag="${i.tag}"` : ''}>${i.tag || ''}</span><span class="cd">${esc(tail(r.code))}</span><span class="mn">${r.minutes == null ? '?' : r.minutes}</span></button></th>`;
+    }).join('') + '<th class="numH" scope="col" title="Minutes in clusters. What is only on the plan does not count.">min</th></tr></thead><tbody>';
+    for (const sid of order) {
+      const s = P.scout(sid), l = P.load(sid);
+      h += `<tr data-row="${sid}"><th scope="row" class="nm"><span class="chip ${P.rk(s)}" title="${esc(s.name)} · ${esc(s.rankLabel)}"><span class="wide">${esc(s.name)}</span><span class="narrow" aria-hidden="true">${esc(P.short(s))}</span></span></th>`;
+      for (const i of cols) {
+        const on = i.scoutIds.includes(sid), st = P.status(sid, i.key), id = sid + '|' + i.key;
+        const inner = on ? `<span class="on${st === 'has' ? ' re' : ''}">${st === 'has' ? '↻' : ''}</span>` : st === 'needs' ? '<span class="need"></span>' : st === 'has' ? '<span class="has">✓</span>' : '';
+        const say = on ? (st === 'has' ? 'planned, already signed off: a retake' : 'planned') : st === 'needs' ? 'needs it' : st === 'has' ? 'already has it' : 'not planned';
+        h += `<td class="${firsts.has(i.key) ? 'first' : ''}"${i.tag ? ` data-tag="${i.tag}"` : ''}><button type="button" class="cell" data-sid="${sid}" data-key="${esc(i.key)}" data-fid="g|${esc(id)}" tabindex="${id === cur ? 0 : -1}" aria-pressed="${on}" aria-label="${esc(s.name)}, ${esc(P.req(i.key).code)}: ${say}">${inner}</button></td>`;
+      }
+      h += `<td class="num" title="${esc(P.loadTitle(sid))}">${l.n ? (l.over ? `<span class="pillOver">${l.min}</span><span class="sr"> over ${P.evening}</span>` : l.min + (l.unknown ? '+' : '')) : '–'}</td></tr>`;
+    }
+    h += '</tbody><tfoot><tr><th scope="row">scouts</th>' + cols.map((i) => `<td>${i.scoutIds.length}</td>`).join('') + '<td></td></tr></tfoot></table>';
+    const top = wrap.scrollTop, left = wrap.scrollLeft;
+    wrap.innerHTML = h;
+    wrap.scrollTop = top; wrap.scrollLeft = left;
+    document.getElementById('under').innerHTML = `<div class="side">${P.clustersHtml({ scouts: true })}</div><div>${P.bumpedHtml()}</div>`;
+    context(null);
+  }
+
+  /** The one line above the grid: the plan's totals, or the scout and requirement under the pointer or focus. */
+  function context(cell) {
+    wrap.querySelectorAll('.hl').forEach((el) => el.classList.remove('hl'));
+    if (!cell) { sumEl.innerHTML = P.summaryHtml(); return; }
+    const sid = cell.dataset.sid, key = cell.dataset.key, s = P.scout(sid), r = P.req(key), l = P.load(sid), i = P.item(key), t = P.teacherOf(i);
+    const st = P.status(sid, key);
+    sumEl.innerHTML = `<span class="ctx"><b>${esc(s.name)}</b> ${esc(s.rankLabel)} · <span class="${l.over ? 'flagged' : ''}">${l.min} of ${P.evening} min in clusters</span>` +
+      ` &nbsp;—&nbsp; <b>${esc(r.code)}</b> ${esc(r.label)} · ${P.mins(r.minutes)} · ${P.plural(i.scoutIds.length, 'scout')}${t ? ' · ' + esc(t.name) : ''}` +
+      (st === 'has' ? ' · <span class="flagged">↻ already has it</span>' : st === 'needs' ? ' · needs it' : '') + '</span>';
+    cell.closest('tr').classList.add('hl');
+    const col = wrap.querySelector(`col[data-col="${CSS.escape(key)}"]`); if (col) col.classList.add('hl');
+  }
+  wrap.addEventListener('mouseover', (e) => { const c = e.target.closest('.cell'); if (c) context(c); });
+  wrap.addEventListener('mouseleave', () => context(wrap.contains(document.activeElement) && document.activeElement.classList.contains('cell') ? document.activeElement : null));
+  wrap.addEventListener('focusin', (e) => {
+    const c = e.target.closest('.cell');
+    if (!c) return;
+    const old = wrap.querySelector('.cell[tabindex="0"]'); if (old && old !== c) old.tabIndex = -1;
+    c.tabIndex = 0; cur = c.dataset.sid + '|' + c.dataset.key;
+    context(c);
+  });
+
+  wrap.addEventListener('click', (e) => {
+    const menu = e.target.closest('[data-menu]');
+    if (menu) return void P.cardMenu(menu, menu.dataset.menu);
+    const c = e.target.closest('.cell');
+    if (!c) return;
+    cur = c.dataset.sid + '|' + c.dataset.key;
+    P.toggle(c.dataset.sid, c.dataset.key, { focus: 'g|' + cur });
+  });
+  wrap.addEventListener('keydown', (e) => {
+    const c = e.target.closest('.cell');
+    if (!c || e.ctrlKey || e.metaKey || e.altKey) return;
+    const r = order.indexOf(c.dataset.sid), k = cols.findIndex((i) => i.key === c.dataset.key);
+    const go = (rr, kk) => {
+      rr = Math.max(0, Math.min(order.length - 1, rr)); kk = Math.max(0, Math.min(cols.length - 1, kk));
+      const n = wrap.querySelector(`[data-fid="g|${CSS.escape(order[rr] + '|' + cols[kk].key)}"]`);
+      if (n) { n.focus(); n.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+    };
+    const key = c.dataset.key;
+    if (e.key === 'ArrowRight') go(r, k + 1);
+    else if (e.key === 'ArrowLeft') go(r, k - 1);
+    else if (e.key === 'ArrowDown') go(r + 1, k);
+    else if (e.key === 'ArrowUp') go(r - 1, k);
+    else if (e.key === 'Home') go(r, 0);
+    else if (e.key === 'End') go(r, cols.length - 1);
+    else if (e.key === 'Delete' || e.key === 'Backspace') { if (P.onPlan(c.dataset.sid, key)) P.remove(c.dataset.sid, key); }
+    else if (e.key === 't') P.cardMenu(wrap.querySelector(`[data-menu="${CSS.escape(key)}"]`), key);
+    else if (/^[0-9]$/.test(e.key)) P.setTag(key, e.key === '0' ? null : P.TAGS[+e.key - 1]);
+    else return;
+    e.preventDefault();
+  });
+
+  document.querySelector('.seg').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    orderName = b.dataset.order;
+    order = orderName === 'alike' ? P.alikeOrder() : D.scouts.map((s) => s.id);
+    document.querySelectorAll('.seg button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    P.keepFocus(render);
+    P.say(orderName === 'alike' ? 'Rows sorted: scouts planned for the same things together' : 'Rows in roster order');
+  });
+  document.getElementById('addReq').addEventListener('click', (e) => P.pickReq(e.currentTarget, (key) => {
+    requestAnimationFrame(() => { const b = wrap.querySelector(`[data-menu="${CSS.escape(key)}"]`); if (b) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
+  }));
+  P.wirePanels(document.getElementById('under'), (tag) => {
+    const i = cols.find((x) => x.tag === tag), b = i && wrap.querySelector(`[data-menu="${CSS.escape(i.key)}"]`);
+    if (b) { b.scrollIntoView({ block: 'nearest', inline: 'center' }); b.focus(); }
+  });
+  P.onChange(() => P.keepFocus(render));
+  render();
+})();
+</script>
+</body>
+</html>

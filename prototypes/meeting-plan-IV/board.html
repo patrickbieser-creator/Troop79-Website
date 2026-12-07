@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Board · Meeting Plan IV</title>
+<link rel="stylesheet" href="shared.css">
+<style>
+/* Concept A: a pile of requirement cards. The scout chip is the thing you move. */
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 236px; gap: 22px; align-items: start; }
+/* Sections: each rank in rank order, merit badges last. A quiet label and a hairline mark where one ends. */
+.band + .band { margin-top: 18px; }
+.bandH { display: flex; align-items: center; gap: 10px; margin: 0 0 7px; font: 700 var(--fs-xs)/1.3 var(--font-ui); color: var(--text-meta); }
+.bandH::after { content: ''; flex: 1; height: 1px; background: var(--border-mid); opacity: .7; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)); gap: 10px; align-items: start; }
+.card { background: #fff; border-radius: var(--rad-lg); box-shadow: var(--shadow-card); padding: 8px 8px 9px 9px; border-left: 3px solid transparent; transition: opacity var(--t), box-shadow var(--t); }
+.card[data-tag] { border-left-color: var(--c); }
+.card.dim { opacity: .35; }
+.card.over { box-shadow: 0 0 0 2px var(--forest-light), var(--shadow-card); }
+.cardHead { display: flex; align-items: flex-start; gap: 7px; }
+.cardHead .tag { margin-top: 1px; }
+.cardHead .ttl { flex: 1; min-width: 0; font-size: var(--fs-sm); line-height: 1.3; color: var(--text-body); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.cardHead .code { font-weight: 700; color: var(--text-head); margin-right: 5px; }
+.cardHead .meta, .cardHead .st { font-size: var(--fs-xs); color: var(--text-meta); white-space: nowrap; line-height: 1.5; }
+.cardHead .st { display: none; font-weight: 700; }
+.x { border: 0; background: none; padding: 0 2px; margin: -2px -2px 0 0; min-width: 22px; min-height: 22px; color: var(--border-mid); font-size: 15px; line-height: 1; border-radius: var(--rad-md); }
+.x:hover, .x:focus-visible { color: var(--danger); }
+.with { margin: 2px 0 0 27px; font-size: var(--fs-xs); color: var(--text-meta); }
+.chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+.card .chip { cursor: grab; position: relative; transition: opacity var(--t); }
+.card .chip.load::after { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--warn); flex: none; }   /* over the evening: a quiet dot */
+.card .chip.mine { box-shadow: 0 0 0 2px var(--navy); }
+.card .chip.dragging { opacity: .4; }
+.plus { width: 26px; height: 26px; padding: 0; border: 1px dashed var(--border-mid); border-radius: 50%; background: none; color: var(--text-meta); font-size: 15px; line-height: 1; }
+.plus:hover, .plus:focus-visible { border-color: var(--navy-light); color: var(--navy); }
+
+/* holding a scout: every card says what it would be for them, and the whole card is the target */
+body.holding .card { cursor: pointer; }
+body.holding .card:hover { box-shadow: 0 0 0 2px var(--forest-light), var(--shadow-card); }
+body.holding .cardHead .meta { display: none; }
+body.holding .cardHead .st { display: inline; }
+body.holding .card .chip:not(.mine) { opacity: .4; }
+.card[data-st="needs"] .st { color: var(--forest); }
+.card[data-st="has"] .st { color: var(--warn); }
+/* The hold bar sits at the foot so Undo and the tabs stay reachable; the toast rides above it. */
+.hold { position: fixed; bottom: 0; left: 0; right: 0; z-index: 30; background: var(--navy); color: #fff; box-shadow: 0 -4px 20px rgba(30,58,74,.2); }
+body.holding .toast { bottom: calc(var(--hold-h, 46px) + 14px); }
+.holdIn { max-width: 1400px; margin: 0 auto; padding: 8px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: var(--fs-sm); }
+.hold b { font-size: var(--fs-md); }
+.hold .ld { color: rgba(255,255,255,.8); }
+.hold .ld.over { color: #f6dc8c; font-weight: 700; }
+.hold .end { margin-left: auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.hold .seg { border-color: rgba(255,255,255,.4); background: none; }
+.hold .seg button { color: #fff; }
+.hold .seg button[aria-pressed="true"] { background: #fff; color: var(--navy); }
+.hold .btn { background: none; color: #fff; border-color: rgba(255,255,255,.4); }
+
+/* rail: clusters, then every scout with their minutes in a fixed right column */
+.roster { list-style: none; margin: 0; padding: 0; }
+.roster .who { display: grid; grid-template-columns: 1fr 30px 44px; align-items: center; gap: 4px; width: 100%; min-height: 25px; padding: 1px 4px; margin: 0 -4px; border: 0; background: none; border-radius: var(--rad-md); text-align: left; font-size: var(--fs-sm); cursor: grab; }
+.roster .who:hover { background: rgba(30,58,74,.06); }
+.roster .who.mine { background: var(--navy); color: #fff; }
+.roster .who .n { color: var(--text-meta); font-size: var(--fs-xs); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.roster .who .n b { color: var(--text-head); font-weight: 700; }   /* in a cluster, of how many on the plan */
+.roster .who .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.roster .who .mn { text-align: right; font-variant-numeric: tabular-nums; font-size: var(--fs-xs); }
+.roster .who.idle .nm, .roster .who.idle .mn { color: var(--text-meta); }
+.roster .who.mine .n, .roster .who.mine .n b, .roster .who.mine .mn, .roster .who.mine .nm { color: #fff; }
+.side h2 .r { margin-left: auto; font-weight: 400; }
+.side.drop { outline: 2px dashed var(--danger); outline-offset: 6px; border-radius: var(--rad-md); }
+
+@media (pointer: coarse) { .roster .who { min-height: 44px; } .plus { width: 44px; height: 44px; } .x { min-width: 44px; min-height: 44px; } }
+@media (max-width: 900px) { .layout { grid-template-columns: minmax(0, 1fr); } .holdIn { padding: 8px 12px; } .hold .end { margin-left: 0; } }
+</style>
+</head>
+<body class="wide">
+<script src="boot.js"></script>
+<div class="hold" id="hold" hidden><div class="holdIn"></div></div>
+<main class="page">
+  <p class="sum" id="sum"></p>
+  <div class="layout">
+    <div>
+      <section class="pile" id="pile" aria-label="Requirements on the plan"></section>
+      <div id="bumped"></div>
+    </div>
+    <aside class="side" id="side" aria-label="Clusters and scouts"></aside>
+  </div>
+</main>
+<script>
+(function () {
+  'use strict';
+  const P = window.Plan, esc = P.esc, D = P.data;
+  P.mountTop('board', {
+    actions: '<button type="button" class="btn primary" id="addReq" data-fid="addreq">+ Requirement</button>',
+    keys: [
+      ['Tab', 'next card'], ['← →', 'scouts on a card'], ['Enter', 'pick the scout up'], ['↑ ↓ ← →', 'while holding: choose a card'],
+      ['Enter', 'while holding: move here'], ['Shift Enter', 'while holding: also add here'], ['Del', 'take the scout off / set the card aside'],
+      ['Esc', 'put down'], ['A', 'add a scout to the card'], ['1 – 9', 'tag the card A to I'], ['0', 'untag'], ['T', 'any tag (A to L) and teacher'],
+      ['Ctrl drag', 'also add instead of move'], ['Ctrl Z', 'undo']
+    ]
+  });
+  const pile = document.getElementById('pile'), side = document.getElementById('side'), holdEl = document.getElementById('hold');
+  let held = null;          // { sid, from } while a scout is picked up; from = null when picked from the rail (add only)
+  let mode = 'move';        // 'move' | 'add': what a tap on a card does while holding a chip
+  let drag = null;          // the same shape, during a mouse drag
+  let spot = null;          // a cluster tag being shown
+
+  function chipHtml(i, sid) {
+    const s = P.scout(sid), l = P.load(sid), retake = P.status(sid, i.key) === 'has';
+    const label = s.name + (retake ? ', already signed off: a retake' : '') + (l.over ? `, ${l.min} of ${P.evening} minutes in clusters` : '');
+    return `<button type="button" class="chip ${retake ? 'retake' : P.rk(s)}${l.over ? ' load' : ''}" draggable="true" tabindex="-1" data-sid="${sid}" data-key="${esc(i.key)}" data-fid="c|${esc(i.key)}|${sid}" ` +
+      `title="${esc(s.name)} · ${esc(s.rankLabel)} · ${esc(P.loadTitle(sid))}" aria-label="${esc(label)}">` +
+      (retake ? '<span class="flag" aria-hidden="true">↻</span>' : '') + esc(P.short(s)) + (retake ? '<span class="flag">retake?</span>' : '') + '</button>';
+  }
+  function cardHtml(i) {
+    const r = P.req(i.key), t = P.teacherOf(i), name = i.tag ? P.tagLabel(i.tag) : '';
+    return `<article class="card${spot && i.tag !== spot ? ' dim' : ''}" tabindex="0" data-key="${esc(i.key)}" data-fid="k|${esc(i.key)}"${i.tag ? ` data-tag="${i.tag}"` : ''} aria-label="${esc(r.code)} ${esc(r.label)}, ${P.plural(i.scoutIds.length, 'scout')}">` +
+      `<div class="cardHead"><button type="button" class="tag"${i.tag ? ` data-tag="${i.tag}"` : ''} data-menu data-fid="m|${esc(i.key)}" tabindex="-1" aria-label="Tag or teacher for ${esc(r.code)}${i.tag ? ', tagged ' + i.tag : ''}">${i.tag || ''}</button>` +
+      `<span class="ttl" title="${esc(r.label)}"><span class="code">${esc(r.code)}</span>${esc(r.label)}</span><span class="meta">${P.mins(r.minutes)}</span><span class="st" aria-hidden="true"></span>` +
+      `<button type="button" class="x" data-bump tabindex="-1" aria-label="${esc(r.code)}: not this week" title="Not this week">×</button></div>` +
+      (t || name ? `<div class="with">${esc([name, t ? t.name : ''].filter(Boolean).join(' · '))}</div>` : '') +
+      `<div class="chips">${i.scoutIds.map((sid) => chipHtml(i, sid)).join('')}<button type="button" class="plus" data-plus data-fid="p|${esc(i.key)}" tabindex="-1" aria-label="Add a scout to ${esc(r.code)}">+</button></div></article>`;
+  }
+  function render() {
+    document.getElementById('sum').innerHTML = P.summaryHtml();
+    pile.innerHTML = P.bands({ badgesTogether: true }).map((b, n) =>
+      `<section class="band" aria-labelledby="band-${n}"><h2 class="bandH" id="band-${n}">${esc(b.source)}</h2><div class="cards">${b.items.map(cardHtml).join('')}</div></section>`).join('');
+    document.getElementById('bumped').innerHTML = P.bumpedHtml();
+    side.innerHTML = P.clustersHtml({ scouts: true }) + `<h2>Scouts <span class="r">in a cluster · min</span></h2><ul class="roster">` + D.scouts.map((s) => {
+      const l = P.load(s.id);
+      return `<li><button type="button" class="who${l.n ? '' : ' idle'}" draggable="true" data-sid="${s.id}" data-fid="r|${s.id}" title="${esc(s.rankLabel)} · ${esc(P.loadTitle(s.id))}" aria-label="${esc(s.name)}, ${esc(P.loadTitle(s.id))}${l.over ? ', over' : ''}">` +
+        `<span class="nm">${esc(s.name)}</span><span class="n">${l.n ? `<b>${l.nIn}</b>/${l.n}` : ''}</span><span class="mn">${l.n ? (l.over ? `<span class="pillOver">${l.min}</span>` : l.min + (l.unknown ? '+' : '')) : '–'}</span></button></li>`;
+    }).join('') + '</ul>';
+    if (held && (!P.scout(held.sid) || (held.from && !P.onPlan(held.sid, held.from)))) held = null;
+    paintHold();
+  }
+
+  // ── holding a scout (tap or keyboard): the move without a drag ──
+  function mark(sid) {
+    const words = { on: 'on it', needs: 'needs it', has: '✓ has it', other: '' };
+    pile.querySelectorAll('.card').forEach((c) => {
+      const st = sid ? (P.onPlan(sid, c.dataset.key) ? 'on' : P.status(sid, c.dataset.key)) : null;
+      if (st) c.dataset.st = st; else delete c.dataset.st;
+      c.querySelector('.st').textContent = st ? words[st] : '';
+    });
+    document.querySelectorAll('.card .chip, .roster .who').forEach((el) => el.classList.toggle('mine', !!sid && el.dataset.sid === sid));
+    document.body.classList.toggle('holding', !!sid);
+  }
+  function paintHold() {
+    const h = held || drag;
+    mark(h ? h.sid : null);
+    if (!held) { holdEl.hidden = true; return; }
+    const s = P.scout(held.sid), l = P.load(held.sid);
+    holdEl.hidden = false;
+    requestAnimationFrame(() => document.body.style.setProperty('--hold-h', holdEl.offsetHeight + 'px'));
+    holdEl.firstElementChild.innerHTML = `<b>${esc(s.name)}</b><span class="ld${l.over ? ' over' : ''}">${l.min} of ${P.evening} min in clusters · ${l.nIn} of ${P.plural(l.n, 'requirement')}</span>` +
+      `<span class="end">` + (held.from
+        ? `<span class="seg" role="group" aria-label="A tap on a card"><button type="button" data-mode="move" aria-pressed="${mode === 'move'}">Move</button><button type="button" data-mode="add" aria-pressed="${mode === 'add'}">Also add</button></span>` +
+          `<button type="button" class="btn" data-h="remove">Take off ${esc(P.req(held.from).code)}</button>`
+        : '<span>Tap cards to add</span>') +
+      `<button type="button" class="btn" data-h="done">Done</button></span>`;
+  }
+  function hold(sid, from) { held = { sid, from }; mode = 'move'; paintHold(); P.say(`${P.scout(sid).name} picked up. Choose a requirement.`); }
+  function release() { held = null; paintHold(); }
+  function dropOn(key, alsoAdd) {
+    const { sid, from } = held;
+    if (P.onPlan(sid, key)) return key === from ? release() : P.toast(`${P.scout(sid).name} is already on ${P.req(key).code}`, {});
+    if (!from || alsoAdd || mode === 'add') P.add(sid, key);            // stays held: add to several in a row
+    else { held = null; P.move(sid, from, key, { focus: `c|${key}|${sid}` }); }
+  }
+  holdEl.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.mode) { mode = b.dataset.mode; paintHold(); }
+    else if (b.dataset.h === 'remove') { const h = held; held = null; P.remove(h.sid, h.from, { focus: 'k|' + h.from }); }
+    else release();
+  });
+
+  // ── clicks ──
+  pile.addEventListener('click', (e) => {
+    const card = e.target.closest('.card');
+    if (!card) return;
+    const key = card.dataset.key, chip = e.target.closest('.chip');
+    if (e.target.closest('[data-menu]')) return void P.cardMenu(e.target.closest('[data-menu]'), key);
+    if (e.target.closest('[data-plus]')) return void P.pickScout(e.target.closest('[data-plus]'), key);
+    if (e.target.closest('[data-bump]')) return void P.bump(key, true);
+    if (held) { if (chip && chip.dataset.sid === held.sid && key === held.from) release(); else dropOn(key, e.shiftKey || e.ctrlKey); return; }
+    if (chip) hold(chip.dataset.sid, key);
+  });
+  side.addEventListener('click', (e) => {
+    const w = e.target.closest('.roster .who');
+    if (w) { if (held && held.sid === w.dataset.sid && !held.from) release(); else hold(w.dataset.sid, null); }
+  });
+  document.getElementById('addReq').addEventListener('click', (e) => P.pickReq(e.currentTarget, (key) => {
+    const c = pile.querySelector(`[data-fid="k|${CSS.escape(key)}"]`); if (c) c.scrollIntoView({ block: 'nearest' });
+  }));
+  P.wirePanels(document.querySelector('.page'), (tag) => { spot = spot === tag ? null : tag; P.keepFocus(render); });
+
+  // ── keyboard ──
+  function neighbor(card, dir) {
+    const r = card.getBoundingClientRect();
+    let best = null, bd = Infinity;
+    pile.querySelectorAll('.card').forEach((c) => {
+      if (c === card) return;
+      const q = c.getBoundingClientRect(), dx = q.left - r.left, dy = q.top - r.top;
+      const ok = dir === 'ArrowRight' ? dx > 10 && Math.abs(dy) < 20 : dir === 'ArrowLeft' ? dx < -10 && Math.abs(dy) < 20 : dir === 'ArrowDown' ? dy > 10 : dy < -10;
+      if (!ok) return;
+      const d = dir === 'ArrowDown' || dir === 'ArrowUp' ? Math.abs(dy) + Math.abs(dx) * 3 : Math.abs(dx);
+      if (d < bd) { bd = d; best = c; }
+    });
+    return best;
+  }
+  pile.addEventListener('keydown', (e) => {
+    const card = e.target.closest('.card');
+    if (!card || e.ctrlKey || e.metaKey || e.altKey) return;
+    const key = card.dataset.key, chip = e.target.closest('.chip'), onCard = e.target === card;
+    if (!chip && !onCard && (e.key === 'Enter' || e.key === ' ')) return;      // the small buttons act for themselves
+    const k = e.key;
+    if (k.startsWith('Arrow')) {
+      e.preventDefault();
+      if (!held && (k === 'ArrowLeft' || k === 'ArrowRight')) {
+        const stops = [...card.querySelectorAll('.chip, .plus')];
+        const at = stops.indexOf(e.target);
+        const next = stops[at < 0 ? (k === 'ArrowRight' ? 0 : stops.length - 1) : at + (k === 'ArrowRight' ? 1 : -1)];
+        if (next) next.focus();
+        return;
+      }
+      const n = neighbor(card, k);
+      if (n) { n.focus(); n.scrollIntoView({ block: 'nearest' }); }
+    } else if (k === 'Enter' || k === ' ') {
+      e.preventDefault();
+      if (held) dropOn(key, e.shiftKey);
+      else if (chip) { hold(chip.dataset.sid, key); card.focus(); }
+      else { const c = card.querySelector('.chip, .plus'); if (c) c.focus(); }
+    } else if (k === 'Delete' || k === 'Backspace') {
+      e.preventDefault();
+      if (held && held.from) { const h = held; held = null; P.remove(h.sid, h.from, { focus: 'k|' + h.from }); }
+      else if (chip) P.remove(chip.dataset.sid, key, { focus: 'k|' + key });
+      else if (onCard && !held) P.bump(key, true);
+    } else if (k === 'Escape') { if (held) { e.preventDefault(); release(); } }
+    else if (k === 'a' || k === '+') { e.preventDefault(); P.pickScout(card.querySelector('[data-plus]'), key); }
+    else if (k === 't') { e.preventDefault(); P.cardMenu(card.querySelector('[data-menu]'), key); }
+    else if (/^[0-9]$/.test(k)) { e.preventDefault(); P.setTag(key, k === '0' ? null : P.TAGS[+k - 1], { focus: 'k|' + key }); }
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && held) release(); });
+
+  // ── drag (mouse): drop = move, Ctrl or Alt = also add, from the rail = add, onto the rail = take off ──
+  document.addEventListener('dragstart', (e) => {
+    const el = e.target.closest && e.target.closest('.card .chip, .roster .who');
+    if (!el) return;
+    drag = { sid: el.dataset.sid, from: el.dataset.key || null };
+    e.dataTransfer.setData('text/plain', drag.sid);
+    e.dataTransfer.effectAllowed = drag.from ? 'copyMove' : 'copy';
+    requestAnimationFrame(() => { el.classList.add('dragging'); if (!held) mark(drag.sid); });
+  });
+  document.addEventListener('dragend', () => { drag = null; document.querySelectorAll('.over, .drop, .dragging').forEach((c) => c.classList.remove('over', 'drop', 'dragging')); paintHold(); });
+  const copying = (e) => !drag.from || e.ctrlKey || e.altKey;
+  pile.addEventListener('dragover', (e) => {
+    const card = e.target.closest('.card');
+    if (!drag || !card) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = copying(e) ? 'copy' : 'move';
+    pile.querySelectorAll('.over').forEach((c) => c !== card && c.classList.remove('over'));
+    card.classList.add('over');
+  });
+  pile.addEventListener('dragleave', (e) => { const card = e.target.closest('.card'); if (card && !card.contains(e.relatedTarget)) card.classList.remove('over'); });
+  pile.addEventListener('drop', (e) => {
+    const card = e.target.closest('.card');
+    if (!drag || !card) return;
+    e.preventDefault();
+    const { sid, from } = drag, key = card.dataset.key, copy = copying(e);
+    drag = null;
+    if (copy) P.add(sid, key, { focus: `c|${key}|${sid}` });
+    else if (key !== from) P.move(sid, from, key, { focus: `c|${key}|${sid}` });
+  });
+  side.addEventListener('dragover', (e) => { if (drag && drag.from) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; side.classList.add('drop'); } });
+  side.addEventListener('dragleave', (e) => { if (!side.contains(e.relatedTarget)) side.classList.remove('drop'); });
+  side.addEventListener('drop', (e) => { if (drag && drag.from) { e.preventDefault(); const d = drag; drag = null; P.remove(d.sid, d.from); } });
+
+  P.onChange(() => P.keepFocus(render));
+  render();
+})();
+</script>
+</body>
+</html>

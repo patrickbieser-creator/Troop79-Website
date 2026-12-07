@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tonight · Meeting Plan IV</title>
+<link rel="stylesheet" href="shared.css">
+<style>
+/* Meeting night, phone first: who is here, what can run with the teachers present, start it, finish it. */
+.night { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; max-width: 560px; }
+.sec h2 { font-size: var(--fs-sm); color: var(--text-head); margin: 0 0 6px; align-items: center; min-height: 28px; }
+.sec h2 .n { font-weight: 400; color: var(--text-meta); }
+.sec h2 .ghost { margin-left: auto; }
+.sec + .sec { margin-top: 16px; }
+details.here > summary { cursor: pointer; list-style: none; font: 700 var(--fs-sm)/1.3 var(--font-ui); color: var(--text-head); padding: 6px 0; display: flex; gap: 8px; align-items: center; min-height: 32px; }
+details.here > summary::-webkit-details-marker { display: none; }
+details.here > summary::before { content: '▸'; color: var(--text-meta); font-size: 12px; }
+details.here[open] > summary::before { content: '▾'; }
+details.here > summary .n { font-weight: 400; color: var(--text-meta); }
+.sub { margin: 10px 0 4px; font: 700 var(--fs-xs)/1.3 var(--font-ui); color: var(--text-meta); display: flex; align-items: center; gap: 8px; }
+.sub .ghost { margin-left: auto; }
+.tog { display: flex; flex-wrap: wrap; gap: 6px; }
+/* a person you tap in or out: tick plus fill when in, outline when out */
+.pt { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 4px 11px; border-radius: var(--rad-pill); border: 1px solid var(--border-mid); background: #fff; color: var(--text-meta); font-size: var(--fs-sm); font-weight: 600; white-space: nowrap; }
+.pt[aria-pressed="true"] { border-color: transparent; background: var(--ok-bg); color: var(--ok-ink); }
+.pt[aria-pressed="true"]::before { content: '✓'; font-size: 11px; }
+.pt .q { font-weight: 400; font-size: var(--fs-xs); }
+.pt.none { opacity: .6; }
+.pt.carry[aria-pressed="false"] { border-style: dashed; border-color: var(--warn-edge); background: var(--warn-bg); color: var(--warn); }
+.pt.carry[aria-pressed="false"]::before { content: '↻'; font-size: 11px; }
+.pt.filter[aria-pressed="true"] { background: var(--navy); color: #fff; }
+.pt.filter[aria-pressed="true"]::before { content: none; }
+.items { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.it { background: #fff; border-radius: var(--rad-lg); box-shadow: var(--shadow-card); padding: 10px 12px; border-left: 3px solid transparent; }
+.it[data-tag] { border-left-color: var(--c); }
+.it.run { border-left-color: var(--forest); background: #fbfdfb; }
+.it .hd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; font-size: var(--fs-md); line-height: 1.3; }
+.it .code { font-weight: 700; color: var(--text-head); }
+.it .lbl { flex: 1 1 160px; min-width: 0; overflow-wrap: anywhere; }
+.it .mn { color: var(--text-meta); font-size: var(--fs-xs); white-space: nowrap; }
+.it .tog { margin: 8px 0; }
+.it .meta { font-size: var(--fs-xs); color: var(--text-meta); margin-top: -2px; }
+.it .go { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+.it .go select { flex: 1; min-width: 0; min-height: 44px; padding: 4px 8px; border: 1px solid var(--border-mid); border-radius: var(--rad-md); background: #fff; font-size: 16px; }
+.it .go .btn { min-height: 44px; padding: 4px 18px; font-size: var(--fs-md); }
+.it .who { font-size: var(--fs-sm); color: var(--forest); font-weight: 600; }
+.empty { color: var(--text-meta); font-size: var(--fs-sm); margin: 0; }
+.wait { font-size: var(--fs-sm); }
+.wait summary { cursor: pointer; font-weight: 700; color: var(--text-meta); font-size: var(--fs-xs); padding: 6px 0; width: fit-content; }
+.wait ul { list-style: none; margin: 0; padding: 0; }
+.wait li { display: flex; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--border-light); }
+.wait .code { font-weight: 700; color: var(--text-head); }
+.wait .names { flex: 1; min-width: 0; }
+.wait .why { margin-left: auto; color: var(--text-meta); font-size: var(--fs-xs); white-space: nowrap; }
+.wait .names { color: var(--text-body); }
+.tally { font-size: var(--fs-sm); }
+.tally summary { cursor: pointer; padding: 8px 0; font-weight: 600; color: var(--text-head); }
+.tally summary .carry { color: var(--warn); }
+@media (min-width: 900px) {
+  .night { grid-template-columns: 380px minmax(0, 560px); max-width: none; gap: 36px; align-items: start; }
+  .night > .left { position: sticky; top: 12px; }
+}
+</style>
+</head>
+<body>
+<script src="boot.js"></script>
+<main class="page">
+  <div class="night">
+    <div class="left" id="left"></div>
+    <div class="right" id="right"></div>
+  </div>
+</main>
+<script>
+(function () {
+  'use strict';
+  const P = window.Plan, esc = P.esc, D = P.data;
+  P.mountTop('night', { actions: '<button type="button" class="ghost" id="clearNight">Start the night over</button>' });
+  const left = document.getElementById('left'), right = document.getElementById('right');
+  const N = () => P.state().night;
+  // page-only choices that are not worth saving: who to leave out of a start, who did not finish, the scout filter
+  const skip = {}, notDone = {}, teacherPick = {};
+  let filter = null, hereOpen = null;
+
+  const has = (arr, id) => arr.includes(id);
+  const flip = (arr, id) => { const i = arr.indexOf(id); if (i < 0) arr.push(id); else arr.splice(i, 1); };
+  const result = (key, sid) => N().results[key + '|' + sid];
+  const busyScouts = () => new Set([].concat(...N().running.map((r) => r.scoutIds)));
+  const busyTeachers = () => new Set(N().running.map((r) => r.teacherId).filter(Boolean));
+  const freeTeachers = () => D.teachers.filter((t) => has(N().teachers, t.id) && !busyTeachers().has(t.id));
+  const fits = (t, r) => !!r.skill && t.skills.includes(r.skill) && (t.kind === 'adult' || r.youthTeachable);
+  const names = (ids) => ids.map((id) => P.short(P.scout(id))).join(', ');
+
+  /** Every requirement on the plan, split by what tonight allows: ready scouts (here, free, not finished), the rest. */
+  function board() {
+    const busy = busyScouts(), n = N();
+    return P.active().filter((i) => !n.running.some((r) => r.key === i.key)).map((i) => {
+      const pending = i.scoutIds.filter((id) => !result(i.key, id));
+      const ready = pending.filter((id) => has(n.here, id) && !busy.has(id));
+      const r = P.req(i.key), free = freeTeachers();
+      const planned = P.teacherOf(i);
+      const best = (planned && free.find((t) => t.id === planned.id)) || free.find((t) => fits(t, r)) || free[0] || null;
+      return { i, r, pending, ready, away: pending.filter((id) => !has(n.here, id)), tied: pending.filter((id) => has(n.here, id) && busy.has(id)), best, fit: !!best && (best === planned || fits(best, r)) };
+    }).filter((x) => x.pending.length);
+  }
+
+  function render() {
+    const n = N(), busy = busyScouts();
+    const hereScouts = D.scouts.filter((s) => has(n.here, s.id));
+    if (hereOpen === null) hereOpen = !n.here.length;
+    // ── left: who is here ──
+    left.innerHTML = `<details class="here"${hereOpen ? ' open' : ''}><summary data-fid="hereSum">Here <span class="n">${P.plural(hereScouts.length, 'scout')} · ${P.plural(n.teachers.length, 'teacher')}</span></summary>` +
+      `<div class="sub">Scouts<button type="button" class="ghost" data-all data-fid="all">${hereScouts.length === D.scouts.length ? 'None' : 'All'}</button></div><div class="tog">` +
+      D.scouts.map((s) => `<button type="button" class="pt${P.scoutItems(s.id).length ? '' : ' none'}" data-here="${s.id}" data-fid="h|${s.id}" aria-pressed="${has(n.here, s.id)}">${esc(P.short(s))}</button>`).join('') +
+      `</div><div class="sub">Teachers</div><div class="tog">` +
+      D.teachers.slice().sort((a, b) => (b.answer === 'yes') - (a.answer === 'yes') || (a.answer === 'no') - (b.answer === 'no')).map((t) =>
+        `<button type="button" class="pt" data-teacher="${t.id}" data-fid="t|${t.id}" aria-pressed="${has(n.teachers, t.id)}">${esc(P.short(t))}${t.answer === 'yes' ? '<span class="q">said yes</span>' : ''}</button>`).join('') +
+      '</div></details>';
+
+    // ── right: running, free scouts, what can run now, what is waiting, the tally ──
+    const rows = board();
+    let h = '';
+    if (n.running.length) {
+      h += `<section class="sec"><h2>Running</h2><ul class="items">` + n.running.map((s) => {
+        const r = P.req(s.key), t = P.teacher(s.teacherId), nd = notDone[s.key] || new Set(), i = P.item(s.key);
+        return `<li class="it run"${i && i.tag ? ` data-tag="${i.tag}"` : ''}><div class="hd"><span class="code">${esc(r.code)}</span><span class="lbl">${esc(r.label)}</span><span class="mn">${P.mins(r.minutes)}</span></div>` +
+          `<div class="who">${t ? esc(t.name) : 'No teacher'}</div>` +
+          `<div class="tog" role="group" aria-label="Who finished">` + s.scoutIds.map((id) =>
+            `<button type="button" class="pt carry" data-nd="${esc(s.key)}|${id}" data-fid="nd|${esc(s.key)}|${id}" aria-pressed="${!nd.has(id)}" aria-label="${esc(P.scout(id).name)}: ${nd.has(id) ? 'not done, next week' : 'signed off'}">${esc(P.short(P.scout(id)))}${nd.has(id) ? '<span class="q">next week</span>' : ''}</button>`).join('') + '</div>' +
+          `<div class="go"><button type="button" class="btn primary" data-done="${esc(s.key)}" data-fid="done|${esc(s.key)}">Done</button><button type="button" class="ghost" data-cancel="${esc(s.key)}">Didn’t run</button></div></li>`;
+      }).join('') + '</ul></section>';
+    }
+    const free = hereScouts.filter((s) => !busy.has(s.id));
+    if (hereScouts.length) {
+      h += `<section class="sec"><h2>Free <span class="n">${free.length}</span></h2><div class="tog">` + (free.length ? free.map((s) => {
+        const left_ = rows.filter((x) => x.pending.includes(s.id)).length;
+        return `<button type="button" class="pt filter${left_ ? '' : ' none'}" data-filter="${s.id}" data-fid="f|${s.id}" aria-pressed="${filter === s.id}" aria-label="${esc(s.name)}, ${left_} left. Show only theirs">${esc(P.short(s))}<span class="q">${left_}</span></button>`;
+      }).join('') : '<p class="empty">Everyone is working.</p>') + '</div></section>';
+    }
+    const can = rows.filter((x) => x.ready.length && (!filter || x.pending.includes(filter)))
+      .sort((a, b) => (b.fit - a.fit) || (b.ready.length - a.ready.length));
+    h += `<section class="sec"><h2>Can run now <span class="n">${can.length || ''}</span></h2>`;
+    if (!hereScouts.length) h += '<p class="empty">Mark who is here.</p>';
+    else if (!can.length) h += '<p class="empty">Nothing is ready: everyone here is working or finished.</p>';
+    else {
+      const ft = freeTeachers();
+      h += '<ul class="items">' + can.map((x) => {
+        const key = x.i.key, sk = skip[key] || new Set();
+        const pick = teacherPick[key] !== undefined && (teacherPick[key] === '' || ft.some((t) => t.id === teacherPick[key])) ? teacherPick[key] : (x.best ? x.best.id : '');
+        const going = x.ready.filter((id) => !sk.has(id));
+        return `<li class="it"${x.i.tag ? ` data-tag="${x.i.tag}"` : ''}><div class="hd"><span class="code">${esc(x.r.code)}</span><span class="lbl">${esc(x.r.label)}</span><span class="mn">${P.mins(x.r.minutes)}</span></div>` +
+          `<div class="tog" role="group" aria-label="Scouts for ${esc(x.r.code)}">` + x.ready.map((id) =>
+            `<button type="button" class="pt" data-skip="${esc(key)}|${id}" data-fid="sk|${esc(key)}|${id}" aria-pressed="${!sk.has(id)}">${esc(P.short(P.scout(id)))}</button>`).join('') + '</div>' +
+          (x.away.length || x.tied.length ? `<div class="meta">${[x.tied.length ? `busy: ${esc(names(x.tied))}` : '', x.away.length ? `not here: ${esc(names(x.away))}` : ''].filter(Boolean).join(' · ')}</div>` : '') +
+          `<div class="go"><select data-pick="${esc(key)}" data-fid="tp|${esc(key)}" aria-label="Teacher for ${esc(x.r.code)}">` +
+          ft.map((t) => `<option value="${t.id}"${pick === t.id ? ' selected' : ''}>${esc(t.name)}${fits(t, x.r) ? ' · teaches this' : ''}</option>`).join('') +
+          `<option value=""${pick === '' ? ' selected' : ''}>${ft.length ? 'No teacher' : 'No teacher free'}</option></select>` +
+          `<button type="button" class="btn primary" data-start="${esc(key)}" data-fid="st|${esc(key)}"${going.length ? '' : ' disabled'}>Start</button></div></li>`;
+      }).join('') + '</ul>';
+    }
+    h += '</section>';
+    const waiting = rows.filter((x) => !x.ready.length);
+    if (hereScouts.length && waiting.length) {
+      h += `<details class="wait"><summary>Waiting · ${waiting.length}</summary><ul>` + waiting.map((x) =>
+        `<li><span class="code">${esc(x.r.code)}</span><span class="names">${esc(names(x.pending))}</span><span class="why">${x.tied.length ? 'busy' : 'not here'}</span></li>`).join('') + '</ul></details>';
+    }
+    // tally: what was signed off, what carries
+    const done = {}, carry = {};
+    Object.keys(n.results).forEach((k) => { const [key, sid] = k.split('|'); (n.results[k] === 'done' ? done : carry)[key] = ((n.results[k] === 'done' ? done : carry)[key] || []).concat(sid); });
+    const cnt = (o) => Object.values(o).reduce((a, b) => a + b.length, 0);
+    const open = rows.reduce((a, x) => a + x.pending.length, 0) + n.running.reduce((a, s) => a + s.scoutIds.length, 0);
+    if (cnt(done) || cnt(carry)) {
+      const lines = (o) => Object.keys(o).map((key) => `<li><span class="code">${esc(P.req(key).code)}</span><span class="names">${esc(names(o[key]))}</span></li>`).join('');
+      h += `<details class="tally wait"><summary>Signed off ${cnt(done)} · <span class="carry">next week ${cnt(carry) + open}</span></summary>` +
+        (cnt(done) ? `<div class="sub">Signed off</div><ul>${lines(done)}</ul>` : '') + (cnt(carry) ? `<div class="sub">Tried, not done</div><ul>${lines(carry)}</ul>` : '') +
+        `<p class="empty" style="margin-top:8px">${open} not reached yet. Whatever is still open comes back in next week’s suggestions.</p></details>`;
+    }
+    right.innerHTML = h;
+  }
+
+  left.addEventListener('toggle', (e) => { if (e.target.classList.contains('here')) hereOpen = e.target.open; }, true);
+  left.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.here) P.act('', (s) => flip(s.night.here, b.dataset.here));
+    else if (b.dataset.teacher) P.act('', (s) => flip(s.night.teachers, b.dataset.teacher));
+    else if (b.hasAttribute('data-all')) { const all = N().here.length === D.scouts.length; P.act(all ? 'Nobody marked here' : 'Everyone marked here', (s) => { s.night.here = all ? [] : D.scouts.map((x) => x.id); }); }
+  });
+  right.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const d = b.dataset;
+    if (d.skip) { const [key, id] = d.skip.split('|'); (skip[key] = skip[key] || new Set()).has(id) ? skip[key].delete(id) : skip[key].add(id); P.keepFocus(render); }
+    else if (d.nd) { const [key, id] = d.nd.split('|'); (notDone[key] = notDone[key] || new Set()).has(id) ? notDone[key].delete(id) : notDone[key].add(id); P.keepFocus(render); }
+    else if (d.filter) { filter = filter === d.filter ? null : d.filter; P.keepFocus(render); }
+    else if (d.start) {
+      const key = d.start, x = board().find((y) => y.i.key === key);
+      if (!x) return;
+      const sel = right.querySelector(`[data-pick="${CSS.escape(key)}"]`);
+      const teacherId = sel && sel.value ? sel.value : null, ids = x.ready.filter((id) => !(skip[key] && skip[key].has(id)));
+      const t = P.teacher(teacherId);
+      delete skip[key]; delete teacherPick[key];
+      P.act(`${x.r.code} started${t ? ' with ' + t.name : ''}: ${P.plural(ids.length, 'scout')}`, (s) => s.night.running.push({ key, teacherId, scoutIds: ids }), { focus: 'done|' + key });
+    } else if (d.done) {
+      const key = d.done, ses = N().running.find((r) => r.key === key), nd = notDone[key] || new Set();
+      if (!ses) return;
+      const ok = ses.scoutIds.filter((id) => !nd.has(id)).length, no = ses.scoutIds.length - ok;
+      delete notDone[key];
+      P.act(`${P.req(key).code}: ${ok} signed off${no ? `, ${no} next week` : ''}`, (s) => {
+        const r = s.night.running.find((y) => y.key === key);
+        r.scoutIds.forEach((id) => { s.night.results[key + '|' + id] = nd.has(id) ? 'carry' : 'done'; });
+        s.night.running = s.night.running.filter((y) => y.key !== key);
+      });
+    } else if (d.cancel) {
+      delete notDone[d.cancel];
+      P.act(`${P.req(d.cancel).code} didn’t run`, (s) => { s.night.running = s.night.running.filter((y) => y.key !== d.cancel); });
+    }
+  });
+  right.addEventListener('change', (e) => { if (e.target.dataset.pick) teacherPick[e.target.dataset.pick] = e.target.value; });
+  document.getElementById('clearNight').addEventListener('click', () => { hereOpen = true; filter = null; P.act('Night cleared', (s) => { s.night = { here: [], teachers: [], running: [], results: {} }; }); });
+
+  P.onChange(() => P.keepFocus(render));
+  render();
+})();
+</script>
+</body>
+</html>

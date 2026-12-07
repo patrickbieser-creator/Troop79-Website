@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>By scout · Meeting Plan IV</title>
+<link rel="stylesheet" href="shared.css">
+<style>
+/* Concept C: one line per scout. Select a few scouts and the line at the top says what they share. */
+.bar { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; min-height: 44px; margin: -6px -8px 6px; padding: 6px 8px; background: var(--newsprint); }
+.bar .sum { margin: 0; flex: 1 1 300px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.bar .sum .tag { width: 24px; height: 24px; }
+.bar .sel b { color: var(--text-head); }
+.bar .codes { font-weight: 700; color: var(--text-head); }
+.addAll { border: 1px dashed var(--border-mid); background: #fff; border-radius: var(--rad-pill); min-height: 26px; padding: 2px 10px; font-size: var(--fs-sm); font-weight: 600; color: var(--navy); }
+.addAll:hover { border-color: var(--navy-light); }
+.list { list-style: none; margin: 0; padding: 0; background: #fff; border-radius: var(--rad-lg); box-shadow: var(--shadow-card); max-width: 1040px; }
+.row { display: grid; grid-template-columns: 34px 168px minmax(0, 1fr) 56px; align-items: center; gap: 0 6px; padding: 4px 12px 4px 4px; border-bottom: 1px solid var(--border-light); cursor: pointer; }
+.row:last-child { border-bottom: 0; }
+.row.selected { background: #eef3f6; }
+.row .selBox { justify-self: center; width: 18px; height: 18px; margin: 0; accent-color: var(--navy); cursor: pointer; }
+.row .nm { justify-self: start; }
+.row .reqs { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.row .num { text-align: right; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.row.idle .num { color: var(--text-meta); }
+/* a requirement on a scout's line: code (opens its tag and teacher), then × */
+.rq { --c: transparent; display: inline-flex; align-items: stretch; border: 1px solid transparent; border-left: 3px solid var(--c); border-radius: var(--rad-md); background: var(--newsprint); font-size: var(--fs-sm); }
+.rq button { border: 0; background: none; padding: 0; min-height: 26px; }
+.rq .rqMain { padding: 0 2px 0 7px; font-weight: 600; color: var(--text-head); white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; }
+.rq .rqX { padding: 0 6px 0 4px; color: var(--text-meta); font-size: 14px; line-height: 1; }
+.rq .rqX:hover { color: var(--danger); }
+.rq .t { font-size: 10px; font-weight: 700; color: var(--c); }
+.rq.retake { background: var(--warn-bg); border: 1px dashed var(--warn-edge); }
+.rq.retake .rqMain { color: var(--warn); }
+.rq .flag { font-size: var(--fs-2xs); font-weight: 700; }
+.plus { width: 26px; height: 26px; padding: 0; border: 1px dashed var(--border-mid); border-radius: 50%; background: none; color: var(--text-meta); font-size: 15px; line-height: 1; }
+.plus:hover, .plus:focus-visible { border-color: var(--navy-light); color: var(--navy); }
+.under { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 8px 40px; margin-top: 18px; align-items: start; max-width: 1040px; }
+.under .bumped { margin-top: 0; }
+@media (pointer: coarse) { .rq button { min-height: 44px; } .rq .rqX { padding: 0 12px 0 8px; } .plus { width: 44px; height: 44px; } .row .selBox { width: 24px; height: 24px; } .bar .sum .tag { width: 36px; height: 36px; } .addAll { min-height: 44px; } }
+@media (max-width: 640px) {
+  .row { grid-template-columns: 34px minmax(0, 1fr) 56px; padding-right: 8px; }
+  .row .selBox, .row .nm, .row .num { grid-row: 1; }
+  .row .reqs { grid-column: 2 / 4; grid-row: 2; padding: 2px 0 4px; }
+  .under { grid-template-columns: minmax(0, 1fr); }
+}
+</style>
+</head>
+<body>
+<script src="boot.js"></script>
+<main class="page">
+  <div class="bar">
+    <p class="sum" id="sum"></p>
+    <span class="seg" role="group" aria-label="Row order">
+      <button type="button" data-order="roster" data-fid="o|roster" aria-pressed="true">Roster</button>
+      <button type="button" data-order="alike" data-fid="o|alike" aria-pressed="false" title="Scouts planned for the same things, together">Alike</button>
+    </span>
+  </div>
+  <ul class="list" id="list" aria-label="Scouts"></ul>
+  <div class="under" id="under"></div>
+</main>
+<script>
+(function () {
+  'use strict';
+  const P = window.Plan, esc = P.esc, D = P.data;
+  P.mountTop('scouts', {
+    actions: '<button type="button" class="btn primary" id="addReq" data-fid="addreq">+ Requirement</button>',
+    keys: [['↑ ↓', 'next scout'], ['← →', 'along the line'], ['Space', 'select the scout'], ['A', 'add a requirement to the scout'], ['Del', 'take the requirement off'], ['Enter', 'on a requirement: tag and teacher'], ['Esc', 'clear the selection'], ['Ctrl Z', 'undo']]
+  });
+  const list = document.getElementById('list'), sumEl = document.getElementById('sum');
+  let order = D.scouts.map((s) => s.id);
+  const selected = new Set();
+
+  function rqHtml(sid, i) {
+    const r = P.req(i.key), retake = P.status(sid, i.key) === 'has', t = P.teacherOf(i);
+    return `<span class="rq${retake ? ' retake' : ''}"${i.tag ? ` data-tag="${i.tag}"` : ''}>` +
+      `<button type="button" class="rqMain" tabindex="-1" data-menu="${esc(i.key)}" data-fid="q|${sid}|${esc(i.key)}" title="${esc(r.label)} · ${P.mins(r.minutes)}${t ? ' · ' + esc(t.name) : ''}" ` +
+      `aria-label="${esc(r.code)} ${esc(r.label)}, ${P.mins(r.minutes)}${retake ? ', already signed off: a retake' : ''}${i.tag ? ', cluster ' + i.tag : ''}">` +
+      (i.tag ? `<span class="t" aria-hidden="true">${i.tag}</span>` : '') + (retake ? '<span class="flag" aria-hidden="true">↻</span>' : '') + esc(r.code) + (retake ? '<span class="flag">retake?</span>' : '') + '</button>' +
+      `<button type="button" class="rqX" tabindex="-1" data-off="${esc(i.key)}" aria-label="Take ${esc(P.scout(sid).name)} off ${esc(r.code)}">×</button></span>`;
+  }
+  function render() {
+    list.innerHTML = order.map((sid) => {
+      const s = P.scout(sid), l = P.load(sid), items = P.scoutItems(sid);
+      return `<li class="row${selected.has(sid) ? ' selected' : ''}${l.n ? '' : ' idle'}" data-sid="${sid}">` +
+        `<input type="checkbox" class="selBox" data-fid="s|${sid}" ${selected.has(sid) ? 'checked' : ''} aria-label="Select ${esc(s.name)}, ${esc(s.rankLabel)}, ${esc(P.loadTitle(sid))}">` +
+        `<span class="chip nm ${P.rk(s)}" title="${esc(s.rankLabel)} · working on ${esc(s.workingOn)}">${esc(s.name)}</span>` +
+        `<span class="reqs">${items.map((i) => rqHtml(sid, i)).join('')}<button type="button" class="plus" tabindex="-1" data-plus data-fid="p|${sid}" aria-label="Add a requirement for ${esc(s.name)}">+</button></span>` +
+        `<span class="num" title="${esc(P.loadTitle(sid))}">${l.n ? (l.over ? `<span class="pillOver">${l.min}</span><span class="sr"> over ${P.evening}</span>` : l.min + (l.unknown ? '+' : '')) : '–'}</span></li>`;
+    }).join('');
+    document.getElementById('under').innerHTML = `<div class="side">${P.clustersHtml()}</div><div>${P.bumpedHtml()}</div>`;
+    paintBar();
+  }
+
+  /** The top line: the plan's totals, or what the selected scouts have in common (tag it, or add what they all need). */
+  function paintBar() {
+    const ids = [...selected];
+    if (!ids.length) { sumEl.innerHTML = '<span>' + P.summaryHtml() + '</span>'; return; }
+    const active = P.active();
+    const shared = active.filter((i) => ids.every((id) => i.scoutIds.includes(id)));
+    const allNeed = D.requirements.filter((r) => ids.every((id) => P.status(id, r.key) === 'needs') && !shared.some((i) => i.key === r.key))
+      .map((r) => ({ r, on: (P.item(r.key) && !P.item(r.key).bumped ? P.item(r.key).scoutIds.length : -1) + (ids.every((id) => P.scout(id).workingOn === r.source) ? 1000 : 0) }))   // their own rank first, then what is already on the plan
+      .sort((a, b) => b.on - a.on).slice(0, 5);
+    const tag = shared.length && shared.every((i) => i.tag === shared[0].tag) ? shared[0].tag : null;
+    sumEl.innerHTML = `<span class="sel"><b>${P.plural(ids.length, 'scout')}</b>${ids.length > 1 ? ' share' : ' on'}</span>` +
+      (shared.length
+        ? `<span class="codes">${shared.map((i) => esc(P.req(i.key).code)).join(' · ')}</span>` +
+          `<span role="group" aria-label="Tag these requirements as a cluster" style="display:inline-flex;gap:6px">` +
+          P.TAGS.map((t) => `<button type="button" class="tag" data-tag="${t}" data-tagall="${t}" data-fid="ta|${t}" aria-pressed="${tag === t}" aria-label="Tag ${t}" title="${esc(P.tagLabel(t))}">${t}</button>`).join('') + '</span>'
+        : '<span>nothing yet</span>') +
+      (allNeed.length ? `<span>all need</span>` + allNeed.map((x) => `<button type="button" class="addAll" data-addall="${esc(x.r.key)}" data-fid="aa|${esc(x.r.key)}" title="${esc(x.r.label)} · ${P.mins(x.r.minutes)}">+ ${esc(x.r.code)}</button>`).join('') : '') +
+      `<button type="button" class="ghost" data-clear data-fid="clear">Clear</button>`;
+  }
+  sumEl.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const ids = [...selected];
+    if (b.dataset.tagall) { const keys = P.active().filter((i) => ids.every((id) => i.scoutIds.includes(id))).map((i) => i.key); P.setTag(keys, b.getAttribute('aria-pressed') === 'true' ? null : b.dataset.tagall); }
+    else if (b.dataset.addall) P.addMany(ids, b.dataset.addall);
+    else if (b.hasAttribute('data-clear')) { selected.clear(); P.keepFocus(render); }
+  });
+
+  function toggleSel(sid) { selected.has(sid) ? selected.delete(sid) : selected.add(sid); P._focus = 's|' + sid; P.keepFocus(render); }
+  /** Requirements for one scout: the plan's own first (they need it), then their other open needs, then the rest. */
+  function pickFor(anchor, sid) {
+    const s = P.scout(sid);
+    const row = (r) => { const i = P.item(r.key), on = i && !i.bumped; return { id: r.key, main: r.code, sub: r.label, find: r.source, meta: `${on ? P.plural(i.scoutIds.length, 'scout') + ' · ' : ''}${P.mins(r.minutes)}`, warn: P.status(sid, r.key) === 'has' ? 'has it' : '' }; };
+    P.pick(anchor, {
+      placeholder: `Add a requirement for ${s.name}`, keepOpen: true, empty: 'Nothing left to add',
+      rows: () => {
+        const off = D.requirements.filter((r) => !P.onPlan(sid, r.key));
+        const onPlan = (r) => P.item(r.key) && !P.item(r.key).bumped;
+        const a = off.filter((r) => onPlan(r) && P.status(sid, r.key) === 'needs');
+        const b = off.filter((r) => !onPlan(r) && P.status(sid, r.key) === 'needs');
+        const c = off.filter((r) => P.status(sid, r.key) !== 'needs');
+        return [].concat(a.length ? [{ sep: 'On the plan, needs it' }] : [], a.map(row), b.length ? [{ sep: 'Also needs' }] : [], b.map(row), c.length ? [{ sep: 'Everything else' }] : [], c.map(row));
+      },
+      onPick: (key) => P.add(sid, key)
+    });
+  }
+
+  list.addEventListener('click', (e) => {
+    const rowEl = e.target.closest('.row');
+    if (!rowEl) return;
+    const sid = rowEl.dataset.sid;
+    const off = e.target.closest('[data-off]'), menu = e.target.closest('[data-menu]');
+    if (off) return void P.remove(sid, off.dataset.off, { focus: 's|' + sid });
+    if (menu) return void P.cardMenu(menu, menu.dataset.menu);
+    if (e.target.closest('[data-plus]')) return void pickFor(e.target.closest('[data-plus]'), sid);
+    toggleSel(sid);          // the checkbox, the name, or the empty part of the line
+    if (e.target.classList.contains('selBox')) e.preventDefault();
+  });
+  list.addEventListener('keydown', (e) => {
+    const rowEl = e.target.closest('.row');
+    if (!rowEl || e.ctrlKey || e.metaKey || e.altKey) return;
+    const sid = rowEl.dataset.sid, k = e.key;
+    const stops = [...rowEl.querySelectorAll('.selBox, .rqMain, .plus')], at = stops.indexOf(e.target);
+    if (k === 'ArrowRight' || k === 'ArrowLeft') { const n = stops[at + (k === 'ArrowRight' ? 1 : -1)]; if (n) n.focus(); }
+    else if (k === 'ArrowDown' || k === 'ArrowUp') { const n = k === 'ArrowDown' ? rowEl.nextElementSibling : rowEl.previousElementSibling; if (n) { n.querySelector('.selBox').focus(); n.scrollIntoView({ block: 'nearest' }); } }
+    else if ((k === 'Delete' || k === 'Backspace') && e.target.dataset.menu) P.remove(sid, e.target.dataset.menu, { focus: 's|' + sid });
+    else if (k === 'a' || k === '+') pickFor(rowEl.querySelector('[data-plus]'), sid);
+    else if (k === 'Escape' && selected.size) { selected.clear(); P.keepFocus(render); }
+    else return;
+    e.preventDefault();
+  });
+
+  document.querySelector('.seg').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    order = b.dataset.order === 'alike' ? P.alikeOrder() : D.scouts.map((s) => s.id);
+    document.querySelectorAll('.seg button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    P.keepFocus(render);
+    P.say(b.dataset.order === 'alike' ? 'Sorted: scouts planned for the same things together' : 'Roster order');
+  });
+  document.getElementById('addReq').addEventListener('click', (e) => P.pickReq(e.currentTarget));
+  P.wirePanels(document.getElementById('under'), (tag) => {
+    // Show a cluster: select the scouts on its cards.
+    const c = P.clusters().find((x) => x.tag === tag);
+    selected.clear(); if (c) c.scoutIds.forEach((id) => selected.add(id));
+    P.keepFocus(render);
+  });
+  P.onChange(() => P.keepFocus(render));
+  render();
+})();
+</script>
+</body>
+</html>
