@@ -1,6 +1,6 @@
 # Secret Santa — scouts-only gift exchange for the holiday party
 
-**Status:** Active
+**Status:** SHIPPED v1.279.0 (2026-12-07, d81f620e)
 **Created:** 2026-12-06
 **Priority:** High (hard deadline — gifts are swapped at the holiday party, **Sun, Dec 13, 2026**)
 **Decision:** Patrick, 2026-12-06 — scouts only; budget **$20–$25**; gifts swapped at the party this Sunday.
