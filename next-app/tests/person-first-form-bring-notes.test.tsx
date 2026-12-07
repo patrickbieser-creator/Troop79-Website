@@ -62,7 +62,7 @@ const twoScouts = {
   adults: []
 } as unknown as Household;
 
-function renderForm(opts: { offers?: Record<number, SlotOffer[]>; existing?: HouseholdEntry[]; existingClaims?: { slotId: number; personKey: string; comment?: string | null }[]; household?: Household } = {}) {
+function renderForm(opts: { offers?: Record<number, SlotOffer[]>; existing?: HouseholdEntry[]; existingClaims?: { slotId: number; personKey: string; comment?: string | null }[]; household?: Household; slots?: SignupSlot[] } = {}) {
   return render(
     <PersonFirstForm
       eventId={121}
@@ -70,7 +70,7 @@ function renderForm(opts: { offers?: Record<number, SlotOffer[]>; existing?: Hou
       household={opts.household ?? household}
       prices={[]}
       questions={[]}
-      slots={[MAIN, DESSERT]}
+      slots={opts.slots ?? [MAIN, DESSERT]}
       offers={opts.offers}
       existingClaims={opts.existingClaims ?? []}
       existing={opts.existing ?? []}
@@ -83,32 +83,42 @@ const hidden = (name: string) => (document.querySelector(`input[name="${name}"]`
 const noteBox = (label: string) => screen.queryByLabelText(`What are you bringing for ${label}?`) as HTMLInputElement | null;
 const row = (label: string) => screen.getByRole('button', { name: new RegExp(`^${label}`) }).closest('li') as HTMLElement;
 
-/** Attending, then take the item for the scout. */
-async function take(user: ReturnType<typeof userEvent.setup>, label: string) {
-  if (screen.getByRole('button', { name: 'Attending' }).getAttribute('aria-pressed') !== 'true') await user.click(screen.getByRole('button', { name: 'Attending' }));
-  await user.click(screen.getByRole('button', { name: new RegExp(`^${label}`) }));
-  await user.click(within(row(label)).getByRole('button', { name: /Robin Example/ }));
+type User = ReturnType<typeof userEvent.setup>;
+/** Mark the nth person in the household as attending (0 = the first listed). */
+async function attend(user: User, nth = 0) {
+  const btn = screen.getAllByRole('button', { name: 'Attending' })[nth];
+  if (btn.getAttribute('aria-pressed') !== 'true') await user.click(btn);
 }
+/** Attending, then one press on the item: it goes to the first person attending. */
+async function take(user: User, label: string) {
+  await attend(user);
+  await user.click(screen.getByRole('button', { name: new RegExp(`^${label}`) }));
+}
+const claimed = () => JSON.parse(hidden('slotClaims') ?? '{}') as Record<string, number[]>;
 
 describe('PersonFirstForm: what a family is bringing', () => {
-  it('Family_SeesWhatOthersOffered_UnderTheItem', () => {
+  it('Family_SeesWhatOthersOffered_UnderTheItem', async () => {
     renderForm({ offers: { 35: [{ text: 'Lasagna', by: 'Rivera' }, { text: 'Pulled pork', by: 'Okafor' }] } });
+    await attend(userEvent.setup());
     const list = within(row('Main Dish')).getByRole('list', { name: 'Already offered for Main Dish' });
     expect(within(list).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Lasagna Rivera', 'Pulled pork Okafor']);
   });
 
-  it('Family_SeesOffers_BeforeAnyoneInTheHouseholdIsAttending', () => {
+  it('AnOfferWithNoFamilyName_IsListedWithoutOne', async () => {
     renderForm({ offers: { 36: [{ text: 'Apple pie', by: null }] } });
+    await attend(userEvent.setup());
     expect(within(row('Dessert')).getByText('Apple pie')).toBeTruthy();
   });
 
-  it('ItemWithNothingOffered_ShowsNoList', () => {
+  it('ItemWithNothingOffered_ShowsNoList', async () => {
     renderForm({ offers: { 35: [{ text: 'Lasagna', by: 'Rivera' }] } });
+    await attend(userEvent.setup());
     expect(within(row('Dessert')).queryByRole('list')).toBeNull();
   });
 
-  it('NoteBox_IsAbsent_UntilTheFamilyTakesTheItem', () => {
+  it('NoteBox_IsAbsent_UntilTheFamilyTakesTheItem', async () => {
     renderForm();
+    await attend(userEvent.setup());
     expect(noteBox('Main Dish')).toBeNull();
   });
 
@@ -202,5 +212,103 @@ describe('PersonFirstForm: what a family is bringing', () => {
     renderForm({ existing: [saved()], existingClaims: [{ slotId: 35, personKey: 's0', comment: 'Chili' }] });
     await user.click(within(row('Main Dish')).getByRole('button', { name: 'Remove' }));
     expect([noteBox('Main Dish'), JSON.parse(hidden('slotComments') ?? '{}')]).toEqual([null, {}]);
+  });
+
+  describe('one step at a time (Patrick, 2026-12-07)', () => {
+    it('Items_AreNotOnScreen_UntilSomeoneIsAttending', () => {
+      renderForm({ offers: { 35: [{ text: 'Lasagna', by: 'Rivera' }] } });
+      expect([screen.queryByRole('button', { name: /^Main Dish/ }), screen.queryByText('Lasagna')]).toEqual([null, null]);
+    });
+
+    it('TheSection_SaysWhatOpensIt_WhileNobodyIsAttending', () => {
+      renderForm();
+      expect(screen.getByText('Pot Luck').parentElement!.textContent).toContain('Mark who’s attending above');
+    });
+
+    it('Items_Appear_OnceSomeoneIsAttending', async () => {
+      renderForm();
+      await attend(userEvent.setup());
+      expect(screen.getAllByRole('button', { name: /I can bring this/ }).length).toBe(2);
+    });
+
+    it('OnePress_GivesTheItemToTheFirstPersonAttending', async () => {
+      const user = userEvent.setup();
+      renderForm({ household: twoScouts });
+      await attend(user, 1);
+      await attend(user, 0);
+      await user.click(screen.getByRole('button', { name: /^Main Dish/ }));
+      expect(claimed()).toEqual({ 's:S1': [35] });
+    });
+
+    it('OnePress_OpensTheNote_WithTheCursorInIt', async () => {
+      const user = userEvent.setup();
+      renderForm();
+      await take(user, 'Main Dish');
+      expect(document.activeElement).toBe(noteBox('Main Dish'));
+    });
+
+    it('OnePress_ShowsWhoHasIt_Highlighted_AmongThoseAttending', async () => {
+      const user = userEvent.setup();
+      renderForm({ household: twoScouts });
+      await attend(user, 0);
+      await attend(user, 1);
+      await user.click(screen.getByRole('button', { name: /^Main Dish/ }));
+      const picks = within(row('Main Dish')).getAllByRole('button', { name: /Example/ }).map((b) => [b.textContent, b.getAttribute('aria-pressed')]);
+      expect(picks).toEqual([['Robin Example', 'true'], ['Second Example', 'false']]);
+    });
+
+    it('SwitchingToAnotherPerson_IsPressTheNewOne_ThenTheOld', async () => {
+      // Two in a family may share a job (a crew of six), so a press adds a person and never takes one away.
+      const user = userEvent.setup();
+      renderForm({ household: twoScouts });
+      await attend(user, 0);
+      await attend(user, 1);
+      await user.click(screen.getByRole('button', { name: /^Main Dish/ }));
+      await user.click(within(row('Main Dish')).getByRole('button', { name: /Second Example/ }));
+      await user.click(within(row('Main Dish')).getByRole('button', { name: /Robin Example/ }));
+      expect(claimed()).toEqual({ 's:S2': [35] });
+    });
+
+    it('PressingThePersonWhoHasIt_GivesTheItemBack', async () => {
+      const user = userEvent.setup();
+      renderForm();
+      await take(user, 'Main Dish');
+      await user.click(within(row('Main Dish')).getByRole('button', { name: /Robin Example/ }));
+      expect([claimed(), noteBox('Main Dish')]).toEqual([{}, null]);
+    });
+
+    it('PressingAnItemTheFamilyAlreadyHas_KeepsIt', async () => {
+      const user = userEvent.setup();
+      renderForm();
+      await take(user, 'Main Dish');
+      await user.click(screen.getByRole('button', { name: /^Main Dish/ }));
+      expect(claimed()).toEqual({ 's:S1': [35] });
+    });
+
+    it('SomeoneWhoStopsAttending_LetsTheirItemGo', async () => {
+      const user = userEvent.setup();
+      renderForm();
+      await take(user, 'Main Dish');
+      await user.type(noteBox('Main Dish')!, 'Lasagna');
+      await user.click(screen.getByRole('button', { name: 'Can’t make it' }));
+      expect([claimed(), JSON.parse(hidden('slotComments') ?? '{}')]).toEqual([{}, {}]);
+    });
+
+    it('AnItemThatIsFull_IsNotTaken_ByAPress', async () => {
+      const user = userEvent.setup();
+      renderForm({ slots: [{ ...MAIN, needed: 2, filled: 2 }, DESSERT] });
+      await take(user, 'Main Dish');
+      expect(claimed()).toEqual({});
+    });
+
+    it('AnAdultsOnlyItem_SkipsTheScout_AndGoesToTheFirstAdultAttending', async () => {
+      const user = userEvent.setup();
+      const family = { ...household, adults: [{ key: 'pe9', personId: 9, leaderCode: null, name: 'Parent Example', relationship: 'Mom', email: null, defaultVehicleSeats: null }] } as unknown as Household;
+      renderForm({ household: family, slots: [{ ...MAIN, eligibility: 'adults' }, DESSERT] });
+      await attend(user, 0);
+      await attend(user, 1);
+      await user.click(screen.getByRole('button', { name: /^Main Dish/ }));
+      expect(claimed()).toEqual({ 'a:pe9': [35] });
+    });
   });
 });

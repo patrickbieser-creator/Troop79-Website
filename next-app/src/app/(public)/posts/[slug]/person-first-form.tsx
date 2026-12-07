@@ -2,7 +2,7 @@
 
 import { GuestRowsEditor, GuestCountField, GuestsLocked, type GuestRowValue } from './guest-rows';
 import { SavingOverlay, intentOf, type SaveIntent } from './save-feedback';
-import { memo, useCallback, useId, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Stepper } from '@/app/_components/stepper';
 import { SelectInput, TextInput } from '@/app/_components/form';
 import { DateField } from '@/app/_components/date-field';
@@ -1012,7 +1012,10 @@ export default function PersonFirstForm({
       .map((a) => ({ key: `a:${a.key}`, name: a.name, kind: 'adult' as const }))
   ];
 
-  const claimersOf = (slotId: number) => claims[slotId] ?? [];
+  // Only someone attending holds an item: marking them "Can't make it" lets it go (the items are off the screen
+  // with nobody attending, so a claim kept for them would be saved unseen). Their pick returns if they come back.
+  const attendingKeys = new Set(attendingPeople().map((p) => p.key));
+  const claimersOf = (slotId: number) => (claims[slotId] ?? []).filter((k) => attendingKeys.has(k));
   const filledOf = (sl: SignupSlot) => {
     const mineExisting = existingClaims.filter((c) => c.slotId === sl.id).length;
     return sl.filled - mineExisting + claimersOf(sl.id).length;
@@ -1025,6 +1028,26 @@ export default function PersonFirstForm({
         [slotId]: cur.includes(key) ? cur.filter((k) => k !== key) : [...cur, key]
       };
     });
+  // The note box to put the cursor in, after a press took an item (`n` so taking the same item twice still moves it).
+  const [focusNote, setFocusNote] = useState<{ slotId: number; n: number } | null>(null);
+  useEffect(() => {
+    if (focusNote) document.getElementById(`bring-${focusNote.slotId}`)?.focus();
+  }, [focusNote]);
+  /**
+   * One press on an item is the whole commitment (Patrick, 2026-12-07): it goes to the first person attending who
+   * may take it, the item opens, and the cursor lands in "What are you bringing?". Which person holds it rarely
+   * matters, so it is a default to change, not a question to answer first. An item the household already holds
+   * only opens and closes; a full item opens to say why nobody can take it.
+   */
+  const pressSlot = (sl: SignupSlot, full: boolean) => {
+    if (claimersOf(sl.id).length > 0) return setOpenSlot((v) => (v === sl.id ? null : sl.id));
+    const first = full ? undefined : attendingPeople().find((p) => sl.eligibility === 'both' || sl.eligibility === (p.kind === 'scout' ? 'scouts' : 'adults'));
+    if (first) {
+      toggleClaim(sl.id, first.key);
+      setFocusNote((f) => ({ slotId: sl.id, n: (f?.n ?? 0) + 1 }));
+    }
+    setOpenSlot(sl.id);
+  };
 
   const lines = useMemo(() => {
     const out: { name: string; label: string; amount: number; math: string | null }[] = [];
@@ -1201,9 +1224,9 @@ export default function PersonFirstForm({
   // "gray it out when it will do nothing") — the same rule the job board has.
   // Only the notes of items the household still holds travel: giving an item back drops its note.
   const heldComments: Record<number, string> = {};
-  for (const [slotId, keys] of Object.entries(claims)) {
+  for (const slotId of Object.keys(claims)) {
     const text = (slotComments[Number(slotId)] ?? '').trim();
-    if (keys.length > 0 && text) heldComments[Number(slotId)] = text;
+    if (claimersOf(Number(slotId)).length > 0 && text) heldComments[Number(slotId)] = text;
   }
   const draftKey = JSON.stringify({ entries, picks, claims, heldComments, newAdults, guestRows, guestCount, payMethod, payFrom: payMethod === 'scout_account' ? payFrom : null });
   const [savedKey] = useState(() => draftKey); // captured once, on mount
@@ -1224,8 +1247,8 @@ export default function PersonFirstForm({
         type="hidden"
         name="slotClaims"
         value={JSON.stringify(
-          Object.entries(claims).reduce<Record<string, number[]>>((acc, [slotId, keys]) => {
-            for (const k of keys) acc[k] = [...(acc[k] ?? []), Number(slotId)];
+          Object.keys(claims).reduce<Record<string, number[]>>((acc, slotId) => {
+            for (const k of claimersOf(Number(slotId))) acc[k] = [...(acc[k] ?? []), Number(slotId)];
             return acc;
           }, {})
         )}
@@ -1422,12 +1445,14 @@ export default function PersonFirstForm({
       {slots.length > 0 && (
         <div className={styles.guestBlock}>
           <p className={styles.dayHead}>{slotsTitle}</p>
+          {/* One step at a time: the items stay off the screen until someone is attending. Shown greyed they drew
+              presses that did nothing (Patrick, 2026-12-07); one line says what opens them. */}
           {attendingPeople().length === 0 && (
             <p className={styles.recapEmpty}>
-              Mark who&rsquo;s attending above, then you can claim one of these.
+              Mark who&rsquo;s attending above, then say what you can bring.
             </p>
           )}
-          {(
+          {attendingPeople().length > 0 && (
             <ul className={styles.slotList}>
               {slots.map((sl) => {
                 const mine = claimersOf(sl.id);
@@ -1439,8 +1464,7 @@ export default function PersonFirstForm({
                       type="button"
                       className={styles.slotTrigger}
                       aria-expanded={openSlot === sl.id}
-                      disabled={attendingPeople().length === 0}
-                      onClick={() => setOpenSlot((v) => (v === sl.id ? null : sl.id))}
+                      onClick={() => pressSlot(sl, full)}
                     >
                       <span className={styles.slotTop}>
                         <span>
@@ -1454,11 +1478,7 @@ export default function PersonFirstForm({
                                 ? `Covered (${sl.needed}/${sl.needed})`
                                 : `${filled} of ${sl.needed}`}
                           </span>
-                          {attendingPeople().length > 0 && (
-                            <span className={styles.jobCue}>
-                              {mine.length > 0 ? 'Change' : 'I can bring this'}
-                            </span>
-                          )}
+                          <span className={styles.jobCue}>{mine.length > 0 ? 'Change' : 'I can bring this'}</span>
                         </span>
                       </span>
                       {/* Full-width row under the header — see slot-first-form
