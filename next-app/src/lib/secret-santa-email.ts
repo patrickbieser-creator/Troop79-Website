@@ -67,6 +67,21 @@ export function santaEmail(e: Exchange, party: Party | null, kind: SantaEmailKin
   return { subject: 'Your Secret Santa match is ready', ...body };
 }
 
+/** The subject and plain text of one email, as a family's mail program shows it. */
+export interface SantaEmailText {
+  subject: string;
+  text: string;
+}
+
+/** Both emails as they would go out now: what the leader screen shows, built by the same function that sends. */
+export function santaEmailTexts(e: Exchange, party: Party | null): Record<SantaEmailKind, SantaEmailText> {
+  const one = (kind: SantaEmailKind): SantaEmailText => {
+    const m = santaEmail(e, party, kind);
+    return { subject: m.subject, text: m.text };
+  };
+  return { join: one('join'), ready: one('ready') };
+}
+
 export interface SantaSend {
   kind: SantaEmailKind;
   /** 'dry-run' until confirmed; then what the mailer reported. */

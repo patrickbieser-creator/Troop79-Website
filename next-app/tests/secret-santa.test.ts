@@ -701,6 +701,31 @@ describe('after the reveal', () => {
 });
 
 describe('the emails', () => {
+  /** /admin/secret-santa as HTML. */
+  async function renderLeaderScreen(): Promise<string> {
+    const { default: Page } = await import('../src/app/admin/(workspace)/secret-santa/page');
+    return renderToStaticMarkup(await Page());
+  }
+
+  it('LeaderScreen_ShowsTheTextOfBothEmails_BeforeEitherCanBeSent', async () => {
+    await fresh('draft');
+    asLeader();
+    const html = await renderLeaderScreen();
+    const texts = (await mail()).santaEmailTexts(await exchange(), null);
+    // Line 3 of the plain text is the email's opening paragraph.
+    const shown = (t: string) => html.includes(t.split(/\n/)[2]);
+    expect([shown(texts.join.text), shown(texts.ready.text), html.includes(texts.join.subject), html.includes(texts.ready.subject)]).toEqual([true, true, true, true]);
+  });
+
+  it('EmailTextOnTheLeaderScreen_IsExactlyWhatTheMailerIsHanded', async () => {
+    await fresh('open', [sib1]);
+    asLeader();
+    await (await admin()).emailAction('join', false);
+    const e = await exchange();
+    const texts = (await mail()).santaEmailTexts(e, await (await lib()).loadParty(sb, e.postId));
+    expect([texts.join.subject, texts.join.text]).toEqual([state.mail.at(-1)!.subject, state.mail.at(-1)!.text]);
+  });
+
   it('MatchReadyEmail_AsHandedToTheMailer_NamesNoScout', async () => {
     await fresh('revealed', [sib1, kidB, solo1, solo2]);
     asLeader();

@@ -19,7 +19,7 @@ import { EditBar } from '../_components/edit-bar';
 import { Notice } from '../_components/notice';
 import { SaveProblem, useDraftSnapshot } from '../_components/save-state';
 import type { AdminView, ShownMatch } from '@/lib/secret-santa';
-import type { SantaSend } from '@/lib/secret-santa-email';
+import type { SantaEmailKind, SantaEmailText, SantaSend } from '@/lib/secret-santa-email';
 import { REASON_MIN, STATUS_LABEL, budgetLabel } from '@/lib/secret-santa-shared';
 import {
   addExclusionAction,
@@ -76,12 +76,15 @@ export function SantaWorkspace({
   view,
   posts,
   setup,
-  lastSent
+  lastSent,
+  emails
 }: {
   view: AdminView | null;
   posts: PostOption[];
   setup: SetupDraft;
   lastSent: { join: string | null; ready: string | null };
+  /** The words of both emails as they would go out now. */
+  emails: Record<SantaEmailKind, SantaEmailText> | null;
 }) {
   const router = useRouter();
   const [draft, setDraft] = useState(setup);
@@ -407,18 +410,21 @@ export function SantaWorkspace({
 
           <FormSection num={5} title="Emails">
             <p className={styles.lede}>Neither email names a match. Preview shows who it would go to; nothing is sent until you confirm.</p>
+            {snap.dirty && <p className={styles.hint}>The wording below is from the saved setup. Save to see your changes in it.</p>}
             <div className={styles.row}>
               <Button disabled={pending || status !== 'open'} title={status === 'open' ? undefined : 'Sent while joining is open'} onClick={() => run(() => emailAction('join', false), (r) => setPreview(r.send))}>
                 Preview the Join email
               </Button>
               <span className={styles.hint}>To every scout family. {lastSent.join ? `Last sent ${lastSent.join}.` : 'Not sent yet.'}</span>
             </div>
+            {emails && <EmailText title="Join email" email={emails.join} />}
             <div className={styles.row}>
               <Button disabled={pending || status !== 'revealed'} title={status === 'revealed' ? undefined : 'Sent after you reveal the matches'} onClick={() => run(() => emailAction('ready', false), (r) => setPreview(r.send))}>
                 Preview the Match ready email
               </Button>
               <span className={styles.hint}>To the families taking part. {lastSent.ready ? `Last sent ${lastSent.ready}.` : 'Not sent yet.'}</span>
             </div>
+            {emails && <EmailText title="Match ready email" email={emails.ready} />}
             {preview && (
               <Notice variant="info">
                 <strong>{preview.subject}</strong> would go to {count(preview.to.length)}.{preview.redirectedTo ? ` On this machine every email is redirected to ${preview.redirectedTo}.` : ''}{' '}
@@ -538,5 +544,18 @@ function ConfirmDialog({
         </Button>
       </DialogActions>
     </Dialog>
+  );
+}
+
+/** The words of one email, as plain text: what families read, whatever the status. */
+function EmailText({ title, email }: { title: string; email: SantaEmailText }) {
+  return (
+    <figure className={styles.emailText}>
+      <figcaption className={styles.emailTitle}>{title}</figcaption>
+      <p className={styles.emailSubject}>
+        <span className={styles.hint}>Subject</span> {email.subject}
+      </p>
+      <p className={styles.emailBody}>{email.text}</p>
+    </figure>
   );
 }
