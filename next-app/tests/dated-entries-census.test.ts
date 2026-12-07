@@ -62,6 +62,7 @@ const ALLOWED: Record<string, { count: number; why: string }> = {
   },
   'lib/post-lookup.ts': { count: 5, why: 'BY-ID / by slug: one post, or the slugs for known ids; the old /events/<id> redirect reads status too' },
   'lib/post-recap-links.ts': { count: 2, why: 'BY-ID: a recap by recap_of, and the post it recaps' },
+  'lib/secret-santa.ts': { count: 1, why: 'BY-ID: the party post of the exchange' },
   'lib/signup-confirmation-send.ts': { count: 1, why: 'BY-ID' }
 };
 

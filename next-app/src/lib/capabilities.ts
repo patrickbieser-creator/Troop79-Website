@@ -29,7 +29,8 @@ export const CAPABILITIES = [
   'finance.view',
   'meeting_planner.view',
   'meeting_planner.edit',
-  'meeting_planner.seed'
+  'meeting_planner.seed',
+  'secret_santa.manage'
 ] as const;
 
 export type Capability = (typeof CAPABILITIES)[number];
@@ -66,7 +67,8 @@ export const CAPABILITY_LABEL: Record<Capability, string> = {
   'finance.view': 'View troop finances (read-only)',
   'meeting_planner.view': 'View the Meeting Planner',
   'meeting_planner.edit': 'Use the Meeting Planner',
-  'meeting_planner.seed': 'Seed meetings (planning team)'
+  'meeting_planner.seed': 'Seed meetings (planning team)',
+  'secret_santa.manage': 'Run the Secret Santa exchange'
 };
 
 /**

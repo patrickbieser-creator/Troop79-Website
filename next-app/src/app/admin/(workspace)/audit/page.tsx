@@ -28,7 +28,8 @@ const AREA_LABEL: Record<AuditArea, string> = {
   pages: 'Pages',
   wreaths: 'Wreath sale',
   meeting: 'Meeting board',
-  advancement: 'Advancement ledger'
+  advancement: 'Advancement ledger',
+  secret_santa: 'Secret Santa'
 };
 
 interface AuditRow {

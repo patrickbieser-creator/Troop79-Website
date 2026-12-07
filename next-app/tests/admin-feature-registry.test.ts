@@ -127,6 +127,12 @@ describe('feature registry', () => {
     expect(shown.filter((f) => f.capability?.startsWith('finance')).map((f) => f.key)).toEqual([]);
   });
 
+  it('VisibleFeatures_SecretSantaNeverImpliedByFullAdmin', () => {
+    // A legacy leader-password session reads as a full admin but is never given secret_santa.manage (admin-actor).
+    const legacy: VisibilityOpts = { fullAdmin: true, capabilities: new Set(CAPABILITIES.filter((c) => c !== 'secret_santa.manage')) };
+    expect(visibleFeatures(FEATURES, legacy).filter((f) => f.capability === 'secret_santa.manage').map((f) => f.key)).toEqual([]);
+  });
+
   it('VisibleFeatures_HealthItemsAnswerOnlyToTheViewersList', () => {
     const health = (o: VisibilityOpts) => visibleFeatures(FEATURES, o).filter((f) => f.healthViewersOnly).length;
     expect([health(PROFILES['full admin, no finance']), health(PROFILES['health viewer, nothing else']) > 0]).toEqual([0, true]);

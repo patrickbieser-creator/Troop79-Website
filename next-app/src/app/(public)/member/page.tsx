@@ -25,11 +25,10 @@ import { createAdminClient } from '@/lib/supabase/server';
 import { listPasskeys, passkeysConfigured } from '@/lib/passkeys';
 import { PasskeyManager } from './passkey-manager';
 import { MemberProxyBanner } from './member-proxy-banner';
-import { resolveMemberViewer } from '@/lib/member-viewer';
+import { loadProxyFamily, resolveMemberViewer } from '@/lib/member-viewer';
 import { loadTeachingKind } from '@/lib/teaching-skills';
 import { centralToday } from '@/lib/dates';
 import { loadAdvancementCatalog } from '@/lib/advancement-catalog';
-import { fmtDateFull } from '@/lib/format-date';
 import { loadBoardScouts, loadEffectivePicks, loadHouseholdScoutPersonIds, loadIntents, loadNextMeeting } from '@/lib/meeting-board';
 import { firstNameOf, scoutLine } from '@/lib/meeting-board-shared';
 import { teacherLine } from '@/lib/meeting-board-teach';
@@ -38,6 +37,9 @@ import { resolveFamilyScope } from '@/lib/household-scope';
 import { loadRegistrationsFor } from '@/lib/bsa-roster-db';
 import { registrationLine, visibleRegistrations } from '@/lib/member-registration';
 import { isEpochCurrent } from '@/lib/identity-session';
+import { loadCards, loadCurrentExchange, loadFamilyPool, loadPool } from '@/lib/secret-santa';
+import { budgetLabel, joinIsOpen, matchesAreOut } from '@/lib/secret-santa-shared';
+import { fmtClock, fmtDateFull, fmtDay } from '@/lib/format-date';
 import {
   passkeyRegisterOptionsAction,
   passkeyRegisterVerifyAction,
@@ -200,7 +202,9 @@ export default async function MemberPage({
       ? await loadRegistrationLines(proxy ? proxy.personId : session!.personId, proxy != null || !isAdult)
       : undefined;
   const withRegistration = withTeaching.map((c) => (c.href === '/member/registration' ? { ...c, live: registrationLines } : c));
-  const cards = meetingCard ? [meetingCard, ...withRegistration] : withRegistration;
+  // Secret Santa names children too: the same current-sign-in gate as the registration lines.
+  const santaCard = proxy || registrationLines !== undefined ? await loadSantaCard(proxy ? { proxyScout: proxy.personId } : { subjectKind: isAdult ? 'adult' : 'scout', personId: session!.personId }) : null;
+  const cards = [...(santaCard ? [santaCard] : []), ...(meetingCard ? [meetingCard] : []), ...withRegistration];
 
   return (
     <>
@@ -316,6 +320,31 @@ async function loadMeetingCard(personId: number, viewerIsScout: boolean, proxyin
     ? `${day}. Say if you’re coming and pick what to work on${teaches ? ', or what you’ll teach' : ''}.`
     : `${day}. Say if you’re coming and what you’ll teach.`;
   return { title, body, href: '/member/meeting', live: [...scoutLines, ...teachLines] };
+}
+
+/**
+ * The Secret Santa card (Plans/Secret-Santa.md): shown while an exchange is running and the family has a scout
+ * who may take part. One line per scout: joined or not, and "Match is ready" after the reveal. It never says who:
+ * the cards are loaded without matches. Null = no card.
+ */
+async function loadSantaCard(who: { proxyScout: number } | { subjectKind: 'adult' | 'scout'; personId: number }): Promise<Card | null> {
+  const sb = createAdminClient();
+  const exchange = await loadCurrentExchange(sb);
+  if (!exchange || exchange.status === 'draft') return null;
+  const scouts = 'proxyScout' in who ? await loadPool(sb, (await loadProxyFamily(who.proxyScout)).personIds) : await loadFamilyPool(sb, who);
+  if (!scouts.length) return null;
+  const cards = await loadCards(sb, exchange, scouts, { withMatches: false });
+  const open = joinIsOpen(exchange, new Date());
+  const state = (c: (typeof cards)[number]) =>
+    c.participant?.status === 'active' ? (matchesAreOut(exchange) ? 'Match is ready' : 'Joined') : c.participant?.status === 'dropped' ? 'Left' : open ? 'Not joined yet' : 'Not taking part';
+  const solo = cards.length === 1 && !('proxyScout' in who) && who.subjectKind === 'scout';
+  const live = solo ? [state(cards[0])] : cards.map((c) => `${c.scout.firstName}: ${state(c)}`);
+  const body = matchesAreOut(exchange)
+    ? `See who to buy for, and their wishlist. Gift budget ${budgetLabel(exchange)}.`
+    : open
+      ? `Scouts swap gifts at the party. Join by ${fmtDay(exchange.joinClosesAt)} at ${fmtClock(exchange.joinClosesAt)}. Gift budget ${budgetLabel(exchange)}.`
+      : `Joining is closed.${exchange.revealAt ? ` Matches come out ${fmtDay(exchange.revealAt)}.` : ''}`;
+  return { title: 'Secret Santa', body, href: '/member/secret-santa', live };
 }
 
 /** The Registration card's live lines: one per person shown ("Ben: Registered through Mar 31, 2027"), or the bare

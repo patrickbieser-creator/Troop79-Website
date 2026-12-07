@@ -84,7 +84,7 @@ export interface AdminActor {
  * codebase should default to the SAME exclusion unless it genuinely was
  * part of what the legacy password already did.
  */
-const LEGACY_EXCLUDED: ReadonlySet<Capability> = new Set(['finance.manage', 'finance.view', ...PLANNER_CAPABILITIES]);
+const LEGACY_EXCLUDED: ReadonlySet<Capability> = new Set(['finance.manage', 'finance.view', 'secret_santa.manage', ...PLANNER_CAPABILITIES]);
 
 function legacyCapabilities(): Set<Capability> {
   return new Set(CAPABILITIES.filter((c) => !LEGACY_EXCLUDED.has(c)));

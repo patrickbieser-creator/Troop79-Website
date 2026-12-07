@@ -139,6 +139,7 @@ export const FEATURES: Feature[] = [
   { key: 'people.sign-in-link', label: 'Send a sign-in link', area: 'people', kind: 'action', href: '/admin/advancement/roster', capability: ROSTER, aliases: ['login link'] },
   { key: 'people.roster', label: 'Roster', description: 'Scouts, adults and households', area: 'people', kind: 'screen', href: '/admin/advancement/roster', capability: ROSTER, tier: 'primary', aliases: ['scouts', 'adults', 'parents'] },
   { key: 'people.health-forms', label: 'Health Forms', description: 'Forms, reviews and the binder', area: 'people', kind: 'screen', href: '/admin/health-forms', healthViewersOnly: true, aliases: ['medical'] },
+  { key: 'people.secret-santa', label: 'Secret Santa', description: 'The scouts’ gift exchange: who’s in, the draw, the reveal', area: 'people', kind: 'screen', href: '/admin/secret-santa', capability: 'secret_santa.manage', aliases: ['gift exchange', 'christmas party'] },
   { key: 'people.access', label: 'Access', description: 'Who can use which admin tools', area: 'people', kind: 'screen', href: '/admin/access', alsoIn: ['setup'], capability: ROSTER, aliases: ['permissions', 'capabilities'] },
   { key: 'people.family-roster', label: 'Family Roster print', area: 'people', kind: 'report', href: '/admin/roster-print', alsoIn: ['reports'], capability: ROSTER, aliases: ['pdf', 'directory'] },
   { key: 'people.missing-bsa-ids', label: 'Missing BSA IDs', description: 'Active scouts and adult leaders with no BSA member ID', area: 'people', kind: 'report', href: '/admin/reports/missing-bsa-ids', alsoIn: ['reports'], capability: ROSTER, aliases: ['member id', 'scoutbook'] },
@@ -204,7 +205,7 @@ export function hrefPath(href: string): string {
  * finance.manage / finance.view never come "for free" with full admin (qa-lead, 2026-08-18): a legacy LEADER_PASSWORD
  * session was never granted them, so a link would be a dead end. Drives VISIBILITY only; admin-actor.ts owns the grant.
  */
-export const NEVER_IMPLIED_BY_FULL_ADMIN: ReadonlySet<Capability> = new Set(['finance.manage', 'finance.view']);
+export const NEVER_IMPLIED_BY_FULL_ADMIN: ReadonlySet<Capability> = new Set(['finance.manage', 'finance.view', 'secret_santa.manage']);
 
 export interface VisibilityOpts {
   fullAdmin: boolean;

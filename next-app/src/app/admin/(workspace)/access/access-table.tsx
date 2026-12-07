@@ -19,7 +19,8 @@ const SHORT: Record<Capability, string> = {
   'finance.view': 'Fin. View',
   'meeting_planner.view': 'Plan View',
   'meeting_planner.edit': 'Planner',
-  'meeting_planner.seed': 'Seed'
+  'meeting_planner.seed': 'Seed',
+  'secret_santa.manage': 'Santa'
 };
 
 export interface AccessTableProps {

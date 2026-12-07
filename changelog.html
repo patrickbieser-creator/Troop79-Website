@@ -399,7 +399,7 @@
   <div class="grey-stripe">
     <div class="grey-stripe-inner">
       <p>Project: <strong>Troop79-Website</strong> &nbsp;&middot;&nbsp; Status: <strong>Live in Production &mdash; troop79-website.vercel.app</strong></p>
-      <p>Last updated: <strong>December 6, 2026</strong> &nbsp;&middot;&nbsp; v1.278.0</p>
+      <p>Last updated: <strong>December 6, 2026</strong> &nbsp;&middot;&nbsp; v1.279.0</p>
     </div>
   </div>
 
@@ -494,6 +494,37 @@ py -m http.server 8000</pre>
             <li>Production target: Next.js + Supabase (Phase 4)</li>
           </ul>
         </div>
+      </div>
+    </div>
+
+    <!-- RELEASE v1.279.0 -->
+    <div class="release">
+      <div class="release-header">
+        <span class="release-version">v1.279.0</span>
+        <span class="release-date">December 6, 2026</span>
+        <span class="release-label"><span class="badge badge-feature">Feature</span></span>
+      </div>
+      <div class="change-group">
+        <p class="change-group-title">Secret Santa for the scouts</p>
+        <ul class="change-list">
+          <li><span>A new <strong>Secret Santa</strong> card on the Members page while an exchange is running. A scout signs in and joins for themself, or a parent joins the scouts in their own household. Each writes a wishlist and anything to avoid.</span></li>
+          <li><span>Joining and leaving are open until the deadline a leader sets. A wishlist can still be changed after that, so the scout buying sees the latest.</span></li>
+          <li><span>Once a leader reveals the matches, each scout taking part sees the one scout they are buying for, shown as first name and last initial, with that scout&rsquo;s wishlist. A parent sees the match for each of their own scouts. <strong>Print gift tag</strong> prints a tag with the name on it.</span></li>
+          <li><span>Brothers and sisters are never matched with each other, and nobody draws themself.</span></li>
+        </ul>
+      </div>
+      <div class="change-group">
+        <p class="change-group-title">Secret Santa: the leader&rsquo;s screen</p>
+        <ul class="change-list">
+          <li><span><strong>Admin &rsaquo; People &rsaquo; Secret Santa</strong> sets up the exchange: the party it belongs to, the gift budget, when joining closes and the day matches come out. It needs its own permission, <strong>Run the Secret Santa exchange</strong>, granted on the Access screen.</span></li>
+          <li><span><strong>Who&rsquo;s in</strong> lists every scout who joined, who joined them, and what they wrote. A leader can add or remove a scout, and keep any two scouts apart, until the matches are revealed.</span></li>
+          <li><span><strong>Draw</strong> makes one loop of everyone taking part and reports only the counts. It can be run again as often as needed. <strong>Reveal matches</strong> shows families their match; after that there is no drawing again.</span></li>
+          <li><span>If a scout joins, leaves, or is kept apart from someone after a draw, that draw is thrown out and the screen goes back to <strong>Joining is open</strong>, so nobody is left without a match. <strong>Reveal matches</strong> refuses, and says to draw again, if the draw doesn&rsquo;t cover everyone taking part.</span></li>
+          <li><span>Adding a scout who has already joined leaves their wishlist as they wrote it.</span></li>
+          <li><span>The screen never shows who has whom. <strong>Show matches</strong> does, for when something has gone wrong: it asks for a reason and records the leader and the reason in the audit trail. A leader viewing the Members area as a family sees who joined, never a match.</span></li>
+          <li><span>If a scout drops out after the reveal, nobody is re-drawn: the scout they were buying for is marked for a backup gift, and the scout buying for them is asked to bring the gift anyway.</span></li>
+          <li><span>Two emails, sent only when a leader presses the button after a preview of who gets it: one inviting scout families to join, one saying the match is ready. Neither names a scout.</span></li>
+        </ul>
       </div>
     </div>
 
