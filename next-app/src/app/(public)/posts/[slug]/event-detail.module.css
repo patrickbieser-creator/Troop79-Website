@@ -397,6 +397,18 @@
 .noteInput { width: 100%; box-sizing: border-box; font-family: var(--font-ui); font-size: 13px; padding: 6px 10px; border: 1px solid var(--border-mid); border-radius: 3px; background: var(--warm-white); }
 .noteInput:focus { outline: 2px solid var(--forest); outline-offset: -1px; }
 
+/* Bring-list notes on the family form: what this household is bringing (a 16px box: the iOS no-zoom floor) and
+   what other families have already offered for the item. */
+.offerInput { composes: noteInput; font-size: 16px; }
+.offerHint { font-weight: 400; }
+.offers { padding: 0 14px 10px; }
+.offersHead { font-size: var(--fs-xs); font-weight: 700; color: var(--text-meta); margin-bottom: 2px; }
+.offerList { list-style: none; margin: 0; padding: 0; font-size: var(--fs-sm); line-height: 1.5; color: var(--text-body); }
+.offerList li { overflow-wrap: anywhere; }
+.offerBy { font-size: var(--fs-xs); color: var(--text-meta); }
+/* The same list read-only, once sign-up has closed (bring-list.tsx). */
+.bringItem { margin-bottom: var(--sp-3); font-family: var(--font-ui); }
+
 .memberPick { margin: 0 14px 12px; padding-top: 11px; border-top: 1px dashed var(--border-mid); }
 .pickPrompt { font-size: var(--fs-sm); font-weight: 600; color: var(--text-head); margin-bottom: var(--sp-2); }
 .pickChips { display: flex; flex-wrap: wrap; gap: 8px; }

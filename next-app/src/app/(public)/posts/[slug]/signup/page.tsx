@@ -40,6 +40,8 @@ import { SignupStatusBar } from '../signup-status-bar';
 import { logOutEverywhereAction } from '../../../../_components/site-nav-actions';
 import SlotFirstForm from '../slot-first-form';
 import PersonFirstForm from '../person-first-form';
+import { BringList } from '../bring-list';
+import { loadSlotOffers, mayReadSlotOffers } from '@/lib/slot-offers';
 import { TrackOnMount } from '../../../_components/track-on-mount';
 import { Notice } from '@/app/_components/notice';
 import styles from '../event-detail.module.css';
@@ -201,6 +203,18 @@ export default async function EventSignupPage({
     }
   }
 
+  // What families have offered to bring (lib/slot-offers): family names and their own words, so only for a visitor
+  // who may write a sign-up, and only for the attendance form's bring list (a job board's notes are the
+  // organizers'). While the form is open the household's own notes are left out: they are in its own boxes.
+  // A failed read costs the list, never the sign-up form.
+  const offers =
+    signup && mayReadSlotOffers({ verdict, slotFirst, slotCount: slots.length, locked, hasHousehold: household != null })
+      ? await loadSlotOffers(createAdminClient(), signup.id, { exceptEntryIds: locked ? [] : existing.map((e) => e.id) }).catch((err: unknown) => {
+          console.error('[signup] slot offers read failed', err);
+          return {};
+        })
+      : {};
+
   const back = calendarReturn(sp);
   /* Two ways out, and they mean different things: back to the event (what this
      is about) and back to the calendar (where they were browsing). */
@@ -275,10 +289,13 @@ export default async function EventSignupPage({
       )}
 
       {locked ? (
-        <p className={styles.locked}>
-          <strong>Signups are closed for this event.</strong> Contact the Scoutmaster if you need to
-          make a change.
-        </p>
+        <>
+          <p className={styles.locked}>
+            <strong>Signups are closed for this event.</strong> Contact the Scoutmaster if you need to
+            make a change.
+          </p>
+          <BringList title={signup.slots_title ?? 'What families are bringing'} slots={slots} offers={offers} />
+        </>
       ) : !gatedIn ? (
         hintedPanel ? (
           hintedPanel
@@ -488,6 +505,7 @@ export default async function EventSignupPage({
                   prices={prices}
                   questions={questions}
                   slots={slots}
+                  offers={offers}
                   existingClaims={existingClaims}
                   existing={existing}
                   groupSets={detail.groupSets}

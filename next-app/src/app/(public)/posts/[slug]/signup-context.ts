@@ -112,7 +112,9 @@ export const loadSignupContext = cache(async function loadSignupContext(
   // else is pinned to the session's household: the URL param is ignored HERE
   // (the page just shows their own family), the write actions REJECT a
   // mismatched key outright, and the roster of OTHER families (names) is
-  // never even sent to the page.
+  // never even sent to the page. One deliberate exception (Patrick,
+  // 2026-12-07): what other families offered to bring, with the family name,
+  // on the sign-up page's bring list (lib/slot-offers mayReadSlotOffers).
   const canSwitchHousehold = gatedIn ? await canSwitchHouseholdFn(audience, verifiedSession) : false;
 
   // Household roster and any existing entries are gate-only: they carry names.

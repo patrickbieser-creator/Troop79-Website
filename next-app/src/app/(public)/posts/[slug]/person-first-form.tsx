@@ -20,6 +20,7 @@ import type {
 import { guestHostKey } from '@/lib/guest-payload';
 import type { Household, HouseholdAdult, HouseholdScout } from '@/lib/households';
 import { positionalToIdentityKey } from '@/lib/claim-keys';
+import type { SlotOffer } from '@/lib/slot-offers';
 import {
   defaultSeats,
   LEG_LABEL,
@@ -671,6 +672,7 @@ export default function PersonFirstForm({
   prices,
   questions,
   slots,
+  offers,
   existingClaims,
   existing,
   groupSets = NO_GROUP_SETS,
@@ -688,7 +690,9 @@ export default function PersonFirstForm({
   prices: EventPrice[];
   questions: SignupQuestion[];
   slots: SignupSlot[];
-  existingClaims: { slotId: number; personKey: string }[];
+  /** What OTHER families wrote beside the items they are bringing, by slot id (lib/slot-offers). */
+  offers?: Record<number, SlotOffer[]>;
+  existingClaims: { slotId: number; personKey: string; comment?: string | null }[];
   existing: HouseholdEntry[];
   /** Sets the family may pick a group in (Plans/Event-Logistics.md §B) —
    *  "Tent preference". Blank = the leader decides. */
@@ -867,6 +871,20 @@ export default function PersonFirstForm({
     for (const c of existingClaims) {
       const key = positionalToIdentityKey(household, c.personKey);
       if (key) init[c.slotId] = [...(init[c.slotId] ?? []), key];
+    }
+    return init;
+  });
+  /** slotId -> what this household is bringing for that item. One note per item for the whole household, seeded
+   *  from what is saved; other families read it on this page. */
+  const [slotComments, setSlotComments] = useState<Record<number, string>>(() => {
+    // Two notes on one item (only a leader's edit leaves that) are kept together, never one dropped.
+    const init: Record<number, string> = {};
+    for (const c of existingClaims) {
+      const text = c.comment?.trim();
+      if (!text) continue;
+      const have = init[c.slotId];
+      if (!have) init[c.slotId] = text;
+      else if (!have.split('; ').includes(text)) init[c.slotId] = `${have}; ${text}`.slice(0, 300);
     }
     return init;
   });
@@ -1181,7 +1199,13 @@ export default function PersonFirstForm({
   // (which is what is saved — the page reloads after every save). Save
   // changes is greyed out and reads "Saved" otherwise (Patrick, 2026-08-23:
   // "gray it out when it will do nothing") — the same rule the job board has.
-  const draftKey = JSON.stringify({ entries, picks, claims, newAdults, guestRows, guestCount, payMethod, payFrom: payMethod === 'scout_account' ? payFrom : null });
+  // Only the notes of items the household still holds travel: giving an item back drops its note.
+  const heldComments: Record<number, string> = {};
+  for (const [slotId, keys] of Object.entries(claims)) {
+    const text = (slotComments[Number(slotId)] ?? '').trim();
+    if (keys.length > 0 && text) heldComments[Number(slotId)] = text;
+  }
+  const draftKey = JSON.stringify({ entries, picks, claims, heldComments, newAdults, guestRows, guestCount, payMethod, payFrom: payMethod === 'scout_account' ? payFrom : null });
   const [savedKey] = useState(() => draftKey); // captured once, on mount
   const hasExisting = existing.length > 0;
   const dirty = draftKey !== savedKey;
@@ -1206,6 +1230,7 @@ export default function PersonFirstForm({
           }, {})
         )}
       />
+      <input type="hidden" name="slotComments" value={JSON.stringify(heldComments)} />
       <input type="hidden" name="newAdults" value={JSON.stringify(newAdults.filter((a) => a.name.trim()))} />
 
       <p className={styles.formLede}>
@@ -1442,6 +1467,42 @@ export default function PersonFirstForm({
                         <span className={styles.slotDesc}>{sl.description}</span>
                       )}
                     </button>
+
+                    {(offers?.[sl.id]?.length ?? 0) > 0 && (
+                      <div className={styles.offers}>
+                        <p className={styles.offersHead}>Already offered</p>
+                        <ul className={styles.offerList} aria-label={`Already offered for ${sl.label}`}>
+                          {offers![sl.id].map((o, i) => (
+                            <li key={i}>
+                              {o.text}
+                              {o.by && (
+                                <>
+                                  {' '}
+                                  <span className={styles.offerBy}>{o.by}</span>
+                                </>
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    {mine.length > 0 && (
+                      <div className={styles.noteRow}>
+                        <label className={styles.noteLabel} htmlFor={`bring-${sl.id}`}>
+                          What are you bringing? <span className={styles.offerHint}>Optional. Other families see this.</span>
+                        </label>
+                        <input
+                          id={`bring-${sl.id}`}
+                          type="text"
+                          maxLength={300}
+                          className={styles.offerInput}
+                          aria-label={`What are you bringing for ${sl.label}?`}
+                          value={slotComments[sl.id] ?? ''}
+                          onChange={(e) => setSlotComments((v) => ({ ...v, [sl.id]: e.target.value }))}
+                        />
+                      </div>
+                    )}
 
                     {mine.length > 0 && (
                       <div className={styles.claimerChips}>
