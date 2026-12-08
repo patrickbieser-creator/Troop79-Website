@@ -41,6 +41,20 @@ create table if not exists public.meeting_plan_cards (
   constraint created_at_from_1900 check (created_at >= '1900-01-01'),
   constraint updated_at_from_1900 check (updated_at >= '1900-01-01')
 );
+-- A retag (A → B) changes no count, so the board stamp sees it only through updated_at: the row keeps it current.
+create or replace function public.meeting_plan_cards_touch() returns trigger
+language plpgsql
+set search_path = public, pg_temp
+as $$
+begin
+  new.updated_at := now();
+  return new;
+end;
+$$;
+revoke all on function public.meeting_plan_cards_touch() from public, anon, authenticated;
+drop trigger if exists meeting_plan_cards_touch on public.meeting_plan_cards;
+create trigger meeting_plan_cards_touch before update on public.meeting_plan_cards
+  for each row execute function public.meeting_plan_cards_touch();
 create index if not exists meeting_plan_cards_topic_idx on public.meeting_plan_cards (topic_id);
 create index if not exists meeting_plan_cards_added_by_idx on public.meeting_plan_cards (added_by_person_id) where added_by_person_id is not null;
 alter table public.meeting_plan_cards enable row level security;

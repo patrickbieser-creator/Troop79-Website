@@ -8,6 +8,8 @@ import { TEST_PREFIX } from './helpers/signup-fixtures';
  * RLS / no-grants and the 1900 floors are covered by the catalog census tests (rls-every-table, date-floor-db).
  */
 type Admin = ReturnType<typeof adminClient>;
+/** Postgres error codes: a refusal must come from the constraint under test, not a broken fixture. */
+const CHECK = '23514', UNIQUE = '23505', FK = '23503';
 const created = { people: [] as number[], entries: [] as number[] };
 
 afterEach(async () => {
@@ -67,21 +69,21 @@ describe('meeting_plan_cards', () => {
   it('ClusterM_IsRefused', async () => {
     const admin = adminClient();
     const m = await meeting(admin);
-    expect((await addCard(admin, m.entry, m.a, 'M')).error).not.toBeNull();
+    expect((await addCard(admin, m.entry, m.a, 'M')).error?.code).toBe(CHECK);
   });
 
   it('TheSameRequirementTwice_IsRefused', async () => {
     const admin = adminClient();
     const m = await meeting(admin);
     await cardId(admin, m.entry, m.a);
-    expect((await addCard(admin, m.entry, m.a)).error).not.toBeNull();
+    expect((await addCard(admin, m.entry, m.a)).error?.code).toBe(UNIQUE);
   });
 
   it('ATopicFromAnotherMeeting_IsRefused', async () => {
     const admin = adminClient();
     const m = await meeting(admin);
     const other = await meeting(admin, '2095-04-10');
-    expect((await addCard(admin, m.entry, other.a)).error).not.toBeNull();
+    expect((await addCard(admin, m.entry, other.a)).error?.code).toBe(FK);
   });
 });
 
@@ -101,8 +103,8 @@ describe('meeting_plan_card_scouts', () => {
     const scout = await makePerson(admin, 'Scout');
     const m = await meeting(admin);
     const c1 = await cardId(admin, m.entry, m.a);
-    await putOn(admin, m.entry, c1, scout);
-    expect((await putOn(admin, m.entry, c1, scout)).error).not.toBeNull();
+    const first = await putOn(admin, m.entry, c1, scout);
+    expect([first.error, (await putOn(admin, m.entry, c1, scout)).error?.code]).toEqual([null, UNIQUE]);
   });
 
   it('ACardFromAnotherMeeting_IsRefused', async () => {
@@ -111,7 +113,7 @@ describe('meeting_plan_card_scouts', () => {
     const m = await meeting(admin);
     const other = await meeting(admin, '2095-04-10');
     const c = await cardId(admin, other.entry, other.a);
-    expect((await putOn(admin, m.entry, c, scout)).error).not.toBeNull();
+    expect((await putOn(admin, m.entry, c, scout)).error?.code).toBe(FK);
   });
 
   it('RemovingACard_RemovesItsScouts', async () => {
@@ -131,14 +133,14 @@ describe('meeting_plan_clusters and meeting_plan_meta', () => {
     const admin = adminClient();
     const m = await meeting(admin);
     const { error } = await admin.from('meeting_plan_clusters').insert({ calendar_entry_id: m.entry, letter: 'A', label: 'x'.repeat(25) });
-    expect(error).not.toBeNull();
+    expect(error?.code).toBe(CHECK);
   });
 
   it('AnUnknownModel_IsRefused', async () => {
     const admin = adminClient();
     const m = await meeting(admin);
     const { error } = await admin.from('meeting_plan_meta').insert({ calendar_entry_id: m.entry, model: 'grid' });
-    expect(error).not.toBeNull();
+    expect(error?.code).toBe(CHECK);
   });
 });
 
@@ -150,6 +152,16 @@ describe('meeting_board_stamp', () => {
     const c1 = await cardId(admin, m.entry, m.a);
     const before = (await admin.rpc('meeting_board_stamp', { p_entry: m.entry })).data;
     await putOn(admin, m.entry, c1, scout);
+    const after = (await admin.rpc('meeting_board_stamp', { p_entry: m.entry })).data;
+    expect(after).not.toBe(before);
+  });
+
+  it('RetaggingACard_ChangesTheStamp', async () => {
+    const admin = adminClient();
+    const m = await meeting(admin);
+    const c1 = await cardId(admin, m.entry, m.a, 'A');
+    const before = (await admin.rpc('meeting_board_stamp', { p_entry: m.entry })).data;
+    await admin.from('meeting_plan_cards').update({ cluster: 'B' }).eq('id', c1);
     const after = (await admin.rpc('meeting_board_stamp', { p_entry: m.entry })).data;
     expect(after).not.toBe(before);
   });
