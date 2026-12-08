@@ -86,7 +86,7 @@ export async function loadBoardData(meetingDate: string, title: string): Promise
 export const loadBoardDataCached = unstable_cache(async (meetingDate: string, title: string) => loadBoardData(meetingDate, title), ['plan-iv-board'], { revalidate: 120 });
 
 /** The database's own words for a refusal it means a person to read; anything else is a plain "didn't save". */
-const SAYABLE = /card plan|requirement the plan can hold|isn’t on the plan|A to L|passed|no longer exists|isn’t taking sign-ups|Unknown plan model/;
+const SAYABLE = /card plan|runs Stations|requirement the plan can hold|isn’t on the plan|A to L|passed|no longer exists|isn’t taking sign-ups|Unknown plan model/;
 
 export async function applyPlanOp(sb: SupabaseClient, entryId: number, actorPersonId: number, op: PlanOp): Promise<{ ok: true } | { ok: false; error: string }> {
   const { error } = await sb.rpc('plan_cards_apply', { p_entry: entryId, p_actor: actorPersonId, p_op: op });

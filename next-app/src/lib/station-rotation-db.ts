@@ -55,6 +55,12 @@ const result = ({ error }: { error: { message: string } | null }): StationWrite 
 
 /** Turn Stations on or off. On with no stations yet makes every focus set on the night a station. */
 export async function setStations(sb: SupabaseClient, entryId: number, on: boolean): Promise<StationWrite> {
+  // Meeting Plan IV: a card-plan meeting never runs Stations (plan_cards_apply refuses the other order).
+  if (on) {
+    const { data, error } = await sb.from('meeting_plan_meta').select('model').eq('calendar_entry_id', entryId).maybeSingle();
+    if (error) return { ok: false, error: 'Couldn’t save that. Try again.' };
+    if ((data as { model: string } | null)?.model === 'cards') return { ok: false, error: 'This meeting is on the card plan, so it can’t run Stations.' };
+  }
   return result(await sb.rpc('meeting_set_rotation', { p_entry: entryId, p_on: on }));
 }
 

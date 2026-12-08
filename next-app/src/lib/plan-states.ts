@@ -89,6 +89,12 @@ export interface ScoutSnap {
 
 export const scoutSnapOf = (group: string | null, itemKeys: readonly string[]): ScoutSnap => ({ group, itemKeys: [...new Set(itemKeys)].sort() });
 
+/** Meeting Plan IV: a scout's plan on the card plan is the cards they are on ('plan'), or nothing (null) when on none. */
+export const cardSnapOf = (cards: readonly { key: string; scoutIds: readonly number[] }[], personId: number): ScoutSnap => {
+  const keys = cards.filter((c) => c.scoutIds.includes(personId)).map((c) => c.key);
+  return scoutSnapOf(keys.length ? 'plan' : null, keys);
+};
+
 export const scoutChanged = (at: ScoutSnap | null, now: ScoutSnap | null): boolean =>
   !!at && !!now && (at.group !== now.group || at.itemKeys.join('|') !== now.itemKeys.join('|'));
 

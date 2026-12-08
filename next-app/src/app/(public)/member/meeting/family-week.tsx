@@ -37,6 +37,14 @@ function choicesFor(s: FamilyScout): { k: Answer; label: string; sub: string }[]
       { k: 'out', label: 'Can’t make it this week', sub: `We’ll take ${first} off Sunday’s plan` }
     ];
   }
+  // The card plan (Meeting Plan IV): picks are retired, so a change is an untick; nothing planned yet is the planners' to fill.
+  if (s.cardPlan) {
+    return [
+      { k: 'ok', label: 'This plan looks good', sub: s.kind === 'done' ? `A leader will find something for ${first}` : `We’ll plan on ${first} for the requirements above` },
+      { k: 'change', label: 'Change my plan', sub: 'Untick anything that doesn’t work this week' },
+      { k: 'out', label: 'Can’t make it this week', sub: `We’ll take ${first} off Sunday’s plan` }
+    ];
+  }
   return [
     {
       k: 'ok',
@@ -334,7 +342,9 @@ function ScoutCard({
           </ol>
         ) : null}
         {scout.alsoIn?.length && choice !== 'out' ? <p className={styles.code}>Also: {scout.alsoIn.join(', ')}</p> : null}
-        {scout.kind === 'done' && !asked.length && choice !== 'out' ? (
+        {scout.kind === 'done' && scout.cardPlan && choice !== 'out' ? (
+          <p className={styles.doneNote}>Nothing is on {first}&rsquo;s plan yet. A leader will find something for Sunday.</p>
+        ) : scout.kind === 'done' && !asked.length && choice !== 'out' ? (
           <p className={styles.doneNote}>Nice work: {first} has finished every requirement on offer this week. A leader can pick something good, or you can request something.</p>
         ) : null}
       </div>
@@ -448,6 +458,8 @@ function ScoutCard({
                 ))}
               </div>
             ) : null}
+            {scout.cardPlan ? null : (
+            <>
             <label className={styles.searchLabel}>
               Request something not on the list
               <input className={styles.search} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search: knots, swimming, 2c, cooking…" />
@@ -473,9 +485,12 @@ function ScoutCard({
                 ))}
               </ul>
             ) : null}
+            </>
+            )}
             <p className={styles.notSure}>
-              Each change saves as you make it. There&rsquo;s nothing else to press. Anything outside the plan goes to the planners as a request. It isn&rsquo;t guaranteed, and a leader will let you know
-              before Sunday if it can&rsquo;t fit.
+              {scout.cardPlan
+                ? 'Each change saves as you make it. There’s nothing else to press. The planners see what you took off.'
+                : 'Each change saves as you make it. There’s nothing else to press. Anything outside the plan goes to the planners as a request. It isn’t guaranteed, and a leader will let you know before Sunday if it can’t fit.'}
             </p>
           </div>
         ) : null}

@@ -68,3 +68,14 @@ describe('the plan email on the card plan', () => {
     expect(block).toBe('**Ben**: nothing on the plan yet. A leader will find something for Sunday.');
   });
 });
+
+// QA (2026-12-08): no teacher's name reaches the family until they've said yes: asked and changed included.
+describe('an unconfirmed cluster teacher stays private', () => {
+  it.each(['asked', 'changed'] as const)('A%sTeacher_IsNotNamed', (state) => {
+    expect(of(groups(state)).group?.teachers).toEqual([]);
+  });
+
+  it('TheFamilyPayload_NeverCarriesTheirName', () => {
+    expect(JSON.stringify([of(groups('asked')), of(groups('changed'))])).not.toContain('Vest');
+  });
+});

@@ -40,6 +40,7 @@ import { PlannerProvider } from './planner-client';
 import { PlannerTabs } from './planner-tabs';
 import { ThisWeekView } from './this-week-client';
 import { PastHappened } from './past-happened';
+import { cardPlanRecord } from '@/lib/meeting-print';
 import { PlanBoard } from './plan-board';
 import { CardPlanSwitch } from './card-plan-switch';
 import { loadBoardDataCached, loadClusterTeachers, loadPlanCards, loadPlanModels } from '@/lib/plan-iv-db';
@@ -129,9 +130,10 @@ export default async function PlannerPage({ searchParams }: { searchParams: Prom
     );
   }
 
-  const [data, focusNames, sets, presence, savedPlans] = await Promise.all([
+  const [data, focusNames, models, sets, presence, savedPlans] = await Promise.all([
     loadThisWeekData(sb, meeting, lists),
     loadFocusNames(sb, meetings.map((m) => m.entryId)),
+    loadPlanModels(sb, meetings.map((m) => m.entryId)),
     loadAdvancementCatalog().then((c) => loadFocusSets(sb, c)),
     sb.from('meeting_live_presence').select('person_id').eq('calendar_entry_id', meeting.entryId).eq('present', true),
     // Saved meeting plans are the planning team's: nobody else's page reads them.
@@ -145,13 +147,14 @@ export default async function PlannerPage({ searchParams }: { searchParams: Prom
       <div className={styles.page}>
         <PlannerTabs active="week" canEmail={access.canEmail} />
         {promptEl}
-        {access.canSeed ? <CardPlanSwitch entryId={meeting.entryId} /> : null}
+        {/* A meeting running Stations stays on the group plan (Plans/Meeting-Plan-IV.md). */}
+        {access.canSeed && !data.input.rotation?.on ? <CardPlanSwitch entryId={meeting.entryId} /> : null}
         <ThisWeekView
           key={meeting.entryId}
           entryId={meeting.entryId}
           dayLabel={fmtDateFull(meeting.date)}
           title={meeting.title}
-          weeks={meetings.map((m) => ({ entryId: m.entryId, dayLabel: fmtDay(m.date), planned: (focusNames.get(m.entryId) ?? []).length > 0, current: m.entryId === meeting.entryId }))}
+          weeks={meetings.map((m) => ({ entryId: m.entryId, dayLabel: fmtDay(m.date), planned: (focusNames.get(m.entryId) ?? []).length > 0 || models.get(m.entryId) === 'cards', current: m.entryId === meeting.entryId }))}
           view={view}
           sets={sets.map((x) => ({ id: x.id, name: x.name, labels: x.labels, count: x.items.length, lastUsed: x.lastUsed, mbId: x.mbId ?? null }))}
           badges={data.catalog.meritBadges.map((m) => ({ id: m.id, name: m.name })).sort((a, b) => a.name.localeCompare(b.name))}
@@ -183,9 +186,10 @@ async function PastMeetingPage({
   canEmail: boolean;
 }) {
   const page = pastWeekPage(past, meeting.entryId)!;
-  const [data, focusNames, rows] = await Promise.all([
+  const [data, focusNames, models, rows] = await Promise.all([
     loadThisWeekData(sb, meeting, lists, undefined, { asOfMeeting: true }),
     loadFocusNames(sb, page.weeks.map((m) => m.entryId)),
+    loadPlanModels(sb, page.weeks.map((m) => m.entryId)),
     loadHappenedRows(sb, meeting)
   ]);
   const view = buildThisWeek(data.input);
@@ -216,7 +220,7 @@ async function PastMeetingPage({
           entryId={meeting.entryId}
           dayLabel={fmtDateFull(meeting.date)}
           title={meeting.title}
-          weeks={page.weeks.map((m) => ({ entryId: m.entryId, dayLabel: fmtDay(m.date), planned: (focusNames.get(m.entryId) ?? []).length > 0, current: m.entryId === meeting.entryId }))}
+          weeks={page.weeks.map((m) => ({ entryId: m.entryId, dayLabel: fmtDay(m.date), planned: (focusNames.get(m.entryId) ?? []).length > 0 || models.get(m.entryId) === 'cards', current: m.entryId === meeting.entryId }))}
           view={view}
           sets={[]}
           badges={[]}
@@ -227,6 +231,7 @@ async function PastMeetingPage({
           meetingDate={meeting.date}
           savedPlans={[]}
           past={{ olderHref: href(page.olderId), newerHref: href(page.newerId) }}
+          cardRecord={view.cardPlan ? cardPlanRecord(view) : null}
         />
         <PastHappened happened={happened} dateLabel={fmtDay(meeting.date)} />
       </div>

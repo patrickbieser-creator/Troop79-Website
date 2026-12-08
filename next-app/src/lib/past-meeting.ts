@@ -58,7 +58,13 @@ export function plannedKeyTest(plan: {
   focus: readonly { members: readonly string[] }[];
   seededSingles: readonly string[];
   nightBadges: readonly string[];
+  /** Meeting Plan IV: on the card plan, what was planned is what was on the cards. */
+  cardPlan?: { cards: readonly { key: string }[] } | null;
 }): (key: string) => boolean {
+  if (plan.cardPlan) {
+    const cards = new Set(plan.cardPlan.cards.map((c) => c.key));
+    return (key) => cards.has(key);
+  }
   const keys = new Set([...plan.focus.flatMap((f) => f.members), ...plan.seededSingles]);
   return (key) => keys.has(key) || plan.nightBadges.some((mb) => key.startsWith(`${mb}-`));
 }

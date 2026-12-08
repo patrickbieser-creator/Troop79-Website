@@ -472,42 +472,9 @@ export function PlanBoard(props: PlanBoardProps) {
           }}
           onDrop={onRailDrop}
         >
-          <h2 className={styles.railH}>
-            Scouts <span className={styles.railHint}>in a cluster · min</span>
-          </h2>
-          <ul className={styles.roster}>
-            {data.scouts.map((s) => {
-              const l = loads.get(s.personId)!;
-              const mine = held?.personId === s.personId;
-              return (
-                <li key={s.personId}>
-                  <button
-                    type="button"
-                    className={cx(styles.who, !l.n && styles.idle, mine && styles.mine)}
-                    draggable={canEdit}
-                    onDragStart={(e) => onDragStart(e, s.personId, null)}
-                    onClick={() => pick(s.personId, null)}
-                    disabled={!canEdit}
-                    title={`${s.rankLabel} · ${l.min} of ${evening} min in clusters${l.unknown ? `, ${l.unknown} with no estimate` : ''}`}
-                    aria-label={`${s.name}, ${l.nIn} of ${plural(l.n, 'requirement')} in a cluster, ${l.min} minutes${l.over ? `, over ${evening}` : ''}`}
-                  >
-                    <span className={styles.nm}>{s.name}</span>
-                    <span className={styles.n}>
-                      {l.n ? (
-                        <>
-                          <b>{l.nIn}</b>/{l.n}
-                        </>
-                      ) : null}
-                    </span>
-                    <span className={styles.mn}>{l.n ? l.over ? <span className={styles.over}>{l.min}</span> : `${l.min}${l.unknown ? '+' : ''}` : '–'}</span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
           {clusters.length ? (
             <>
-              <h2 className={cx(styles.railH, styles.railGap)}>Clusters</h2>
+              <h2 className={styles.railH}>Clusters</h2>
               <ul className={styles.clusters}>
                 {clusters.map((c) => (
                   <li key={c.letter}>
@@ -550,6 +517,39 @@ export function PlanBoard(props: PlanBoardProps) {
               </ul>
             </>
           ) : null}
+          <h2 className={cx(styles.railH, clusters.length > 0 && styles.railGap)}>
+            Scouts <span className={styles.railHint}>in a cluster · min</span>
+          </h2>
+          <ul className={styles.roster}>
+            {data.scouts.map((s) => {
+              const l = loads.get(s.personId)!;
+              const mine = held?.personId === s.personId;
+              return (
+                <li key={s.personId}>
+                  <button
+                    type="button"
+                    className={cx(styles.who, !l.n && styles.idle, mine && styles.mine)}
+                    draggable={canEdit}
+                    onDragStart={(e) => onDragStart(e, s.personId, null)}
+                    onClick={() => pick(s.personId, null)}
+                    disabled={!canEdit}
+                    title={`${s.rankLabel} · ${l.min} of ${evening} min in clusters${l.unknown ? `, ${l.unknown} with no estimate` : ''}`}
+                    aria-label={`${s.name}, ${l.nIn} of ${plural(l.n, 'requirement')} in a cluster, ${l.min} minutes${l.over ? `, over ${evening}` : ''}`}
+                  >
+                    <span className={styles.nm}>{s.name}</span>
+                    <span className={styles.n}>
+                      {l.n ? (
+                        <>
+                          <b>{l.nIn}</b>/{l.n}
+                        </>
+                      ) : null}
+                    </span>
+                    <span className={styles.mn}>{l.n ? l.over ? <span className={styles.over}>{l.min}</span> : `${l.min}${l.unknown ? '+' : ''}` : '–'}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
           {canSeed ? (
             <p className={styles.switchBack}>
               <button type="button" className={styles.linkBtn} onClick={switchToGroups}>

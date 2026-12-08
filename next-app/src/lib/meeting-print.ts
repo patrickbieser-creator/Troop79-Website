@@ -73,6 +73,33 @@ function cardPlanSections(view: ThisWeek, coming: <T extends { name: string; int
   return out.filter((s) => s.rows.length > 0);
 }
 
+/** A past card-plan meeting's record on screen: each cluster, then the cards in none, each card with its scouts. */
+export interface CardPlanRecordSection {
+  title: string;
+  teachers: string;
+  cards: { key: string; code: string; label: string; names: string[] }[];
+}
+
+export function cardPlanRecord(view: ThisWeek): CardPlanRecordSection[] {
+  const plan = view.cardPlan;
+  if (!plan) return [];
+  const nameOf = new Map(view.sections.flatMap((s) => s.rows).map((r) => [r.personId, r.name]));
+  const onCard = new Map(plan.cards.map((c) => [c.key, c.scoutIds]));
+  const words = new Map((view.cardWords ?? []).map((c) => [c.key, c] as const));
+  const card = (c: { key: string; code: string; label: string }) => ({
+    key: c.key,
+    code: c.code,
+    label: c.label,
+    names: (onCard.get(c.key) ?? []).map((id) => nameOf.get(id) ?? 'A scout no longer active').sort((x, y) => x.localeCompare(y))
+  });
+  const out: CardPlanRecordSection[] = view.groups
+    .filter((g) => g.kind === 'cluster')
+    .map((g) => ({ title: g.subtitle === g.title ? g.title : `${g.subtitle} · ${g.title}`, teachers: g.teachers.length ? g.teachers.map((t) => t.name).join(', ') : '', cards: g.columns.map(card) }));
+  const loose = plan.cards.filter((c) => !c.cluster).map((c) => card(words.get(c.key) ?? { key: c.key, code: '', label: c.key }));
+  if (loose.length) out.push({ title: 'Not in a cluster', teachers: '', cards: loose });
+  return out.filter((s) => s.cards.length > 0);
+}
+
 export function buildPrintPlan(view: ThisWeek, meta: { title: string; dateLabel: string; printedAt: string }): PrintPlan {
   const teachersOf = new Map(view.groups.map((g) => [g.key, g.teachers]));
   const cantCome = new Set<string>();

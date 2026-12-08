@@ -7,7 +7,8 @@ import { loadThisWeekData } from '../src/lib/this-week-db';
 import { buildThisWeek, type ThisWeekInput } from '../src/lib/this-week';
 import { teacherCardOf } from '../src/lib/teacher-email-card';
 import { buildTeacherWeek } from '../src/lib/teacher-week';
-import { buildPrintPlan } from '../src/lib/meeting-print';
+import { buildPrintPlan, cardPlanRecord } from '../src/lib/meeting-print';
+import { plannedKeyTest } from '../src/lib/past-meeting';
 
 /**
  * Meeting Plan IV: on a meeting on the card plan, This week's groups are its clusters (kind 'cluster', key 'cl:A'),
@@ -94,5 +95,35 @@ describe('the printed plan on the card plan', () => {
     const sec = buildPrintPlan(buildThisWeek(input), { title: 't', dateLabel: 'd', printedAt: 'p' }).sections[0];
     const name = input.scouts.find((s) => s.personId === b)!.name;
     expect(sec.rows.find((r) => r.name.startsWith(name.split(' ')[0]))?.cells).toEqual(['none', 'todo']);
+  });
+});
+
+describe('a past card-plan meeting', () => {
+  it('TheRecord_ListsClustersThenLooseCards_WithTheirScouts', () => {
+    const rec = cardPlanRecord(buildThisWeek(input));
+    expect(rec.map((s) => [s.title, s.cards.map((c) => [c.code, c.names.length])])).toEqual([
+      ['Cluster A · First aid', [['Tenderfoot 4b', 1], ['Tenderfoot 4d', 2]]],
+      ['Not in a cluster', [['Scout 5', 1]]]
+    ]);
+  });
+
+  it('Planned_IsWhatWasOnTheCards', () => {
+    const planned = plannedKeyTest(input);
+    expect(['tenderfoot-4b', 'scout-5', 'second-class-1a'].map(planned)).toEqual([true, true, false]);
+  });
+});
+
+// QA (2026-12-08): the family's "This plan looks good" snapshots ('plan', the scout's cards); This week must compare like with like.
+describe("a family's yes on the card plan", () => {
+  const yes = (keys: string[]) => new Map([[a, { answeredAt: '2026-01-02T00:00:00Z', plan: { group: 'plan', itemKeys: [...keys].sort() } }]]);
+  const stateOfA = (v: ReturnType<typeof buildThisWeek>) => v.sections.flatMap((s) => s.rows).find((p) => p.personId === a)?.state;
+
+  it('RightAfterTheYes_ReadsConfirmed', () => {
+    expect(stateOfA(buildThisWeek({ ...input, scoutAnswers: yes(['tenderfoot-4b', 'tenderfoot-4d']) }))).toBe('confirmed');
+  });
+
+  it('ACardAddedAfterTheYes_ReadsChanged', () => {
+    const more = { ...input.cardPlan!, cards: input.cardPlan!.cards.map((c) => (c.key === 'scout-5' ? { ...c, scoutIds: [...c.scoutIds, a] } : c)) };
+    expect(stateOfA(buildThisWeek({ ...input, cardPlan: more, scoutAnswers: yes(['tenderfoot-4b', 'tenderfoot-4d']) }))).toBe('changed');
   });
 });

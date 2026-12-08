@@ -22,7 +22,7 @@ const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 export function StationsSwitch({ entryId, view, canSeed }: { entryId: number; view: ThisWeek; canSeed: boolean }) {
   const w = useWrite();
   const on = !!view.rotation?.on;
-  if (!canSeed || (!view.focus.length && !view.rotation?.stations.length)) return null;
+  if (!canSeed || view.cardPlan || (!view.focus.length && !view.rotation?.stations.length)) return null;
   return (
     <>
       <div className={s.seg} role="radiogroup" aria-label="Meeting shape">

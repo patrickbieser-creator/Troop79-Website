@@ -199,3 +199,35 @@ describe('plan_cards_apply', () => {
     expect(error?.code).toBe('23503');
   });
 });
+
+// The plan of record: "Station rotations untouched: a Stations meeting keeps the III screen."
+describe('plan_cards_apply and Stations', () => {
+  it('AMeetingRunningStations_CannotMoveToTheCardPlan', async () => {
+    const admin = adminClient();
+    const entry = await meeting(admin, false);
+    await admin.from('meeting_rotations').insert({ calendar_entry_id: entry, stations_on: true });
+    const { error } = await apply(admin, entry, { op: 'set_model', model: 'cards' });
+    const { count } = await admin.from('meeting_plan_meta').select('*', { count: 'exact', head: true }).eq('calendar_entry_id', entry);
+    expect([error?.message, count]).toEqual(['This meeting runs Stations, so it stays on the group plan.', 0]);
+  });
+
+  it('AMeetingWithStationsOff_CanMove', async () => {
+    const admin = adminClient();
+    const entry = await meeting(admin, false);
+    await admin.from('meeting_rotations').insert({ calendar_entry_id: entry, stations_on: false });
+    const { error } = await apply(admin, entry, { op: 'set_model', model: 'cards' });
+    expect(error).toBeNull();
+  });
+});
+
+// QA (2026-12-08): the reverse order. A card-plan meeting can't turn Stations on (the rotation RPC itself is untouched).
+describe('Stations on a card-plan meeting', () => {
+  it('TurningStationsOn_IsRefused', async () => {
+    const { setStations } = await import('../src/lib/station-rotation-db');
+    const admin = adminClient();
+    const entry = await meeting(admin, true);
+    const res = await setStations(admin, entry, true);
+    const { count } = await admin.from('meeting_rotations').select('*', { count: 'exact', head: true }).eq('calendar_entry_id', entry).eq('stations_on', true);
+    expect([res, count]).toEqual([{ ok: false, error: 'This meeting is on the card plan, so it can’t run Stations.' }, 0]);
+  });
+});

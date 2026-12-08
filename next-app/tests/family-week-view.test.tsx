@@ -302,3 +302,23 @@ describe('a station night card', () => {
     expect([screen.getByRole('radio', { name: /Ask for something else/ }), screen.queryByRole('radio', { name: /Change my plan/ })]).toEqual([expect.anything(), null]);
   });
 });
+
+// Meeting Plan IV: picks are retired on the card plan, so the card offers unticking only.
+describe('a card-plan meeting card', () => {
+  const carded = (o: Partial<FamilyScout> = {}) => changing({ cardPlan: true, group: { key: 'plan', name: 'Tenderfoot', title: 'requirements below', teachers: [] }, ...o });
+
+  it('ChangeMyPlan_OffersUntickOnly', () => {
+    render(<FamilyWeekView week={week([scout({ cardPlan: true })])} write={writer()} />);
+    expect(screen.getByRole('radio', { name: /Change my plan/ }).textContent).toContain('Untick anything that doesn’t work this week');
+  });
+
+  it('Changing_HasNoRequestSearch', () => {
+    render(<FamilyWeekView week={week([carded()])} write={writer()} />);
+    expect(screen.queryByRole('searchbox')).toBeNull();
+  });
+
+  it('NothingOnThePlan_SaysALeaderWillFindSomething', () => {
+    const { container } = render(<FamilyWeekView week={week([scout({ cardPlan: true, kind: 'done', items: [], group: null })])} write={writer()} />);
+    expect(container.textContent).toContain('Nothing is on Lily’s plan yet. A leader will find something for Sunday.');
+  });
+});

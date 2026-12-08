@@ -7,7 +7,7 @@ import type { AdvancementCatalog } from '@/lib/advancement-catalog';
 import { buildFocusPlan, canonicalGroupKey, isGroupKey, type CellMark, type FocusInput, type FocusProgress, type FocusRow, type RowStatus, type ScoutRole } from '@/lib/focus-plan';
 import { splitOffer } from '@/lib/group-split-proposal';
 import { theGroup } from '@/lib/family-week-shared';
-import { askedAtOf, scoutSnapOf, scoutState, teacherSnapOf, teacherState, type PlanState, type ScoutAnswer, type ScoutSnap, type TeacherAnswer, type TeacherSnap } from '@/lib/plan-states';
+import { askedAtOf, cardSnapOf, scoutSnapOf, scoutState, teacherSnapOf, teacherState, type PlanState, type ScoutAnswer, type ScoutSnap, type TeacherAnswer, type TeacherSnap } from '@/lib/plan-states';
 import { boardName, joinNames, type BoardPick, type Intent } from '@/lib/meeting-board-shared';
 import { rankOfKey, topicWords } from '@/lib/meeting-board-picklist';
 import { assessTeacher, canTeachFocusGroup, teacherName, type TeachContext, type TeacherPerson } from '@/lib/meeting-board-teach';
@@ -400,7 +400,8 @@ export function buildThisWeek(given: ThisWeekInput): ThisWeek {
         intent: input.scouts.find((x) => x.personId === r.personId)?.intent ?? null,
         answer: input.scoutAnswers?.get(r.personId) ?? null,
         askedAt: input.scoutAsks?.get(r.personId) ?? null,
-        now: scoutPlanOfRow(r)
+        // The card plan: the family's yes snapshots ('plan', the scout's cards) (family-week cardPlanScout), so compare that.
+        now: input.cardPlan ? cardSnapOf(input.cardPlan.cards, r.personId) : scoutPlanOfRow(r)
       })
     ])
   );

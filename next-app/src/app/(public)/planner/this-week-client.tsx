@@ -22,6 +22,7 @@ import st from './this-week-stations.module.css';
 import { NameChip, Popover, ReqItem, StateName, TeacherSlot, useWrite } from './this-week-parts';
 import type { PlanState } from '@/lib/plan-states';
 import s from './this-week.module.css';
+import type { CardPlanRecordSection } from '@/lib/meeting-print';
 
 export interface WeekLink {
   entryId: number;
@@ -90,7 +91,8 @@ export function ThisWeekView({
   meetingDate,
   savedPlans,
   past = null,
-  earlierHref = null
+  earlierHref = null,
+  cardRecord = null
 }: {
   entryId: number;
   dayLabel: string;
@@ -111,9 +113,11 @@ export function ThisWeekView({
   past?: { olderHref: string | null; newerHref: string | null } | null;
   /** This week's link to the latest past meeting. */
   earlierHref?: string | null;
+  /** A past meeting on the card plan (Meeting Plan IV): its cards stand in for the group plan. */
+  cardRecord?: readonly CardPlanRecordSection[] | null;
 }) {
   const [mode, setMode] = useState<'plan' | 'live'>(isToday && !past ? 'live' : 'plan');
-  const focusName = [...view.focus.map((f) => f.name), ...view.badges.filter((b) => b.direct).map((b) => b.name)].join(' + ') || 'No focus yet';
+  const focusName = cardRecord ? 'Card plan' : [...view.focus.map((f) => f.name), ...view.badges.filter((b) => b.direct).map((b) => b.name)].join(' + ') || 'No focus yet';
   return (
     <>
       <header className={s.wrap}>
@@ -181,7 +185,7 @@ export function ThisWeekView({
         </div>
       </header>
       <div className={s.wrap}>
-        {mode === 'plan' ? <PlanView entryId={entryId} view={view} sets={sets} badges={badges} canSeed={canSeed} meetingDate={meetingDate} savedPlans={savedPlans} /> : <LiveView entryId={entryId} view={view} isToday={isToday} present={live.present} />}
+        {cardRecord ? <PastCardPlan sections={cardRecord} /> : mode === 'plan' ? <PlanView entryId={entryId} view={view} sets={sets} badges={badges} canSeed={canSeed} meetingDate={meetingDate} savedPlans={savedPlans} /> : <LiveView entryId={entryId} view={view} isToday={isToday} present={live.present} />}
       </div>
     </>
   );
@@ -837,6 +841,29 @@ function AlsoHere({ people }: { people?: readonly TwPerson[] }) {
       <span className={s.muted}>Also here:</span>
       {people.map((m) => (
         <NameChip key={m.personId} person={m} tone="rsvp" />
+      ))}
+    </div>
+  );
+}
+
+/** A past card-plan meeting, view only: each cluster with its teachers, then its cards and the scouts on each. */
+function PastCardPlan({ sections }: { sections: readonly CardPlanRecordSection[] }) {
+  if (!sections.length) return <p className={s.muted}>Nothing was on the plan.</p>;
+  return (
+    <div className={s.cardRecord}>
+      {sections.map((sec) => (
+        <section key={sec.title} className={s.cardRecordSection}>
+          <h2 className={s.cardRecordTitle}>{sec.title}</h2>
+          {sec.teachers ? <p className={s.cardSub}>With {sec.teachers}</p> : null}
+          <ul className={s.cardRecordList}>
+            {sec.cards.map((c) => (
+              <li key={c.key}>
+                <span className={s.cardRecordCode}>{c.code}</span> {c.label}
+                <div className={s.muted}>{c.names.length ? c.names.join(', ') : 'No scouts'}</div>
+              </li>
+            ))}
+          </ul>
+        </section>
       ))}
     </div>
   );
