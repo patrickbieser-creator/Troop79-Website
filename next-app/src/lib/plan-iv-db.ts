@@ -13,6 +13,12 @@ import { loadEngineInput } from '@/lib/meeting-suggest/load-input';
 import { buildMeetingPlan } from '@/lib/meeting-suggest/engine';
 import { buildBoardData, type BoardData } from '@/lib/plan-iv-board';
 import { isClusterLetter, type ClusterLetter, type PlanCard } from '@/lib/plan-iv';
+import { clusterOfKey, type ClusterTeachersData } from '@/lib/plan-iv-teachers';
+import { loadAdvancementCatalog } from '@/lib/advancement-catalog';
+import { loadIntents } from '@/lib/meeting-board';
+import { loadTeacherPeople } from '@/lib/meeting-board-supply';
+import { loadTeacherAnswers, loadTeacherAsks } from '@/lib/this-week-db';
+import type { PlannerLists } from '@/lib/people-lists';
 
 export type PlanModel = 'groups' | 'cards';
 
@@ -117,4 +123,38 @@ export async function applyPlanOp(sb: SupabaseClient, entryId: number, actorPers
   if (SAYABLE.test(error.message)) return { ok: false, error: error.message };
   console.error('plan_cards_apply failed:', error.message);
   return { ok: false, error: 'That didn’t save. Try again.' };
+}
+
+/** P2: the clusters' teachers, their answers and asks, and who may teach (lib/plan-iv-teachers). */
+export async function loadClusterTeachers(sb: SupabaseClient, meeting: { entryId: number; date: string }, lists: Pick<PlannerLists, 'pool'>): Promise<ClusterTeachersData> {
+  const catalog = await loadAdvancementCatalog();
+  const [people, slotsRes, answers, asks, intents] = await Promise.all([
+    loadTeacherPeople(sb, 'all', meeting.date, catalog, { pool: lists.pool }),
+    sb.from('meeting_topic_teachers').select('person_id, created_at, meeting_topics!inner(topic_key, kind)').eq('calendar_entry_id', meeting.entryId).eq('meeting_topics.kind', 'plan_cluster'),
+    loadTeacherAnswers(sb, meeting.entryId),
+    loadTeacherAsks(sb, meeting.entryId),
+    loadIntents(sb, meeting.entryId)
+  ]);
+  if (slotsRes.error) throw new Error(slotsRes.error.message);
+  const slots = ((slotsRes.data ?? []) as unknown as { person_id: number; created_at: string; meeting_topics: { topic_key: string } }[]).flatMap((r) => {
+    const letter = clusterOfKey(r.meeting_topics.topic_key);
+    return letter ? [{ letter, personId: r.person_id, since: r.created_at }] : [];
+  });
+  const pool = [...people.values()]
+    .filter((p) => p.eligible !== false || slots.some((s) => s.personId === p.personId))
+    .map((p) => ({ personId: p.personId, name: p.displayName, kind: p.kind }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  return {
+    pool,
+    slots,
+    answers: answers.flatMap((a) => {
+      const letter = clusterOfKey(a.key);
+      return letter ? [{ letter, personId: a.personId, answer: { answer: a.answer, answeredAt: a.answeredAt, plan: a.plan, note: a.note, enteredBy: a.enteredBy } }] : [];
+    }),
+    asks: asks.flatMap((a) => {
+      const letter = clusterOfKey(a.group);
+      return letter ? [{ letter, personId: a.personId, at: a.at }] : [];
+    }),
+    away: [...intents].filter(([, i]) => i === 'not_coming').map(([id]) => id)
+  };
 }

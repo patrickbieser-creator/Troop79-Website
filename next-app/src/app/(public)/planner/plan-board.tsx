@@ -31,8 +31,9 @@ import {
 } from '@/lib/plan-iv';
 import type { BoardData, BoardRequirement, BoardScout } from '@/lib/plan-iv-board';
 import type { PlanOp } from '@/lib/plan-iv-db';
-import { planOpAction, planStartFromSuggestionsAction } from './plan-iv-actions';
+import { planClusterTeacherAction, planOpAction, planStartFromSuggestionsAction } from './plan-iv-actions';
 import { PlanGrid } from './plan-grid';
+import { clusterTeachers, clustersInUse, STATE_WORDS, type ClusterTeachersData } from '@/lib/plan-iv-teachers';
 import styles from './plan-board.module.css';
 
 type Labels = Partial<Record<ClusterLetter, string>>;
@@ -98,6 +99,7 @@ export interface PlanBoardProps {
   canEdit: boolean;
   canSeed: boolean;
   evening: number;
+  teachers: ClusterTeachersData;
 }
 
 export function PlanBoard(props: PlanBoardProps) {
@@ -117,7 +119,14 @@ export function PlanBoard(props: PlanBoardProps) {
   const [held, setHeld] = useState<Held | null>(null);
   const [holdMode, setHoldMode] = useState<'move' | 'add'>('move');
   const [spot, setSpot] = useState<ClusterLetter | null>(null);
-  const [dialog, setDialog] = useState<{ kind: 'card' | 'scout'; key: string } | { kind: 'req' } | null>(null);
+  const [dialog, setDialog] = useState<{ kind: 'card' | 'scout'; key: string } | { kind: 'req' } | { kind: 'teacher'; letter: ClusterLetter } | null>(null);
+  const [tslots, setTslots] = useState(props.teachers.slots);
+  const [servedT, setServedT] = useState(props.teachers);
+  if (servedT !== props.teachers) {
+    setServedT(props.teachers);
+    setTslots(props.teachers.slots);
+  }
+  const tdata: ClusterTeachersData = { ...props.teachers, slots: tslots };
   const [starting, setStarting] = useState(false);
   const order = useSyncExternalStore(subscribePrefs, readOrder, () => 'book' as const);
   const view = useSyncExternalStore(subscribePrefs, readView, () => 'board' as const);
@@ -243,6 +252,22 @@ export function PlanBoard(props: PlanBoardProps) {
     router.refresh();
   };
 
+  // ── a cluster's teachers: saved at once, not on the Undo list (a teacher is a person's yes, not the plan) ──
+  const setTeacher = (letter: ClusterLetter, personId: number, on: boolean) => {
+    const before = tslots;
+    const who = props.teachers.pool.find((t) => t.personId === personId)?.name ?? 'Someone';
+    setTslots(on ? [...tslots, { letter, personId, since: new Date().toISOString() }] : tslots.filter((t) => !(t.letter === letter && t.personId === personId)));
+    setProblem(null);
+    setNotice(on ? `${who} teaching cluster ${letter}` : `${who} off cluster ${letter}`);
+    queue.current = queue.current.then(async () => {
+      const res = await planClusterTeacherAction({ entryId, letter, personId, on }).catch(() => ({ ok: false as const, error: 'That didn’t save. Try again.' }));
+      if (!res.ok) {
+        setTslots(before);
+        setProblem(res.error);
+      }
+    });
+  };
+
   // ── holding a scout (tap / keyboard) ──
   const pick = (pid: number, from: string | null) => {
     if (!canEdit) return;
@@ -287,10 +312,10 @@ export function PlanBoard(props: PlanBoardProps) {
   const loads = new Map(data.scouts.map((s) => [s.personId, scoutLoad(cards, reqBy, s.personId, evening)]));
   const overCount = [...loads.values()].filter((l) => l.over).length;
   const retakes = cards.reduce((n, c) => n + c.scoutIds.filter((id) => holds.has(`${id}|${c.key}`)).length, 0);
-  const clusters = CLUSTER_LETTERS.filter((l) => cards.some((c) => c.cluster === l)).map((l) => {
+  const clusters = clustersInUse(tdata, cards).map((l) => {
     const mine = cards.filter((c) => c.cluster === l);
     const ids = new Set(mine.flatMap((c) => c.scoutIds));
-    return { letter: l, cards: mine, scouts: ids.size, min: mine.reduce((n, c) => n + (reqBy.get(c.key)?.minutes ?? 0), 0) };
+    return { letter: l, cards: mine, scouts: ids.size, min: mine.reduce((n, c) => n + (reqBy.get(c.key)?.minutes ?? 0), 0), teachers: clusterTeachers(tdata, l, cards, plan.labels) };
   });
   const heldName = held ? nameOf(held.personId) : '';
 
@@ -494,6 +519,24 @@ export function PlanBoard(props: PlanBoardProps) {
                         {plan.labels[c.letter] ? `${c.cards.map((x) => code(x.key)).join(', ')} · ` : ''}
                         {plural(c.scouts, 'scout')} · {c.min} min
                       </div>
+                      <ul className={styles.teachers} aria-label={`Cluster ${c.letter}'s teachers`}>
+                        {c.teachers.map((t) => (
+                          <li key={t.personId} className={styles.teacher}>
+                            <span>{t.name}</span> <span className={cx(styles.tState, styles[`ts_${t.state}`])}>{STATE_WORDS[t.state]}</span>
+                            {canEdit ? (
+                              <button type="button" className={styles.x} aria-label={`Take ${t.name} off cluster ${c.letter}`} onClick={() => setTeacher(c.letter, t.personId, false)}>
+                                ×
+                              </button>
+                            ) : null}
+                          </li>
+                        ))}
+                        {!c.teachers.length ? <li className={styles.needsTeacher}>Needs a teacher</li> : null}
+                      </ul>
+                      {canEdit ? (
+                        <button type="button" className={styles.linkBtn} onClick={() => setDialog({ kind: 'teacher', letter: c.letter })}>
+                          + Teacher
+                        </button>
+                      ) : null}
                     </div>
                   </li>
                 ))}
@@ -552,6 +595,19 @@ export function PlanBoard(props: PlanBoardProps) {
 
       {dialog?.kind === 'req' ? (
         <ReqPicker requirements={data.requirements} onPlan={new Set(cards.map((c) => c.key))} needers={(key) => data.scouts.filter((s) => needs.has(`${s.personId}|${key}`)).length} onPick={addCard} onClose={() => setDialog(null)} />
+      ) : null}
+      {dialog?.kind === 'teacher' ? (
+        <TeacherPicker
+          title={`A teacher for cluster ${dialog.letter}${plan.labels[dialog.letter] ? ` · ${plan.labels[dialog.letter]}` : ''}`}
+          pool={props.teachers.pool}
+          on={new Set(tslots.filter((t) => t.letter === dialog.letter).map((t) => t.personId))}
+          elsewhere={(pid) => tslots.filter((t) => t.letter !== dialog.letter && t.personId === pid).map((t) => t.letter)}
+          onPick={(pid) => {
+            setTeacher(dialog.letter, pid, true);
+            setDialog(null);
+          }}
+          onClose={() => setDialog(null)}
+        />
       ) : null}
       {dialog?.kind === 'scout' && cardOf(dialog.key) ? (
         <ScoutPicker
@@ -729,6 +785,32 @@ function ScoutPicker(p: { title: string; scouts: BoardScout[]; on: Set<number>; 
               <button type="button" className={styles.pickRow} onClick={() => p.onPick(s.personId)}>
                 <span className={styles.pickLabel}>{s.name}</span>
                 <span className={cx(styles.pickMeta, st === 'has' && styles.pickWarn)}>{st === 'needs' ? 'needs it' : st === 'has' ? '✓ has it: a retake' : s.rankLabel}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </Drawer>
+  );
+}
+
+function TeacherPicker(p: { title: string; pool: ClusterTeachersData['pool']; on: Set<number>; elsewhere: (pid: number) => ClusterLetter[]; onPick: (pid: number) => void; onClose: () => void }) {
+  const [q, setQ] = useState('');
+  const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const rows = p.pool
+    .filter((t) => !p.on.has(t.personId) && (!words.length || words.every((w) => t.name.toLowerCase().includes(w))))
+    .sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'adult' ? -1 : 1));
+  return (
+    <Drawer title={p.title} sub="Adults first, then Junior Leaders. Someone already on another cluster can teach two." onClose={p.onClose}>
+      <input type="search" className={styles.search} placeholder="Search by name…" aria-label="Search teachers" value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
+      <ul className={styles.pickList}>
+        {rows.map((t) => {
+          const other = p.elsewhere(t.personId);
+          return (
+            <li key={t.personId}>
+              <button type="button" className={styles.pickRow} onClick={() => p.onPick(t.personId)}>
+                <span className={styles.pickLabel}>{t.name}</span>
+                <span className={cx(styles.pickMeta, other.length > 0 && styles.pickWarn)}>{other.length ? `teaching ${other.join(', ')}` : t.kind === 'junior' ? 'Junior Leader' : ''}</span>
               </button>
             </li>
           );
