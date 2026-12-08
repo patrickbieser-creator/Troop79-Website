@@ -28,7 +28,6 @@
 .with { margin: 2px 0 0 27px; font-size: var(--fs-xs); color: var(--text-meta); }
 .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
 .card .chip { cursor: grab; position: relative; transition: opacity var(--t); }
-.card .chip.load::after { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--warn); flex: none; }   /* over the evening: a quiet dot */
 .card .chip.mine { box-shadow: 0 0 0 2px var(--navy); }
 .card .chip.dragging { opacity: .4; }
 .plus { width: 26px; height: 26px; padding: 0; border: 1px dashed var(--border-mid); border-radius: 50%; background: none; color: var(--text-meta); font-size: 15px; line-height: 1; }
@@ -55,7 +54,11 @@ body.holding .toast { bottom: calc(var(--hold-h, 46px) + 14px); }
 .hold .seg button[aria-pressed="true"] { background: #fff; color: var(--navy); }
 .hold .btn { background: none; color: #fff; border-color: rgba(255,255,255,.4); }
 
-/* rail: clusters, then every scout with their minutes in a fixed right column */
+/* Card order: book order (cards stay put) or grouped by cluster. */
+.bandH .tag { width: 16px; height: 16px; font-size: 10px; }
+.side .roster + h2 { margin-top: 20px; }
+
+/* rail: every scout first, then clusters with their minutes in a fixed right column */
 .roster { list-style: none; margin: 0; padding: 0; }
 .roster .who { display: grid; grid-template-columns: 1fr 30px 44px; align-items: center; gap: 4px; width: 100%; min-height: 25px; padding: 1px 4px; margin: 0 -4px; border: 0; background: none; border-radius: var(--rad-md); text-align: left; font-size: var(--fs-sm); cursor: grab; }
 .roster .who:hover { background: rgba(30,58,74,.06); }
@@ -81,7 +84,6 @@ body.holding .toast { bottom: calc(var(--hold-h, 46px) + 14px); }
   <div class="layout">
     <div>
       <section class="pile" id="pile" aria-label="Requirements on the plan"></section>
-      <div id="bumped"></div>
     </div>
     <aside class="side" id="side" aria-label="Clusters and scouts"></aside>
   </div>
@@ -91,10 +93,11 @@ body.holding .toast { bottom: calc(var(--hold-h, 46px) + 14px); }
   'use strict';
   const P = window.Plan, esc = P.esc, D = P.data;
   P.mountTop('board', {
-    actions: '<button type="button" class="btn primary" id="addReq" data-fid="addreq">+ Requirement</button>',
+    actions: '<span class="seg" role="group" aria-label="Card order"><button type="button" data-order="book">Book order</button><button type="button" data-order="cluster">By cluster</button></span>' +
+      '<button type="button" class="btn primary" id="addReq" data-fid="addreq">+ Requirement</button>',
     keys: [
       ['Tab', 'next card'], ['← →', 'scouts on a card'], ['Enter', 'pick the scout up'], ['↑ ↓ ← →', 'while holding: choose a card'],
-      ['Enter', 'while holding: move here'], ['Shift Enter', 'while holding: also add here'], ['Del', 'take the scout off / set the card aside'],
+      ['Enter', 'while holding: move here'], ['Shift Enter', 'while holding: also add here'], ['Del', 'take the scout off / remove the card'],
       ['Esc', 'put down'], ['A', 'add a scout to the card'], ['1 – 9', 'tag the card A to I'], ['0', 'untag'], ['T', 'any tag (A to L) and teacher'],
       ['Ctrl drag', 'also add instead of move'], ['Ctrl Z', 'undo']
     ]
@@ -104,11 +107,14 @@ body.holding .toast { bottom: calc(var(--hold-h, 46px) + 14px); }
   let mode = 'move';        // 'move' | 'add': what a tap on a card does while holding a chip
   let drag = null;          // the same shape, during a mouse drag
   let spot = null;          // a cluster tag being shown
+  const ORDER_KEY = 't79-plan-iv:board-order';
+  let order = 'book';       // 'book' | 'cluster': how the cards are laid out
+  try { if (localStorage.getItem(ORDER_KEY) === 'cluster') order = 'cluster'; } catch (e) { /* private mode */ }
 
   function chipHtml(i, sid) {
     const s = P.scout(sid), l = P.load(sid), retake = P.status(sid, i.key) === 'has';
     const label = s.name + (retake ? ', already signed off: a retake' : '') + (l.over ? `, ${l.min} of ${P.evening} minutes in clusters` : '');
-    return `<button type="button" class="chip ${retake ? 'retake' : P.rk(s)}${l.over ? ' load' : ''}" draggable="true" tabindex="-1" data-sid="${sid}" data-key="${esc(i.key)}" data-fid="c|${esc(i.key)}|${sid}" ` +
+    return `<button type="button" class="chip ${retake ? 'retake' : P.rk(s)}" draggable="true" tabindex="-1" data-sid="${sid}" data-key="${esc(i.key)}" data-fid="c|${esc(i.key)}|${sid}" ` +
       `title="${esc(s.name)} · ${esc(s.rankLabel)} · ${esc(P.loadTitle(sid))}" aria-label="${esc(label)}">` +
       (retake ? '<span class="flag" aria-hidden="true">↻</span>' : '') + esc(P.short(s)) + (retake ? '<span class="flag">retake?</span>' : '') + '</button>';
   }
@@ -117,20 +123,20 @@ body.holding .toast { bottom: calc(var(--hold-h, 46px) + 14px); }
     return `<article class="card${spot && i.tag !== spot ? ' dim' : ''}" tabindex="0" data-key="${esc(i.key)}" data-fid="k|${esc(i.key)}"${i.tag ? ` data-tag="${i.tag}"` : ''} aria-label="${esc(r.code)} ${esc(r.label)}, ${P.plural(i.scoutIds.length, 'scout')}">` +
       `<div class="cardHead"><button type="button" class="tag"${i.tag ? ` data-tag="${i.tag}"` : ''} data-menu data-fid="m|${esc(i.key)}" tabindex="-1" aria-label="Tag or teacher for ${esc(r.code)}${i.tag ? ', tagged ' + i.tag : ''}">${i.tag || ''}</button>` +
       `<span class="ttl" title="${esc(r.label)}"><span class="code">${esc(r.code)}</span>${esc(r.label)}</span><span class="meta">${P.mins(r.minutes)}</span><span class="st" aria-hidden="true"></span>` +
-      `<button type="button" class="x" data-bump tabindex="-1" aria-label="${esc(r.code)}: not this week" title="Not this week">×</button></div>` +
+      `<button type="button" class="x" data-x tabindex="-1" aria-label="Remove ${esc(r.code)} from the plan" title="Remove from the plan">×</button></div>` +
       (t || name ? `<div class="with">${esc([name, t ? t.name : ''].filter(Boolean).join(' · '))}</div>` : '') +
       `<div class="chips">${i.scoutIds.map((sid) => chipHtml(i, sid)).join('')}<button type="button" class="plus" data-plus data-fid="p|${esc(i.key)}" tabindex="-1" aria-label="Add a scout to ${esc(r.code)}">+</button></div></article>`;
   }
   function render() {
     document.getElementById('sum').innerHTML = P.summaryHtml();
-    pile.innerHTML = P.bands({ badgesTogether: true }).map((b, n) =>
-      `<section class="band" aria-labelledby="band-${n}"><h2 class="bandH" id="band-${n}">${esc(b.source)}</h2><div class="cards">${b.items.map(cardHtml).join('')}</div></section>`).join('');
-    document.getElementById('bumped').innerHTML = P.bumpedHtml();
-    side.innerHTML = P.clustersHtml({ scouts: true }) + `<h2>Scouts <span class="r">in a cluster · min</span></h2><ul class="roster">` + D.scouts.map((s) => {
+    document.querySelectorAll('[data-order]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.order === order)));
+    pile.innerHTML = P.bands({ badgesTogether: true, byCluster: order === 'cluster' }).map((b, n) =>
+      `<section class="band" aria-labelledby="band-${n}"><h2 class="bandH" id="band-${n}">${b.tag ? `<span class="tag" data-tag="${b.tag}" aria-hidden="true"></span>` : ''}${esc(b.source)}</h2><div class="cards">${b.items.map(cardHtml).join('')}</div></section>`).join('');
+    side.innerHTML = `<h2>Scouts <span class="r">in a cluster · min</span></h2><ul class="roster">` + D.scouts.map((s) => {
       const l = P.load(s.id);
       return `<li><button type="button" class="who${l.n ? '' : ' idle'}" draggable="true" data-sid="${s.id}" data-fid="r|${s.id}" title="${esc(s.rankLabel)} · ${esc(P.loadTitle(s.id))}" aria-label="${esc(s.name)}, ${esc(P.loadTitle(s.id))}${l.over ? ', over' : ''}">` +
         `<span class="nm">${esc(s.name)}</span><span class="n">${l.n ? `<b>${l.nIn}</b>/${l.n}` : ''}</span><span class="mn">${l.n ? (l.over ? `<span class="pillOver">${l.min}</span>` : l.min + (l.unknown ? '+' : '')) : '–'}</span></button></li>`;
-    }).join('') + '</ul>';
+    }).join('') + '</ul>' + P.clustersHtml({ scouts: true });
     if (held && (!P.scout(held.sid) || (held.from && !P.onPlan(held.sid, held.from)))) held = null;
     paintHold();
   }
@@ -183,7 +189,7 @@ body.holding .toast { bottom: calc(var(--hold-h, 46px) + 14px); }
     const key = card.dataset.key, chip = e.target.closest('.chip');
     if (e.target.closest('[data-menu]')) return void P.cardMenu(e.target.closest('[data-menu]'), key);
     if (e.target.closest('[data-plus]')) return void P.pickScout(e.target.closest('[data-plus]'), key);
-    if (e.target.closest('[data-bump]')) return void P.bump(key, true);
+    if (e.target.closest('[data-x]')) return void P.dropReq(key);
     if (held) { if (chip && chip.dataset.sid === held.sid && key === held.from) release(); else dropOn(key, e.shiftKey || e.ctrlKey); return; }
     if (chip) hold(chip.dataset.sid, key);
   });
@@ -191,6 +197,11 @@ body.holding .toast { bottom: calc(var(--hold-h, 46px) + 14px); }
     const w = e.target.closest('.roster .who');
     if (w) { if (held && held.sid === w.dataset.sid && !held.from) release(); else hold(w.dataset.sid, null); }
   });
+  document.querySelectorAll('[data-order]').forEach((b) => b.addEventListener('click', () => {
+    order = b.dataset.order;
+    try { localStorage.setItem(ORDER_KEY, order); } catch (e) { /* private mode */ }
+    P.keepFocus(render);
+  }));
   document.getElementById('addReq').addEventListener('click', (e) => P.pickReq(e.currentTarget, (key) => {
     const c = pile.querySelector(`[data-fid="k|${CSS.escape(key)}"]`); if (c) c.scrollIntoView({ block: 'nearest' });
   }));
@@ -236,7 +247,7 @@ body.holding .toast { bottom: calc(var(--hold-h, 46px) + 14px); }
       e.preventDefault();
       if (held && held.from) { const h = held; held = null; P.remove(h.sid, h.from, { focus: 'k|' + h.from }); }
       else if (chip) P.remove(chip.dataset.sid, key, { focus: 'k|' + key });
-      else if (onCard && !held) P.bump(key, true);
+      else if (onCard && !held) P.dropReq(key);
     } else if (k === 'Escape') { if (held) { e.preventDefault(); release(); } }
     else if (k === 'a' || k === '+') { e.preventDefault(); P.pickScout(card.querySelector('[data-plus]'), key); }
     else if (k === 't') { e.preventDefault(); P.cardMenu(card.querySelector('[data-menu]'), key); }

@@ -28,3 +28,20 @@ I need a tool that allows me to take all of the suggestions that are currently b
 For most of the requirements in Scout Tenderfoot, second class, and first class, we have included a time estimate of what it typically takes to teach. These are guidelines, they're not hard and fast rules, but it would be useful to have some sort of tip-off when a Scout is dragged into more than one class or sequence. There's a lot of finesse. If I can find a group of Scouts that all kind of need the same two or three things, I would dynamically assign a teacher to work with them. Alternatively, they would rotate between different teachers in a meeting as time allowed. I don't know exactly how to put this together, but I can tell you that is the chaotic nature of a typical meeting. Here's the basic premise: Scouts arrive, everyone needs something different. I'm never sure which teachers are going to be there. Some commit ahead of time, some don't. Very few Scouts commit ahead of time to what they're going to work on. So my job is to say, here are the X things that you need. Here are the teachers that are available. Let's start dynamically sequencing them. The more I can plan this ahead of time, the easier my job is at the meeting. I need help sorting through this without building a highly constrained system like we seem to have now where changing and flexibility is not working adequately.
 
 One suggestion might be to put this into a prototype phase and have Brad and Jenna draw up some prototypes I can experiment with and get feedback on.
+
+---
+
+## Decisions, 2026-12-08 (Patrick, answering the index page's questions)
+
+- **Cluster** = a tag over whole requirement cards (as built). Everyone on those cards is in it.
+- **Plain drag moves** a scout between cards; Ctrl-drag / "Also add" keeps them on both (as built).
+- **Splitting one requirement into two cards** (two batches, two teachers): later, not v1.
+- **Tonight page: deferred entirely.** Not built for production now (also settles "teacher starts a whole cluster").
+- **Minutes tip-off: keep but quieter** — the number in the right column only, no dot on every chip.
+- **+ Requirement arrives pre-filled** with the scouts at that rank who need it (as built).
+- **"Not this week": drop it.** Remove is enough; Suggestions offers it again next week.
+- **Family view as built:** requirement, rank, teacher only once confirmed; no minutes, no order.
+- **Board card order: a toggle** between book order (default, cards stay put) and grouped by cluster.
+- **Board rail: scouts first, clusters underneath.**
+- **Merit badges: top-level requirement numbers only** (no 3a/3b columns).
+- **By scout page: drop it.** v1 = Board + Grid + Family.

@@ -51,7 +51,7 @@
   });
   function clean(s) {
     if (!s || s.v !== 1 || !Array.isArray(s.items)) return fresh();
-    s.items = s.items.filter((i) => reqBy.has(i.key));
+    s.items = s.items.filter((i) => reqBy.has(i.key) && !i.bumped);   // "Not this week" was dropped 2026-12-08: a set-aside card is gone
     for (const i of s.items) {
       i.scoutIds = (i.scoutIds || []).filter((id) => scoutBy.has(id));
       if (!TAGS.includes(i.tag)) i.tag = null;
@@ -153,9 +153,14 @@
       source: s, kind: reqBy.get(by.get(s)[0].key).kind,
       items: by.get(s).sort((a, b) => reqNum(a.key).localeCompare(reqNum(b.key), undefined, { numeric: true, sensitivity: 'base' }))
     }));
-    if (!(opts && opts.badgesTogether)) return bands;
+    if (!(opts && (opts.badgesTogether || opts.byCluster))) return bands;
     const badges = bands.filter((b) => b.kind === 'mb');
-    return bands.filter((b) => b.kind !== 'mb').concat(badges.length ? [{ source: 'Merit badges', kind: 'mb', items: [].concat(...badges.map((b) => b.items)) }] : []);
+    const book = bands.filter((b) => b.kind !== 'mb').concat(badges.length ? [{ source: 'Merit badges', kind: 'mb', items: [].concat(...badges.map((b) => b.items)) }] : []);
+    if (!opts.byCluster) return book;
+    // Grouped by cluster: one band per letter in use (A to L), book order inside, then everything still a suggestion.
+    const all = [].concat(...book.map((b) => b.items));
+    return TAGS.filter((t) => all.some((i) => i.tag === t)).map((t) => ({ source: 'Cluster ' + t + (P.tagLabel(t) ? ' · ' + P.tagLabel(t) : ''), tag: t, items: all.filter((i) => i.tag === t) }))
+      .concat(all.some((i) => !i.tag) ? [{ source: 'Not in a cluster: suggestions', items: all.filter((i) => !i.tag) }] : []);
   };
   P.summary = function () {
     const items = P.active();
@@ -167,7 +172,7 @@
   P.summaryHtml = function () {
     const s = P.summary();
     return `<b>${plural(s.reqs, 'requirement')}</b> · ${plural(s.scouts, 'scout')}` +
-      (s.over ? ` · <span class="flagged">${s.over} over ${P.evening} min</span>` : '') +
+      (s.over ? ` · ${s.over} over ${P.evening} min` : '') +
       (s.retakes ? ` · <span class="flagged">↻ ${plural(s.retakes, 'retake')}</span>` : '') +
       (s.idle ? ` · ${s.idle} with nothing yet` : '');
   };
@@ -537,7 +542,7 @@
         `<p class="tagInfo" id="pm-info">${resting(i)}</p>` +
         (i.tag ? `<div class="row"><label for="pm-name">Name</label><input id="pm-name" type="text" maxlength="24" value="${esc(P.tagLabel(i.tag))}" placeholder="optional"></div>` : '') +
         `<div class="row"><label for="pm-teach">Teacher</label><select id="pm-teach">${teacherOptions(cluster.map((x) => x.key), t ? t.id : '')}</select></div>` +
-        `<div class="foot"><button type="button" class="ghost" data-do="bump">Not this week</button><button type="button" class="ghost danger" data-do="drop">Remove</button></div>`;
+        `<div class="foot"><button type="button" class="ghost danger" data-do="drop">Remove</button></div>`;
       pop.place();
       const f = focusSel && pop.el.querySelector(focusSel);
       (f || pop.el.querySelector('.tags [aria-pressed="true"]') || pop.el.querySelector('.tags button')).focus();
@@ -550,7 +555,6 @@
       if (!b) return;
       if (b.dataset.do === 'close') pop.close();
       else if (b.dataset.set !== undefined) { const v = b.dataset.set || null; if (P.item(key).tag !== v) P.setTag(key, v); build(`[data-set="${b.dataset.set}"]`); }
-      else if (b.dataset.do === 'bump') { pop.close(); P.bump(key, true); }
       else if (b.dataset.do === 'drop') { pop.close(); P.dropReq(key); }
     });
     pop.el.addEventListener('change', (e) => {
@@ -618,7 +622,7 @@
   };
 
   // ── top bar ───────────────────────────────────────────────────────────────────────────────────────────────────
-  const TABS = [['board', 'Board', 'board.html'], ['grid', 'Grid', 'grid.html'], ['scouts', 'By scout', 'scouts.html'], ['night', 'Tonight', 'night.html'], ['family', 'Family', 'family.html']];
+  const TABS = [['board', 'Board', 'board.html'], ['grid', 'Grid', 'grid.html'], ['family', 'Family', 'family.html']];
   /** opts: { actions: html for the title line, keys: [[keys, what]] for the ? list }. */
   P.mountTop = function (active, opts) {
     opts = opts || {};

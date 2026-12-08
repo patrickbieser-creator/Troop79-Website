@@ -50,11 +50,10 @@ td[data-tag] .cell .on, .legend .on.solid { border: 0; background: var(--c, var(
 .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 8px 2px 0; font-size: var(--fs-xs); color: var(--text-meta); align-items: center; }
 .legend span { display: inline-flex; align-items: center; gap: 5px; }
 .legend .cell { width: 20px; min-width: 20px; height: 20px; cursor: default; }
-/* Clusters: up to three across, each as tall as its own pulled-down scout list. Not this week sits under them. */
+/* Clusters: up to three across, each as tall as its own pulled-down scout list. */
 .under { margin-top: 18px; }
 .under .groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 36px; align-items: start; max-width: 1320px; }
 .under .groups > li { align-content: start; }
-.under .bumped { margin-top: 8px; }
 @media (max-width: 1000px) { .under .groups { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 620px) { .under .groups { grid-template-columns: minmax(0, 1fr); } }
 @media (pointer: coarse) { table.grid { --cw: 44px; } .cell { height: 44px; } .colBtn { min-height: 44px; } }
@@ -87,7 +86,7 @@ td[data-tag] .cell .on, .legend .on.solid { border: 0; background: var(--c, var(
   const P = window.Plan, esc = P.esc, D = P.data;
   P.mountTop('grid', {
     actions: '<button type="button" class="btn primary" id="addReq" data-fid="addreq">+ Requirement</button>',
-    keys: [['↑ ↓ ← →', 'move'], ['Space', 'plan / unplan'], ['Del', 'unplan'], ['1 – 9', 'tag the column A to I'], ['0', 'untag'], ['T', 'column: any tag (A to L), teacher, not this week'], ['Ctrl Z', 'undo']]
+    keys: [['↑ ↓ ← →', 'move'], ['Space', 'plan / unplan'], ['Del', 'unplan'], ['1 – 9', 'tag the column A to I'], ['0', 'untag'], ['T', 'column: any tag (A to L), teacher, remove'], ['Ctrl Z', 'undo']]
   });
   const wrap = document.getElementById('wrap'), sumEl = document.getElementById('sum');
   let order = D.scouts.map((s) => s.id);    // rows stay put until a sort is asked for: nothing jumps under the cursor
@@ -125,7 +124,7 @@ td[data-tag] .cell .on, .legend .on.solid { border: 0; background: var(--c, var(
     const top = wrap.scrollTop, left = wrap.scrollLeft;
     wrap.innerHTML = h;
     wrap.scrollTop = top; wrap.scrollLeft = left;
-    document.getElementById('under').innerHTML = `<div class="side">${P.clustersHtml({ scouts: true })}</div><div>${P.bumpedHtml()}</div>`;
+    document.getElementById('under').innerHTML = `<div class="side">${P.clustersHtml({ scouts: true })}</div>`;
     context(null);
   }
 
