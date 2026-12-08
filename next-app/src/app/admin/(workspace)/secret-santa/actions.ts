@@ -31,7 +31,7 @@ import {
   type DrawOutcome,
   type ShownMatch
 } from '@/lib/secret-santa';
-import { sendSantaEmail, type SantaEmailKind, type SantaSend } from '@/lib/secret-santa-email';
+import { lastSantaSends, sendSantaEmail, type SantaEmailKind, type SantaSend } from '@/lib/secret-santa-email';
 import type { Exchange, SantaWording } from '@/lib/secret-santa-shared';
 
 export type AdminResult<T = object> = ({ ok: true } & T) | { ok: false; error: string };
@@ -197,17 +197,34 @@ export async function showMatchesAction(reason: string): Promise<AdminResult<{ m
   return act(async ({ sb, exchange, actor }) => ({ value: { matches: await showMatches(sb, exchange, actor, String(reason ?? '')) } }));
 }
 
-/** Preview (confirm false) or send (confirm true) one of the two emails. */
-export async function emailAction(kind: SantaEmailKind, confirm: boolean): Promise<AdminResult<{ send: SantaSend }>> {
+/**
+ * Preview (confirm false) or send (confirm true) one of the two emails. `to: 'missed'` sends only to the addresses
+ * the last send of that email did not reach (the provider refused them), so nobody gets it twice.
+ */
+export async function emailAction(kind: SantaEmailKind, confirm: boolean, to: 'all' | 'missed' = 'all'): Promise<AdminResult<{ send: SantaSend }>> {
   if (kind !== 'join' && kind !== 'ready') return { ok: false, error: 'Unknown email.' };
   return act(async ({ sb, exchange }) => {
     if (kind === 'join' && exchange.status !== 'open') throw new SecretSantaError('Open joining before sending the Join email.');
     if (kind === 'ready' && exchange.status !== 'revealed') throw new SecretSantaError('Reveal the matches before sending this email.');
-    const send = await sendSantaEmail(sb, exchange, await loadParty(sb, exchange.postId), kind, confirm === true);
-    const sent = confirm === true && send.status === 'sent';
+    const label = kind === 'join' ? 'Join' : 'Match ready';
+    let only: string[] | undefined;
+    if (to === 'missed') {
+      only = (await lastSantaSends(sb, exchange.id))[kind]?.missed ?? [];
+      if (!only.length) throw new SecretSantaError(`The last ${label} email reached everyone.`);
+    }
+    const send = await sendSantaEmail(sb, exchange, await loadParty(sb, exchange.postId), kind, confirm === true, only);
+    const sent = confirm === true && (send.status === 'sent' || send.status === 'error');
+    const reached = send.to.length - send.failed.length;
+    const whom = `${send.to.length} ${send.to.length === 1 ? 'address' : 'addresses'}${only ? ' a last send missed' : ''}`;
     return {
       value: { send },
-      log: sent ? { action: 'email', details: { kind, addresses: send.to.length, ...(send.detail ? { note: send.detail } : {}) }, summary: `Sent the Secret Santa "${kind === 'join' ? 'Join' : 'Match ready'}" email to ${send.to.length} ${send.to.length === 1 ? 'address' : 'addresses'}` } : undefined
+      log: sent
+        ? {
+            action: 'email',
+            details: { kind, addresses: send.to.length, failed: send.failed, ...(only ? { missed_only: true } : {}), ...(send.detail ? { note: send.detail } : {}) },
+            summary: send.failed.length ? `Sent the Secret Santa "${label}" email to ${reached} of ${whom}` : `Sent the Secret Santa "${label}" email to ${whom}`
+          }
+        : undefined
     };
   });
 }

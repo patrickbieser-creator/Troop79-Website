@@ -16,6 +16,8 @@ const state = vi.hoisted(() => ({
   epochOk: true,
   /** Every message handed to the mailer, as the real send path built it. */
   mail: [] as { to: string[]; subject: string; html: string; text: string; confirm: boolean }[],
+  /** Addresses the mail provider refuses on a confirmed send (null: the real, unconfigured mailer answers). */
+  refuse: null as null | string[],
   /** What the Members page is told about the viewer (own family, or a leader viewing as one). */
   viewer: { kind: 'own', switchOptions: [] } as { kind: 'own'; switchOptions: [] } | { kind: 'proxy'; personId: number; name: string; switchOptions: [] },
   proxyFamily: [] as number[],
@@ -50,6 +52,10 @@ vi.mock('@/lib/email', async (orig) => {
     ...real,
     sendEmail: async (o: Parameters<typeof real.sendEmail>[0]) => {
       state.mail.push({ to: o.to, subject: o.subject, html: o.html, text: o.text, confirm: o.confirm === true });
+      if (o.confirm && state.refuse) {
+        const failed = o.to.filter((a) => state.refuse!.includes(a));
+        return { status: 'sent' as const, to: o.to, failed, detail: `${o.to.length - failed.length} sent, ${failed.length} failed` };
+      }
       return real.sendEmail(o);
     }
   };
@@ -197,6 +203,7 @@ beforeEach(() => {
   state.viewer = { kind: 'own', switchOptions: [] };
   state.proxyFamily = [];
   state.mail.length = 0;
+  state.refuse = null;
 });
 
 /** /member/secret-santa as HTML, plus every table it read on the way. */
@@ -761,6 +768,51 @@ describe('the emails', () => {
     asLeader();
     const r = await (await admin()).emailAction('join', false);
     expect(r.ok && r.send.status).toBe('dry-run');
+  });
+
+  const parentA = () => `${FIRST.toLowerCase()}-parent-a@example.invalid`;
+  const lastEmailRow = async () =>
+    ok(await sb.from('audit_log').select('summary, details').eq('entity_type', 'ss_exchange').eq('entity_id', String(exchangeId)).eq('action', 'email').order('id', { ascending: false }).limit(1).single());
+
+  it('PartlyFailedSend_IsLoggedWithTheAddressesItMissed', async () => {
+    await fresh('open', [sib1]);
+    asLeader();
+    state.refuse = [parentA()];
+    await (await admin()).emailAction('join', true);
+    expect(((await lastEmailRow())!.details as { failed?: string[] }).failed).toEqual([parentA()]);
+  });
+
+  it('PartlyFailedSend_IsReportedAsAProblem_NotASuccess', async () => {
+    await fresh('open', [sib1]);
+    asLeader();
+    state.refuse = [parentA()];
+    const r = await (await admin()).emailAction('join', true);
+    expect(r.ok && r.send.failed).toEqual([parentA()]);
+  });
+
+  it('SendToTheMissed_GoesOnlyToTheAddressesTheLastSendMissed', async () => {
+    await fresh('open', [sib1]);
+    asLeader();
+    state.refuse = [parentA()];
+    await (await admin()).emailAction('join', true);
+    state.refuse = null;
+    await (await admin()).emailAction('join', false, 'missed');
+    expect(state.mail.at(-1)!.to).toEqual([parentA()]);
+  });
+
+  it('SendToTheMissed_IsRefused_WhenTheLastSendReachedEveryone', async () => {
+    await fresh('open', [sib1]);
+    asLeader();
+    state.refuse = [];
+    await (await admin()).emailAction('join', true);
+    const r = await (await admin()).emailAction('join', false, 'missed');
+    expect(r).toEqual({ ok: false, error: 'The last Join email reached everyone.' });
+  });
+
+  it('MissedAddresses_AreReadFromAnOlderLogNote', async () => {
+    const { missedAddresses } = await mail();
+    const note = '35 sent, 2 failed: a.b@x.org: Too many requests. You can only make 10 requests per second.; c@y.com: Too many requests.';
+    expect(missedAddresses({ kind: 'join', note })).toEqual(['a.b@x.org', 'c@y.com']);
   });
 
   it('MatchReadyEmail_IsRefused_BeforeTheReveal', async () => {

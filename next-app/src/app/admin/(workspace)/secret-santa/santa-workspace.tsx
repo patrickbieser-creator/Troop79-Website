@@ -38,6 +38,9 @@ import {
 } from './actions';
 import styles from './secret-santa.module.css';
 
+/** When each email last went out, and how many addresses that send didn't reach. */
+export type LastSent = Record<'join' | 'ready', { at: string; missed: number } | null>;
+
 export interface PostOption {
   id: number;
   label: string;
@@ -62,7 +65,7 @@ type Confirm =
   | { kind: 'close' }
   | { kind: 'remove'; personId: number; name: string }
   | { kind: 'drop'; personId: number; name: string }
-  | { kind: 'send'; email: 'join' | 'ready'; count: number };
+  | { kind: 'send'; email: 'join' | 'ready'; count: number; to: 'all' | 'missed' };
 
 const count = (n: number) => `${n} ${n === 1 ? 'address' : 'addresses'}`;
 const money = (v: string) => /^\$?\d+(\.\d{1,2})?$/.test(v.trim());
@@ -92,7 +95,7 @@ export function SantaWorkspace({
   view: AdminView | null;
   posts: PostOption[];
   setup: SetupDraft;
-  lastSent: { join: string | null; ready: string | null };
+  lastSent: LastSent;
   /** Where both emails send families: the preview shows the real link. */
   pageUrl: string;
 }) {
@@ -111,6 +114,10 @@ export function SantaWorkspace({
   const [apartA, setApartA] = useState('');
   const [apartB, setApartB] = useState('');
   const [preview, setPreview] = useState<SantaSend | null>(null);
+  // Whether the open preview is for everyone, or only the addresses the last send missed.
+  const [previewTo, setPreviewTo] = useState<'all' | 'missed'>('all');
+  // A send's progress and result, shown under that email's own button (the page-top notice is out of sight there).
+  const [mailMsg, setMailMsg] = useState<{ kind: 'join' | 'ready'; tone: 'info' | 'success' | 'error'; text: string } | null>(null);
   const [reason, setReason] = useState('');
   const [matches, setMatches] = useState<ShownMatch[] | null>(null);
 
@@ -169,15 +176,43 @@ export function SantaWorkspace({
     if (c.kind === 'drop') run(() => dropScoutAction(c.personId), () => setNote(`${c.name} is marked as dropped out.`));
     if (c.kind === 'send') {
       run(
-        () => emailAction(c.email, true),
+        async () => {
+          setMailMsg({ kind: c.email, tone: 'info', text: `Sending to ${count(c.count)}… keep this page open until it says it’s done.` });
+          const r = await emailAction(c.email, true, c.to);
+          if (!r.ok) setMailMsg({ kind: c.email, tone: 'error', text: r.error ?? 'That didn’t work.' });
+          return r;
+        },
         (r) => {
           setPreview(null);
-          if (r.send.status === 'sent') setNote(`Sent to ${count(r.send.to.length)}.${r.send.detail ? ` ${r.send.detail}` : ''}`);
-          else setError(`The email did not go out (${r.send.status}${r.send.detail ? `: ${r.send.detail}` : ''}).`);
+          const missed = r.send.failed.length;
+          const kind = c.email;
+          if (r.send.status === 'sent' && !missed) setMailMsg({ kind, tone: 'success', text: `Done: sent to ${count(r.send.to.length)}.` });
+          else if (missed) setMailMsg({ kind, tone: 'error', text: `Sent to ${r.send.to.length - missed} of ${count(r.send.to.length)}. The mail service refused ${missed}: use “Send to the ${missed} it missed”.` });
+          else setMailMsg({ kind, tone: 'error', text: `The email did not go out (${r.send.status}${r.send.detail ? `: ${r.send.detail}` : ''}).` });
         }
       );
     }
   }
+
+
+  /** Under each email's buttons: its open preview, and a send's progress or result. */
+  const mailBox = (kind: 'join' | 'ready') => (
+    <>
+      {preview?.kind === kind && (
+        <Notice variant="info">
+          <strong>{preview.subject}</strong> would go to {count(preview.to.length)}.{preview.redirectedTo ? ` On this machine every email is redirected to ${preview.redirectedTo}.` : ''}{' '}
+          <Button variant="secondary" size="sm" disabled={pending || preview.to.length === 0} onClick={() => setConfirm({ kind: 'send', email: preview.kind, count: preview.to.length, to: previewTo })}>
+            Send…
+          </Button>{' '}
+          <Button variant="quiet" size="sm" onClick={() => setPreview(null)}>
+            Cancel
+          </Button>
+          <p className={styles.addresses}>{preview.to.join(', ')}</p>
+        </Notice>
+      )}
+      {mailMsg?.kind === kind && <Notice variant={mailMsg.tone}>{mailMsg.text}</Notice>}
+    </>
+  );
 
   const next =
     status === 'draft' ? { label: 'Open joining', go: () => run(openJoiningAction, () => setNote('Joining is open. Families see Secret Santa on the Members page now.')) }
@@ -424,11 +459,20 @@ export function SantaWorkspace({
           <FormSection num={5} title="Emails">
             <p className={styles.lede}>Neither email names a match: keep scouts’ names out of the wording too. Preview shows who it would go to; nothing is sent until you confirm. Wording changes are kept when you save.</p>
             <div className={styles.row}>
-              <Button disabled={pending || status !== 'open'} title={status === 'open' ? undefined : 'Sent while joining is open'} onClick={() => run(() => emailAction('join', false), (r) => setPreview(r.send))}>
+              <Button disabled={pending || status !== 'open'} title={status === 'open' ? undefined : 'Sent while joining is open'} onClick={() => run(() => emailAction('join', false), (r) => (setPreview(r.send), setPreviewTo('all'), setMailMsg(null)))}>
                 Preview the Join email
               </Button>
-              <span className={styles.hint}>To every scout family. {lastSent.join ? `Last sent ${lastSent.join}.` : 'Not sent yet.'}</span>
+              <span className={styles.hint}>
+                To every scout family. {lastSent.join ? `Last sent ${lastSent.join.at}.` : 'Not sent yet.'}
+                {lastSent.join && lastSent.join.missed > 0 && ` ${count(lastSent.join.missed)} didn’t get it.`}
+              </span>
+              {lastSent.join && lastSent.join.missed > 0 && (
+                <Button variant="quiet" size="sm" disabled={pending || status !== 'open'} onClick={() => run(() => emailAction('join', false, 'missed'), (r) => (setPreview(r.send), setPreviewTo('missed'), setMailMsg(null)))}>
+                  Send to the {lastSent.join.missed} it missed…
+                </Button>
+              )}
             </div>
+            {mailBox('join')}
             <EmailWording
               kind="join"
               title="Join email"
@@ -440,11 +484,20 @@ export function SantaWorkspace({
               pageUrl={pageUrl}
             />
             <div className={styles.row}>
-              <Button disabled={pending || status !== 'revealed'} title={status === 'revealed' ? undefined : 'Sent after you reveal the matches'} onClick={() => run(() => emailAction('ready', false), (r) => setPreview(r.send))}>
+              <Button disabled={pending || status !== 'revealed'} title={status === 'revealed' ? undefined : 'Sent after you reveal the matches'} onClick={() => run(() => emailAction('ready', false), (r) => (setPreview(r.send), setPreviewTo('all'), setMailMsg(null)))}>
                 Preview the Match ready email
               </Button>
-              <span className={styles.hint}>To the families taking part. {lastSent.ready ? `Last sent ${lastSent.ready}.` : 'Not sent yet.'}</span>
+              <span className={styles.hint}>
+                To the families taking part. {lastSent.ready ? `Last sent ${lastSent.ready.at}.` : 'Not sent yet.'}
+                {lastSent.ready && lastSent.ready.missed > 0 && ` ${count(lastSent.ready.missed)} didn’t get it.`}
+              </span>
+              {lastSent.ready && lastSent.ready.missed > 0 && (
+                <Button variant="quiet" size="sm" disabled={pending || status !== 'revealed'} onClick={() => run(() => emailAction('ready', false, 'missed'), (r) => (setPreview(r.send), setPreviewTo('missed'), setMailMsg(null)))}>
+                  Send to the {lastSent.ready.missed} it missed…
+                </Button>
+              )}
             </div>
+            {mailBox('ready')}
             <EmailWording
               kind="ready"
               title="Match ready email"
@@ -455,18 +508,6 @@ export function SantaWorkspace({
               party={view.party}
               pageUrl={pageUrl}
             />
-            {preview && (
-              <Notice variant="info">
-                <strong>{preview.subject}</strong> would go to {count(preview.to.length)}.{preview.redirectedTo ? ` On this machine every email is redirected to ${preview.redirectedTo}.` : ''}{' '}
-                <Button variant="secondary" size="sm" disabled={pending || preview.to.length === 0} onClick={() => setConfirm({ kind: 'send', email: preview.kind, count: preview.to.length })}>
-                  Send…
-                </Button>{' '}
-                <Button variant="quiet" size="sm" onClick={() => setPreview(null)}>
-                  Cancel
-                </Button>
-                <p className={styles.addresses}>{preview.to.join(', ')}</p>
-              </Notice>
-            )}
           </FormSection>
 
           {(status === 'drawn' || status === 'revealed') && (

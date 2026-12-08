@@ -41,6 +41,8 @@ export interface SendResult {
   detail?: string;
   /** Set when the dev relay rewrote the recipients (see rule 5). */
   redirectedFrom?: string[];
+  /** Addresses the provider refused, when some or all of a send failed. */
+  failed?: string[];
 }
 
 function client(): Resend | null {
@@ -159,35 +161,81 @@ export async function sendEmail(opts: {
   // of everyone else's copy, which discloses the troop's family contact list
   // to all of it. At ~25 families the extra API calls cost nothing, and a
   // per-recipient send is also what lets these be personalised later.
-  const failures: string[] = [];
-  for (const recipient of to) {
-    try {
-      const { error } = await resend.emails.send({
-        from,
-        to: [recipient],
-        subject,
-        html: opts.html,
-        text: opts.text,
-        replyTo: opts.replyTo || process.env.EMAIL_REPLY_TO || undefined
-      });
-      if (error) failures.push(`${recipient}: ${error.message}`);
-    } catch (err) {
-      failures.push(`${recipient}: ${err instanceof Error ? err.message : String(err)}`);
-    }
-  }
+  const { failed } = await deliverEach(to, (recipient) =>
+    resend.emails.send({
+      from,
+      to: [recipient],
+      subject,
+      html: opts.html,
+      text: opts.text,
+      replyTo: opts.replyTo || process.env.EMAIL_REPLY_TO || undefined
+    })
+  );
+  const failures = failed.map((f) => `${f.to}: ${f.reason}`);
 
   if (failures.length === to.length) {
-    return { status: 'error', to, redirectedFrom, detail: failures[0] };
+    return { status: 'error', to, redirectedFrom, detail: failures[0], failed: failed.map((f) => f.to) };
   }
   if (failures.length > 0) {
     return {
       status: 'sent',
       to,
       redirectedFrom,
-      detail: `${to.length - failures.length} sent, ${failures.length} failed: ${failures.join('; ')}`
+      detail: `${to.length - failures.length} sent, ${failures.length} failed: ${failures.join('; ')}`,
+      failed: failed.map((f) => f.to)
     };
   }
   return { status: 'sent', to, redirectedFrom };
+}
+
+/** What one send reported: Resend's own refusal, or none. */
+export interface MailAttempt {
+  error: { name?: string; statusCode?: number | null; message: string } | null;
+}
+
+/** Resend allows a team 10 requests a second; 150 ms between sends keeps a troop-wide email well under it. */
+export const MAIL_GAP_MS = 150;
+
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Sends to each address in turn, paced under the provider's rate limit. An address refused for rate is tried again
+ * after 1 s, 2 s, 3 s…; any other refusal is final, and a throw is never retried (it may come after Resend accepted
+ * the email, and a retry would send it twice). Found 2026-12-07: unpaced, 33 of 68 Secret Santa emails were refused.
+ */
+export async function deliverEach(
+  to: readonly string[],
+  send: (recipient: string) => Promise<MailAttempt>,
+  opts: { gapMs?: number; retries?: number; sleep?: (ms: number) => Promise<void> } = {}
+): Promise<{ sent: string[]; failed: { to: string; reason: string }[] }> {
+  const gapMs = opts.gapMs ?? MAIL_GAP_MS;
+  const retries = opts.retries ?? 3;
+  const sleep = opts.sleep ?? wait;
+  const sent: string[] = [];
+  const failed: { to: string; reason: string }[] = [];
+  for (const [i, recipient] of to.entries()) {
+    if (i > 0) await sleep(gapMs);
+    for (let attempt = 0; ; attempt++) {
+      let error: MailAttempt['error'];
+      try {
+        ({ error } = await send(recipient));
+      } catch (err) {
+        failed.push({ to: recipient, reason: err instanceof Error ? err.message : String(err) });
+        break;
+      }
+      if (!error) {
+        sent.push(recipient);
+        break;
+      }
+      const rateLimited = error.name === 'rate_limit_exceeded' || error.statusCode === 429;
+      if (!rateLimited || attempt >= retries) {
+        failed.push({ to: recipient, reason: error.message });
+        break;
+      }
+      await sleep(1000 * (attempt + 1));
+    }
+  }
+  return { sent, failed };
 }
 
 export type SendOneResult =

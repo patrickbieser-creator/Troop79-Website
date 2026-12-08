@@ -71,11 +71,44 @@ export interface SantaSend {
   redirectedTo: string | null;
   detail?: string;
   subject: string;
+  /** Addresses the provider refused (empty when every one went). */
+  failed: string[];
 }
 
-export async function sendSantaEmail(sb: SupabaseClient, e: Exchange, party: Party | null, kind: SantaEmailKind, confirm: boolean): Promise<SantaSend> {
-  const to = await santaAudience(sb, e, kind);
+/** `only`: send to just these addresses, and only those still in the audience (a send to the ones a last send missed). */
+export async function sendSantaEmail(sb: SupabaseClient, e: Exchange, party: Party | null, kind: SantaEmailKind, confirm: boolean, only?: readonly string[]): Promise<SantaSend> {
+  const audience = await santaAudience(sb, e, kind);
+  const to = only ? audience.filter((a) => only.includes(a)) : audience;
   const mail = santaEmail(e, party, kind);
   const r = await sendEmail({ to, subject: mail.subject, html: mail.html, text: mail.text, confirm });
-  return { kind, status: r.status, to: r.redirectedFrom ?? r.to, redirectedTo: r.redirectedFrom ? (r.to[0] ?? null) : null, detail: r.detail, subject: mail.subject };
+  return { kind, status: r.status, to: r.redirectedFrom ?? r.to, redirectedTo: r.redirectedFrom ? (r.to[0] ?? null) : null, detail: r.detail, subject: mail.subject, failed: r.failed ?? [] };
+}
+
+/** What one email's audit row says. */
+export interface SantaSendLog {
+  kind?: string;
+  failed?: string[];
+  /** Before 2026-12-08 the refused addresses were only in this note: "35 sent, 33 failed: a@x: reason; b@y: reason". */
+  note?: string;
+}
+
+/** The addresses a logged send did not reach. */
+export function missedAddresses(details: SantaSendLog | null): string[] {
+  if (!details) return [];
+  if (Array.isArray(details.failed)) return details.failed;
+  const list = details.note?.split(' failed: ')[1];
+  if (!list) return [];
+  return [...list.matchAll(/(?:^|; )([^\s;:]+@[^\s;:]+):/g)].map((m) => m[1].toLowerCase());
+}
+
+/** The last send of each email: when it went, and who it missed. Read from the audit trail. */
+export async function lastSantaSends(sb: SupabaseClient, exchangeId: number): Promise<Record<SantaEmailKind, { at: string; missed: string[] } | null>> {
+  const out: Record<SantaEmailKind, { at: string; missed: string[] } | null> = { join: null, ready: null };
+  const { data, error } = await sb.from('audit_log').select('occurred_at, details').eq('area', 'secret_santa').eq('action', 'email').eq('entity_id', String(exchangeId)).order('occurred_at', { ascending: false }).limit(20);
+  if (error) throw new Error(error.message);
+  for (const row of (data ?? []) as { occurred_at: string; details: SantaSendLog | null }[]) {
+    const kind = row.details?.kind;
+    if ((kind === 'join' || kind === 'ready') && !out[kind]) out[kind] = { at: row.occurred_at, missed: missedAddresses(row.details) };
+  }
+  return out;
 }

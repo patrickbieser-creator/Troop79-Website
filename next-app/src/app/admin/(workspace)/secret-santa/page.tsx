@@ -8,13 +8,13 @@
 import { requireCapability } from '@/lib/require-capability';
 import { createAdminClient } from '@/lib/supabase/server';
 import { loadAdminView, loadCurrentExchange } from '@/lib/secret-santa';
-import { santaPageUrl } from '@/lib/secret-santa-email';
+import { lastSantaSends, santaPageUrl } from '@/lib/secret-santa-email';
 import { defaultWording } from '@/lib/secret-santa-wording';
 import { centralToday, instantToCentral } from '@/lib/dates';
 import { datedEntries } from '@/lib/dated-entries';
 import { fmtDate, fmtDateTime } from '@/lib/format-date';
 import { PageTitle } from '../_components/page-title';
-import { SantaWorkspace, type PostOption, type SetupDraft } from './santa-workspace';
+import { SantaWorkspace, type LastSent, type PostOption, type SetupDraft } from './santa-workspace';
 
 export const dynamic = 'force-dynamic';
 
@@ -34,15 +34,12 @@ export default async function SecretSantaAdminPage() {
     posts.unshift({ id: exchange.postId, label: `${view.party.title} (${fmtDate(view.party.date)})` });
   }
 
-  // When each email last went out, from the audit trail, so nobody sends one twice by accident.
-  const lastSent: { join: string | null; ready: string | null } = { join: null, ready: null };
-  if (exchange) {
-    const { data: sent } = await sb.from('audit_log').select('occurred_at, details').eq('area', 'secret_santa').eq('action', 'email').eq('entity_id', String(exchange.id)).order('occurred_at', { ascending: false }).limit(20);
-    for (const row of (sent ?? []) as { occurred_at: string; details: { kind?: string } | null }[]) {
-      const kind = row.details?.kind;
-      if (kind === 'join' || kind === 'ready') lastSent[kind] ??= fmtDateTime(row.occurred_at);
-    }
-  }
+  // When each email last went out and who it missed, from the audit trail, so nobody sends one twice by accident.
+  const sends = exchange ? await lastSantaSends(sb, exchange.id) : { join: null, ready: null };
+  const lastSent: LastSent = {
+    join: sends.join && { at: fmtDateTime(sends.join.at), missed: sends.join.missed.length },
+    ready: sends.ready && { at: fmtDateTime(sends.ready.at), missed: sends.ready.missed.length }
+  };
 
   const join = instantToCentral(exchange?.joinClosesAt);
   const shown = instantToCentral(exchange?.revealAt);
