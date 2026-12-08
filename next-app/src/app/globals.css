@@ -100,6 +100,12 @@
   --rsvp-coming-ink:  #2e6038;
   --rsvp-cant-bg:     #f0f1f3;
   --rsvp-cant-ink:    #6d7580;
+  /* Meeting Plan IV cluster letters A–L (prototypes/meeting-plan-IV): a card's
+     left bar and its letter dot. No grey: an unclustered card is plain. The
+     letter is always printed, so colour is never the only cue. */
+  --cluster-a: #5f88a8; --cluster-b: #a98020; --cluster-c: #5f8f55; --cluster-d: #94709f;
+  --cluster-e: #b8674a; --cluster-f: #3f8f8f; --cluster-g: #b85c7e; --cluster-h: #4a5a9c;
+  --cluster-i: #7d8430; --cluster-j: #7a5a44; --cluster-k: #8f3b3b; --cluster-l: #33694a;
   /* A "Nothing assigned" row's tint. */
   --gap-row-bg:       #f8ebe4;
   /* The checklist's "already done" fill: 4.1:1 on white and 3.6:1 on the gap row

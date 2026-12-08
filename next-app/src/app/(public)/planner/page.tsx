@@ -40,6 +40,10 @@ import { PlannerProvider } from './planner-client';
 import { PlannerTabs } from './planner-tabs';
 import { ThisWeekView } from './this-week-client';
 import { PastHappened } from './past-happened';
+import { PlanBoard } from './plan-board';
+import { CardPlanSwitch } from './card-plan-switch';
+import { loadBoardDataCached, loadPlanCards, loadPlanModels } from '@/lib/plan-iv-db';
+import { PLAN_EVENING_MINUTES } from '@/lib/plan-iv-board';
 import styles from './planner.module.css';
 
 export const dynamic = 'force-dynamic';
@@ -97,6 +101,31 @@ export default async function PlannerPage({ searchParams }: { searchParams: Prom
     );
   }
 
+  // Meeting Plan IV: a meeting switched to the card plan shows the Board instead of This week (Plans/Meeting-Plan-IV.md).
+  const model = (await loadPlanModels(sb, [meeting.entryId])).get(meeting.entryId);
+  if (model === 'cards') {
+    const [board, plan] = await Promise.all([loadBoardDataCached(meeting.date, meeting.title), loadPlanCards(sb, meeting.entryId)]);
+    return (
+      <div className={styles.page}>
+        <PlannerTabs active="week" canEmail={access.canEmail} />
+        {promptEl}
+        <PlanBoard
+          key={meeting.entryId}
+          entryId={meeting.entryId}
+          dayLabel={fmtDateFull(meeting.date)}
+          title={meeting.title}
+          weeks={meetings.map((m) => ({ entryId: m.entryId, dayLabel: fmtDay(m.date), current: m.entryId === meeting.entryId }))}
+          data={board}
+          cards={plan.cards}
+          labels={plan.labels}
+          canEdit={access.canEdit}
+          canSeed={access.canSeed}
+          evening={PLAN_EVENING_MINUTES}
+        />
+      </div>
+    );
+  }
+
   const [data, focusNames, sets, presence, savedPlans] = await Promise.all([
     loadThisWeekData(sb, meeting, lists),
     loadFocusNames(sb, meetings.map((m) => m.entryId)),
@@ -113,6 +142,7 @@ export default async function PlannerPage({ searchParams }: { searchParams: Prom
       <div className={styles.page}>
         <PlannerTabs active="week" canEmail={access.canEmail} />
         {promptEl}
+        {access.canSeed ? <CardPlanSwitch entryId={meeting.entryId} /> : null}
         <ThisWeekView
           key={meeting.entryId}
           entryId={meeting.entryId}

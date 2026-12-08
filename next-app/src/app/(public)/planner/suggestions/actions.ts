@@ -21,6 +21,7 @@ import { PLANNER_WEEKS } from '@/lib/this-week';
 import { GROUP_RANKS, isGroupKey } from '@/lib/focus-plan';
 import { rankOfKey } from '@/lib/meeting-board-picklist';
 import { ADD_MAX } from '@/lib/planner-suggest';
+import { applyPlanOp, loadBoardDataCached, loadPlanModels } from '@/lib/plan-iv-db';
 
 export type SuggestAddResult = { ok: true; stamp: string; seeded: string[]; placement: SuggestPlacement } | { ok: false; error: string };
 
@@ -47,6 +48,19 @@ export async function suggestAddAction(input: { entryId: number; keys: string[];
   }
   const s = await plannerSeeder(input.entryId, { within: PLANNER_WEEKS, right: 'seed' });
   if (!s.ok) return s;
+  // A meeting on the card plan (Meeting Plan IV): each requirement becomes a card with the scouts Suggestions
+  // proposed it for; nothing goes into the groups.
+  if ((await loadPlanModels(s.sb, [s.meeting.entryId])).get(s.meeting.entryId) === 'cards') {
+    const board = await loadBoardDataCached(s.meeting.date, s.meeting.title);
+    const scoutsOf = new Map(board.suggested.map((x) => [x.key, x.scoutIds]));
+    const added: string[] = [];
+    for (const key of [...new Set(keys)]) {
+      const res = await applyPlanOp(s.sb, s.meeting.entryId, s.actorPersonId, { op: 'add_card', key, scouts: scoutsOf.get(key) ?? [], cluster: null });
+      if (!res.ok) return res;
+      added.push(key);
+    }
+    return { ok: true, stamp: await loadBoardStamp(s.sb, s.meeting.entryId), seeded: added, placement: { placed: [], already: [], kept: [] } };
+  }
   // Into the groups (the meeting's "Suggestions" focus), then the engine's scouts into those groups (2026-12-06).
   // A Star, Life or Eagle requirement has no group on This week, so it stays a class of its own (seedMany).
   const wanted = [...new Set(keys)];
