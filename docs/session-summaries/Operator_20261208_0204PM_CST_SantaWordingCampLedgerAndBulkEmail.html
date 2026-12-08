@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Session 95 — Santa wording, camp ledger, bulk email</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --nw-green: #3d5a3e;
+            --nw-gray: #81827e;
+            --nw-teal: #1e3a4a;
+            --nw-dark-gray: #4b4b4b;
+            --nw-dark-green: #3d5a3e;
+            --nw-brown: #55392a;
+            --nw-gold: #ddb027;
+            --nw-orange: #a95b28;
+            --nw-slate-blue: #4c7887;
+            --nw-teal-green: #418c7d;
+            --nw-pale-green: #e1e6d2;
+            --nw-cream: #f0eecd;
+            --nw-light-gray: #e6e6e6;
+            --nw-sage: #d7e1d7;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Montserrat', Arial, sans-serif; color: var(--nw-dark-gray); line-height: 1.7; background: #f8f9fa; }
+        header { background: linear-gradient(135deg, var(--nw-teal) 0%, var(--nw-dark-green) 100%); color: white; padding: 2.5rem 2rem; }
+        header h1 { font-size: 2rem; font-weight: 700; margin-bottom: 0.25rem; }
+        header .subtitle { font-size: 1rem; font-weight: 300; opacity: 0.9; }
+        header .meta { display: flex; gap: 1.5rem; margin-top: 1rem; font-size: 0.85rem; opacity: 0.8; flex-wrap: wrap; }
+        header .meta span { display: flex; align-items: center; gap: 0.35rem; }
+        .container { max-width: 900px; margin: 0 auto; padding: 2rem; }
+        h2 { color: var(--nw-teal); font-size: 1.5rem; font-weight: 600; margin: 2rem 0 0.75rem; padding-bottom: 0.4rem; border-bottom: 3px solid var(--nw-green); }
+        h3 { color: var(--nw-teal); font-size: 1.1rem; font-weight: 500; margin: 1.25rem 0 0.5rem; }
+        p, li { margin-bottom: 0.5rem; font-size: 0.95rem; }
+        ul { padding-left: 1.25rem; }
+        .stats { display: flex; gap: 1rem; flex-wrap: wrap; margin: 1.5rem 0; }
+        .stat { background: white; border: 1px solid var(--nw-light-gray); border-radius: 10px; padding: 1rem 1.25rem; text-align: center; flex: 1; min-width: 120px; }
+        .stat .number { font-size: 1.75rem; font-weight: 700; color: var(--nw-teal); }
+        .stat .label { font-size: 0.75rem; color: var(--nw-gray); text-transform: uppercase; letter-spacing: 0.05em; margin-top: 0.15rem; }
+        .callout { border-left: 4px solid; padding: 0.75rem 1rem; margin: 1rem 0; border-radius: 0 6px 6px 0; font-size: 0.9rem; }
+        .callout-green { border-color: var(--nw-green); background: #f0f7e6; }
+        .callout-gold { border-color: var(--nw-gold); background: #fdf8e8; }
+        .callout-orange { border-color: var(--nw-orange); background: #fdf0e8; }
+        .callout-teal { border-color: var(--nw-teal); background: #e8f4f5; }
+        .callout strong { font-weight: 600; }
+        table { width: 100%; border-collapse: collapse; margin: 0.75rem 0 1.25rem; font-size: 0.9rem; }
+        thead { background: var(--nw-pale-green); }
+        th { text-align: left; padding: 0.6rem 0.75rem; font-size: 0.8rem; font-weight: 600; color: var(--nw-teal); border-bottom: 2px solid var(--nw-green); text-transform: uppercase; letter-spacing: 0.03em; }
+        td { padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--nw-light-gray); vertical-align: top; }
+        tr:hover { background: var(--nw-sage); }
+        .badge { display: inline-block; padding: 0.1rem 0.5rem; border-radius: 1rem; font-size: 0.7rem; font-weight: 700; }
+        .badge-green { background: #dcfce7; color: #166534; }
+        .badge-blue { background: #dbeafe; color: #1e40af; }
+        .badge-gold { background: #fef3c7; color: #92400e; }
+        .badge-red { background: #fecaca; color: #991b1b; }
+        .file-path { font-family: 'Courier New', monospace; font-size: 0.85rem; color: var(--nw-teal); }
+        code { font-family: 'Courier New', monospace; font-size: 0.85em; background: var(--nw-light-gray); padding: 0 0.3em; border-radius: 3px; }
+        footer { text-align: center; padding: 1.5rem; color: var(--nw-gray); font-size: 0.8rem; border-top: 1px solid var(--nw-light-gray); margin-top: 2rem; }
+        @media print { body { background: white; } header { padding: 1.5rem; } .container { padding: 1rem; } .stat { break-inside: avoid; } }
+        @media (max-width: 600px) { header h1 { font-size: 1.5rem; } .stats { flex-direction: column; } }
+    </style>
+<body>
+    <header>
+        <h1>Secret Santa emails in your own words, a camp ledger that adds up, and bulk email that reaches everyone</h1>
+        <p class="subtitle">Session 95. Leaders can now rewrite both Secret Santa emails. The Home page's $10,960 in uncollected funds turned out to be camp payments booked before the sign-up existed; they are linked now. And the first Join email, which reached 35 of 68 families, led to a fix for every troop-wide email.</p>
+        <div class="meta">
+            <span>&#128197; December 7–8, 2026</span>
+            <span>&#129302; Operator (Opus 5.5)</span>
+            <span>&#128204; Troop79-Website</span>
+            <span>&#128640; v1.280.1</span>
+        </div>
+    </header>
+    <div class="container">
+        <h2>Key Metrics</h2>
+        <div class="stats">
+            <div class="stat"><div class="number">9,636</div><div class="label">Tests on the last full run</div></div>
+            <div class="stat"><div class="number">2</div><div class="label">Commits to main, v1.280.0 and v1.280.1</div></div>
+            <div class="stat"><div class="number">1</div><div class="label">Production migration</div></div>
+            <div class="stat"><div class="number">$8,850</div><div class="label">Taken off Uncollected funds by linking camp payments</div></div>
+        </div>
+        <h2>What Was Accomplished</h2>
+        <div class="callout callout-teal">
+            <strong>The outcome:</strong> the Secret Santa emails say what Patrick wants them to say; the Home page's uncollected total is now real money owed ($2,110); and a troop-wide email no longer loses half its recipients to the mail service's speed limit.
+        </div>
+        <h3>Secret Santa emails in your own words</h3>
+        <ul>
+            <li>Edit wording opens the subject and message of the Join and Match ready emails, with a live preview of what families will read. The setup's Save keeps them; Use the site's wording puts the original back.</li>
+            <li>Placeholders such as the budget, the party and the deadlines fill in from the setup, so a later change still reaches the email. The sign-in button goes where the leader puts it, or at the end.</li>
+        </ul>
+        <h3>Uncollected funds and Summer Camp</h3>
+        <ul>
+            <li>The $10,960 on the Home page was Summer Camp: scouts paid in the ledger before the camp sign-up existed, so nothing counted against their charge. 38 payments are now linked to 20 scouts' sign-ups.</li>
+            <li>Six scouts paid more than $450 because they bought extra programs at camp. Their camp amount now equals what they paid, with the reason in the amount history.</li>
+            <li>What's left ($2,110: four adults, two small camp balances, Climbing and High Cliff, plus unlinked payments) is in a text file for Patrick to sort out by hand.</li>
+        </ul>
+        <h3>Bulk email that reaches everyone</h3>
+        <ul>
+            <li>The Join email reached 35 of 68 addresses: the mail service accepts 10 sends a second and the site sent them back to back. The screen called it a success and showed that at the top of the page, out of sight.</li>
+            <li>Every troop-wide email is now paced and an address refused for speed is tried again. The Secret Santa screen says how many the last send missed, sends to just those, and shows the preview, progress and result under the email's own button.</li>
+        </ul>
+        <h2>Decisions</h2>
+        <table>
+            <thead><tr><th>ID</th><th>Decision</th></tr></thead>
+            <tbody>
+                <tr><td>D-525</td><td>Bulk email is paced and retried on a rate refusal; a Secret Santa send records the addresses it missed, and a resend goes only to those.</td></tr>
+                <tr><td>D-526</td><td>Paying extra for programs at an event raises that person's amount (an override with a reason), not a credit; payments made before a sign-up are linked to that person's entry.</td></tr>
+            </tbody>
+        </table>
+        <h2>Next Steps</h2>
+        <ul>
+            <li>Patrick: on the Secret Santa screen, press Send to the 33 it missed before joining closes Wednesday 9 PM; Draw and Reveal Thursday Dec 10.</li>
+            <li>Patrick: sort out the camp leftovers from the text file (adults' charges, unlinked payments).</li>
+            <li>Pace the meeting Emails screen the same way; fix the two tests that fail in a full run for reasons outside the code.</li>
+        </ul>
+        <h2>Files Changed</h2>
+        <table>
+            <thead><tr><th>File</th><th>Change</th></tr></thead>
+            <tbody>
+                <tr><td>next-app/supabase/migrations/20270121100000_secret_santa_email_wording.sql</td><td>Four wording columns on the exchange</td></tr>
+                <tr><td>next-app/src/lib/email-blocks.ts, secret-santa-wording.ts</td><td>Plain-text layout to email HTML and text; placeholders, defaults, checks</td></tr>
+                <tr><td>next-app/src/lib/email.ts</td><td>Paced sends with rate-limit retry; refused addresses reported</td></tr>
+                <tr><td>next-app/src/lib/secret-santa*.ts, src/app/admin/(workspace)/secret-santa/</td><td>Saved wording, missed-address log and resend, the editor and result placement</td></tr>
+                <tr><td>next-app/tests/ (secret-santa-wording, email-rate-limit, secret-santa)</td><td>20 wording tests, 6 pacing tests, 9 new Secret Santa tests</td></tr>
+                <tr><td>changelog.html</td><td>v1.280.0 and v1.280.1</td></tr>
+            </tbody>
+        </table>
+    </div>
+</body>
+</html>
