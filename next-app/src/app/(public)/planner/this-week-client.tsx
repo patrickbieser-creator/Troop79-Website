@@ -484,7 +484,7 @@ const shortTitle = (slot: { title: string; kind?: string; name?: string }) => (s
  */
 export function AdultsCard({ view }: { view: Pick<ThisWeek, 'groups' | 'extras'> }) {
   const slots = [
-    ...view.groups.map((g) => ({ key: g.key, id: `g-${g.key}`, title: shortTitle(g), tone: toneOf({ kind: g.kind === 'station' ? 'none' : g.kind, key: g.key }), teachers: g.teachers })),
+    ...view.groups.map((g) => ({ key: g.key, id: `g-${g.key}`, title: shortTitle(g), tone: toneOf({ kind: g.kind === 'station' || g.kind === 'cluster' ? 'none' : g.kind, key: g.key }), teachers: g.teachers })),
     ...view.extras.map((x) => ({ key: x.key, id: `x-${x.key}`, title: x.title, tone: toneOf({ kind: 'none', key: x.key }), teachers: x.teachers }))
   ];
   const by = new Map<number, { name: string; first: number; slots: { title: string; state?: PlanState }[] }>();

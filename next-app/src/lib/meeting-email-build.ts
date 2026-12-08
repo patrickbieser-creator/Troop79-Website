@@ -37,6 +37,8 @@ export interface ScoutPlanSent {
   routeKeys?: string[];
   /** "Also" assignments by title ('Scoutmaster conference with Mr. S'). */
   also?: string[];
+  /** Meeting Plan IV: sent from a meeting on the card plan. */
+  cardPlan?: boolean;
 }
 
 /** By person id (a JSON object key). */
@@ -56,7 +58,8 @@ export function planSentOf(week: Pick<FamilyWeek, 'scouts'>): PlanSent {
       groupTitle: s.group?.title ?? null,
       helpTitle: s.helpGroup?.title ?? null,
       ...(s.route ? { route: s.route.map((r) => (r.teachers.length ? `${r.title} with ${r.teachers.join(' and ')}` : r.title)), routeKeys: s.route.map((r) => r.key) } : {}),
-      ...(s.alsoIn?.length ? { also: s.alsoIn } : {})
+      ...(s.alsoIn?.length ? { also: s.alsoIn } : {}),
+      ...(s.cardPlan ? { cardPlan: true } : {})
     };
   }
   return out;
@@ -117,6 +120,7 @@ function planBlock(s: ScoutPlanSent): string {
     const teacher = s.teachers.length ? ` with ${s.teachers.join(' and ')}` : '';
     return [`${head}: ${s.groupTitle ? theGroup(s.groupTitle) : `the ${s.groupName} group`}${teacher}`, ...s.items.filter((i) => i.on !== false).map((i) => `- ${i.code} · ${i.label}`)].join('\n');
   }
+  if (s.kind === 'done' && s.cardPlan) return `${head}: nothing on the plan yet. A leader will find something for Sunday.`;
   if (s.kind === 'done') return `${head} has finished everything on offer this week. A leader can pick something good, or you can suggest something.`;
   const parts = [s.groupName ? `the ${s.groupName} merit badge` : null, s.helpName ? `help teach ${s.helpTitle ? theGroup(s.helpTitle) : `the ${s.helpName} group`}` : null].filter(Boolean);
   const line = `${head}: ${parts.length ? parts.join(', or ') : 'a leader will find something for Sunday'}`;

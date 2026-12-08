@@ -33,7 +33,7 @@ export function teacherCardOf(
   const full = new Map(input.scouts.map((s) => [s.personId, s.name]));
   return {
     title: g.title,
-    codes: g.columns.map((c) => c.code).join(', '),
+    codes: g.columns.map((c) => c.code || c.label).join(', '),
     minutes: minutesText(groupMinutes(g as TwGroup, catalog as AdvancementCatalog)),
     scouts: g.members.filter((m) => m.intent !== 'not_coming').map((m) => full.get(m.personId) ?? m.name),
     teacherIds: (g.teachers ?? []).map((t) => t.personId)

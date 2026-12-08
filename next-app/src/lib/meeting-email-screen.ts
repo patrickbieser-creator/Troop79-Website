@@ -244,13 +244,17 @@ export async function loadEmailScreen(sb: SupabaseClient, meeting: Pick<BoardMee
         ? 'Coming Sunday? · no answer yet'
         : fam?.kind === 'stations'
           ? `${fam.group?.title} · ${(fam.route ?? []).map((r) => r.title).join(' → ')}`
+          : fam?.kind === 'rank' && fam.cardPlan
+          ? fam.items.filter((i) => i.on).map((i) => i.code).join(', ')
           : fam?.kind === 'rank'
           ? `${fam.group?.title} · ${fam.items.filter((i) => i.on).map((i) => i.code).join(', ')}`
           : fam?.kind === 'mb'
             ? fam.group
               ? `${fam.group.name} merit badge`
               : 'Merit badge group'
-            : 'Finished everything on offer';
+            : fam?.cardPlan
+              ? 'Nothing on the plan yet'
+              : 'Finished everything on offer';
     return {
       id: `${kind}:${s.personId}`,
       kind,

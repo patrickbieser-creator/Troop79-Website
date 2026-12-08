@@ -13,6 +13,7 @@ import { boardScoutsOf, type PlannerLists } from '@/lib/people-lists';
 import type { FocusProgress, ScoutRole } from '@/lib/focus-plan';
 import type { ThisWeekInput } from '@/lib/this-week';
 import { loadGroupSplits } from '@/lib/group-splits-db';
+import { loadPlanCards, loadPlanModels } from '@/lib/plan-iv-cards-db';
 import { rankAsOf } from '@/lib/past-meeting';
 import { loadRankAwards } from '@/lib/past-meeting-db';
 import type { ScoutAnswer, ScoutSnap, TeacherAnswer, TeacherSnap } from '@/lib/plan-states';
@@ -237,6 +238,8 @@ export async function loadThisWeekData(
     loadMovesAndAlso(sb, meeting.entryId),
     loadCatchUpMoves(sb, meeting.entryId)
   ]);
+  // Meeting Plan IV: a meeting on the card plan brings its cards; its groups are then its clusters (lib/this-week).
+  const cardPlan = (await loadPlanModels(sb, [meeting.entryId])).get(meeting.entryId) === 'cards' ? await loadPlanCards(sb, meeting.entryId) : undefined;
   // A family-page "Can't make it" note shows under each group the person was down to teach (F3b).
   const adultIds = new Set(lists.pool.adults);
   const notesFromPage = supply.topicTeachers.flatMap((t) => (intentNotes.has(t.personId) ? [{ key: t.key, personId: t.personId, note: intentNotes.get(t.personId)! }] : []));
@@ -245,6 +248,7 @@ export async function loadThisWeekData(
     stamp,
     input: {
       catalog,
+      ...(cardPlan ? { cardPlan } : {}),
       ctx: teachContext(catalog),
       scouts: scouts.map((s) => ({ personId: s.personId, scoutId: s.scoutId, name: s.name, currentRank: s.currentRank, intent: s.intent, picks: s.picks })),
       progress,

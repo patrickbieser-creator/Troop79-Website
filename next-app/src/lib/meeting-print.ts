@@ -9,7 +9,8 @@
  */
 import type { ThisWeek } from '@/lib/this-week';
 
-export type PrintCell = 'todo' | 'part' | 'done';
+/** 'none' (the card plan): the scout isn't on that requirement; a blank, no box. */
+export type PrintCell = 'todo' | 'part' | 'done' | 'none';
 
 export interface PrintSection {
   title: string;
@@ -48,6 +49,30 @@ function classLabel(codeLabel: string, title: string): string {
 const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name);
 const teacherLine = (ts: readonly { name: string }[] | undefined) => (ts?.length ? ts.map((t) => t.name).join(', ') : 'No teacher yet');
 
+function cardPlanSections(view: ThisWeek, coming: <T extends { name: string; intent: string | null }>(people: readonly T[]) => T[]): PrintSection[] {
+  const plan = view.cardPlan!;
+  const clustered = view.groups.filter((g) => g.kind === 'cluster');
+  const loose = plan.cards.filter((c) => !c.cluster).map((c) => c.key);
+  const scoutBy = new Map(view.sections.flatMap((s) => s.rows).map((r) => [r.personId, r]));
+  const onCard = new Map(plan.cards.map((c) => [c.key, new Set(c.scoutIds)]));
+  const section = (title: string, teachers: string, columns: { key: string; code: string; label: string }[]): PrintSection => {
+    const ids = [...new Set(columns.flatMap((c) => [...(onCard.get(c.key) ?? [])]))];
+    const people = ids.flatMap((id) => (scoutBy.get(id) ? [scoutBy.get(id)!] : []));
+    return {
+      title,
+      teachers,
+      columns: columns.map((c) => ({ code: c.code, label: c.label })),
+      rows: coming(people)
+        .sort(byName)
+        .map((r) => ({ name: r.name, rankName: r.rankName, cells: columns.map((c): PrintCell => (onCard.get(c.key)?.has(r.personId) ? 'todo' : 'none')), note: '' }))
+    };
+  };
+  const words = new Map((view.cardWords ?? []).map((c) => [c.key, c] as const));
+  const out = clustered.map((g) => section(g.subtitle === g.title ? g.title : `${g.subtitle} · ${g.title}`, teacherLine(g.teachers), g.columns));
+  if (loose.length) out.push(section('Not in a cluster', '', loose.map((key) => words.get(key) ?? { key, code: '', label: key })));
+  return out.filter((s) => s.rows.length > 0);
+}
+
 export function buildPrintPlan(view: ThisWeek, meta: { title: string; dateLabel: string; printedAt: string }): PrintPlan {
   const teachersOf = new Map(view.groups.map((g) => [g.key, g.teachers]));
   const cantCome = new Set<string>();
@@ -58,7 +83,9 @@ export function buildPrintPlan(view: ThisWeek, meta: { title: string; dateLabel:
       return false;
     });
 
-  const sections: PrintSection[] = view.sections
+  // Meeting Plan IV, the card plan (a record of what was planned and for whom): one section per cluster, then one for
+  // the requirements in no cluster; a box where the scout is on that requirement, a blank where they aren't.
+  const sections: PrintSection[] = view.cardPlan ? cardPlanSections(view, coming) : view.sections
     .map((sec) => ({
       title: sec.title,
       teachers: sec.kind === 'none' ? '' : teacherLine(teachersOf.get(sec.key)),

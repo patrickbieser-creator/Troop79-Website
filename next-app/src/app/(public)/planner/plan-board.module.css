@@ -146,3 +146,6 @@
 .ts_changed { color: var(--status-warning); font-weight: 700; }
 .ts_hidden, .ts_said_no { color: var(--status-danger); }
 .needsTeacher { font: var(--fs-xs)/1.4 var(--font-ui); color: var(--status-warning); }
+/* A family took this off their scout's plan: text and a dashed edge, never colour alone. */
+.off { border-style: dashed; border-color: var(--text-meta); }
+.off > span:not(.flag) { text-decoration: line-through; }

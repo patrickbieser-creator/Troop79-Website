@@ -12,7 +12,7 @@ import { unstable_cache } from 'next/cache';
 import { loadEngineInput } from '@/lib/meeting-suggest/load-input';
 import { buildMeetingPlan } from '@/lib/meeting-suggest/engine';
 import { buildBoardData, type BoardData } from '@/lib/plan-iv-board';
-import { isClusterLetter, type ClusterLetter, type PlanCard } from '@/lib/plan-iv';
+import { isClusterLetter, type ClusterLetter } from '@/lib/plan-iv';
 import { clusterOfKey, type ClusterTeachersData } from '@/lib/plan-iv-teachers';
 import { loadAdvancementCatalog } from '@/lib/advancement-catalog';
 import { loadIntents } from '@/lib/meeting-board';
@@ -20,7 +20,8 @@ import { loadTeacherPeople } from '@/lib/meeting-board-supply';
 import { loadTeacherAnswers, loadTeacherAsks } from '@/lib/this-week-db';
 import type { PlannerLists } from '@/lib/people-lists';
 
-export type PlanModel = 'groups' | 'cards';
+export { loadPlanCards, loadPlanModels, type PlanModel } from '@/lib/plan-iv-cards-db';
+import type { PlanModel } from '@/lib/plan-iv-cards-db';
 
 export type PlanOp =
   | { op: 'set_model'; model: PlanModel }
@@ -74,36 +75,6 @@ export function planOpRight(op: PlanOp): 'edit' | 'seed' {
   return op.op === 'add_scout' || op.op === 'remove_scout' || op.op === 'move_scout' ? 'edit' : 'seed';
 }
 
-export async function loadPlanModels(sb: SupabaseClient, entryIds: readonly number[]): Promise<Map<number, PlanModel>> {
-  const out = new Map<number, PlanModel>(entryIds.map((id) => [id, 'groups']));
-  if (!entryIds.length) return out;
-  const { data, error } = await sb.from('meeting_plan_meta').select('calendar_entry_id, model').in('calendar_entry_id', [...entryIds]);
-  if (error) throw new Error(error.message);
-  for (const r of (data ?? []) as { calendar_entry_id: number; model: PlanModel }[]) out.set(r.calendar_entry_id, r.model);
-  return out;
-}
-
-type CardRow = { cluster: string | null; meeting_topics: { topic_key: string } | null; meeting_plan_card_scouts: { person_id: number; set_at: string }[] | null };
-
-export async function loadPlanCards(sb: SupabaseClient, entryId: number): Promise<{ cards: PlanCard[]; labels: Partial<Record<ClusterLetter, string>> }> {
-  const [cardsRes, labelsRes] = await Promise.all([
-    sb.from('meeting_plan_cards').select('cluster, meeting_topics(topic_key), meeting_plan_card_scouts(person_id, set_at)').eq('calendar_entry_id', entryId).order('id'),
-    sb.from('meeting_plan_clusters').select('letter, label').eq('calendar_entry_id', entryId)
-  ]);
-  if (cardsRes.error) throw new Error(cardsRes.error.message);
-  if (labelsRes.error) throw new Error(labelsRes.error.message);
-  const cards = ((cardsRes.data ?? []) as unknown as CardRow[])
-    .filter((r) => r.meeting_topics)
-    .map((r) => ({
-      key: r.meeting_topics!.topic_key,
-      cluster: isClusterLetter(r.cluster) ? r.cluster : null,
-      // Chips keep the order scouts were put on the card.
-      scoutIds: [...(r.meeting_plan_card_scouts ?? [])].sort((a, b) => a.set_at.localeCompare(b.set_at) || a.person_id - b.person_id).map((s) => s.person_id)
-    }));
-  const labels: Partial<Record<ClusterLetter, string>> = {};
-  for (const r of (labelsRes.data ?? []) as { letter: string; label: string | null }[]) if (isClusterLetter(r.letter) && r.label) labels[r.letter] = r.label;
-  return { cards, labels };
-}
 
 export async function loadBoardData(meetingDate: string, title: string): Promise<BoardData> {
   const res = await loadEngineInput(meetingDate, title);

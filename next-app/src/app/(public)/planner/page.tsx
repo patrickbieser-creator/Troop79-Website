@@ -43,6 +43,7 @@ import { PastHappened } from './past-happened';
 import { PlanBoard } from './plan-board';
 import { CardPlanSwitch } from './card-plan-switch';
 import { loadBoardDataCached, loadClusterTeachers, loadPlanCards, loadPlanModels } from '@/lib/plan-iv-db';
+import { loadFamilyOffs } from '@/lib/plan-iv-cards-db';
 import { PLAN_EVENING_MINUTES } from '@/lib/plan-iv-board';
 import styles from './planner.module.css';
 
@@ -104,7 +105,7 @@ export default async function PlannerPage({ searchParams }: { searchParams: Prom
   // Meeting Plan IV: a meeting switched to the card plan shows the Board instead of This week (Plans/Meeting-Plan-IV.md).
   const model = (await loadPlanModels(sb, [meeting.entryId])).get(meeting.entryId);
   if (model === 'cards') {
-    const [board, plan, teachers] = await Promise.all([loadBoardDataCached(meeting.date, meeting.title), loadPlanCards(sb, meeting.entryId), loadClusterTeachers(sb, meeting, lists)]);
+    const [board, plan, teachers, offs] = await Promise.all([loadBoardDataCached(meeting.date, meeting.title), loadPlanCards(sb, meeting.entryId), loadClusterTeachers(sb, meeting, lists), loadFamilyOffs(sb, meeting.entryId)]);
     return (
       <div className={styles.page}>
         <PlannerTabs active="week" canEmail={access.canEmail} />
@@ -122,6 +123,7 @@ export default async function PlannerPage({ searchParams }: { searchParams: Prom
           canSeed={access.canSeed}
           evening={PLAN_EVENING_MINUTES}
           teachers={teachers}
+          offs={offs}
         />
       </div>
     );

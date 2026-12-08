@@ -86,8 +86,9 @@ type Catalog = AdvancementCatalog;
 function classOf(g: TwGroup, catalog: Catalog, me: number | null): TeacherClass {
   const min = groupMinutes(g, catalog);
   const scouts = `${g.members.length} ${g.members.length === 1 ? 'scout' : 'scouts'}`;
-  const parts = g.kind === 'rank' ? g.columns.flatMap((c) => (c.subs.length ? c.subs : [c]).map((s) => `${s.code} · ${s.label}`)) : [];
-  const code = g.kind === 'rank' ? `${g.name} ${g.columns.map((c) => c.code).join(', ')}` : g.kind === 'station' ? 'Station' : 'Merit badge';
+  const parts = g.kind === 'rank' || g.kind === 'cluster' ? g.columns.flatMap((c) => (c.subs.length ? c.subs : [c]).map((s) => (s.code ? `${s.code} · ${s.label}` : s.label))) : [];
+  // A cluster (Meeting Plan IV) names its requirements by code: 'TF 4b, TF 4d, Camping 1'.
+  const code = g.kind === 'rank' ? `${g.name} ${g.columns.map((c) => c.code).join(', ')}` : g.kind === 'cluster' ? g.columns.map((c) => c.code || c.label).join(', ') || g.title : g.kind === 'station' ? 'Station' : 'Merit badge';
   return {
     key: g.key,
     label: g.title,
@@ -131,7 +132,7 @@ export function buildTeacherWeek(
       continue;
     }
     // A group no longer on the plan holds nothing tonight.
-    if (isGroupKey(r.key)) continue;
+    if (isGroupKey(r.key) || r.key.startsWith('cl:')) continue;
     const w = words(r.key);
     const min = classMinutes(w?.minutes ?? DEFAULT_TEACH_MINUTES);
     other.push({ kind: 'topic', key: r.key, label: w?.label ?? r.key, line: withMinutes(w?.codeLabel || 'Offered', min), min, preassigned });

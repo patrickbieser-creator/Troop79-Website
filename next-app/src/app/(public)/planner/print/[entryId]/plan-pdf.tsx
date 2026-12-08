@@ -37,6 +37,7 @@ const s = StyleSheet.create({
   note: { flex: 1, fontSize: 7, color: PDF_COLORS.meta, paddingLeft: 4 },
   stationHead: { fontFamily: 'Helvetica-Bold', fontSize: 7, textAlign: 'center' },
   box: { width: 10, height: 10, borderWidth: 1, borderColor: PDF_COLORS.ink },
+  boxNone: { width: 10, height: 10 },
   boxDone: { width: 10, height: 10, borderWidth: 1, borderColor: PDF_COLORS.done, backgroundColor: PDF_COLORS.done },
   boxPart: { width: 10, height: 10, borderWidth: 1, borderColor: PDF_COLORS.done, flexDirection: 'row' },
   half: { width: 4, height: 8, backgroundColor: PDF_COLORS.done },
@@ -53,6 +54,7 @@ const s = StyleSheet.create({
 });
 
 function Box({ cell }: { cell: PrintCell }) {
+  if (cell === 'none') return <View style={s.boxNone} />;
   if (cell === 'done') return <View style={s.boxDone} />;
   if (cell === 'part') {
     return (

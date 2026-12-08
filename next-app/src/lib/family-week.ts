@@ -26,7 +26,7 @@ import type { PickRow } from '@/lib/meeting-board-picklist';
 import { isGroupKey } from '@/lib/focus-plan';
 import { scoutSnapOf } from '@/lib/plan-states';
 import { classMinutes, HELP_KEY, HELP_TEACH_MIN, MB_CLASS_MIN, PLAN_MAX, planLoad, planRefusal, theGroup, type FamilyChoice } from '@/lib/family-week-shared';
-import { DEFAULT_TEACH_MINUTES, itemPart } from '@/lib/meeting-board-picklist';
+import { DEFAULT_TEACH_MINUTES, itemPart, topicWords } from '@/lib/meeting-board-picklist';
 import { sanitizeRpcError } from '@/lib/meeting-board-supply';
 
 /** 'rank': a scout with planned rank work. 'done': a counted scout tonight has nothing left for. 'mb': the Merit badge
@@ -80,6 +80,8 @@ export interface FamilyScout {
   route?: StationStop[];
   /** "Also" assignments on top of the plan, by title (never enforced). */
   alsoIn?: string[];
+  /** Meeting Plan IV: the meeting is on the card plan (its items are the cards the scout is on). */
+  cardPlan?: boolean;
 }
 
 export interface StationStop {
@@ -198,6 +200,51 @@ export function alsoFor(kind: FamilyScoutKind, row: TwRow | undefined, tw: ThisW
   return out;
 }
 
+/**
+ * Meeting Plan IV (Plans/Meeting-Plan-IV.md; Patrick, Dec 8): on a meeting on the card plan, a scout's plan is the
+ * cards they are on, in book order, each with its requirement and rank; a teacher is named only once they have
+ * confirmed. Family picks are retired there: no suggestions, nothing to request, no "Also".
+ */
+export function cardPlanScout(
+  tw: Pick<ThisWeek, 'groups'>,
+  plan: NonNullable<ThisWeek['cardPlan']>,
+  scout: { personId: number; name: string; currentRank: string | null },
+  intent: Intent | null,
+  off: ReadonlySet<string>,
+  rankName: ReadonlyMap<string, string>,
+  catalog: Catalog
+): FamilyScout {
+  const mine = plan.cards.filter((c) => c.scoutIds.includes(scout.personId));
+  const items: FamilyItem[] = mine.map((c) => {
+    const p = itemPart(c.key, catalog.ranks, catalog.rankRequirements, catalog.meritBadges, catalog.meritBadgeRequirements);
+    const w = topicWords(c.key, catalog.ranks, catalog.rankRequirements, catalog.meritBadges, new Map(), { mbReqs: catalog.meritBadgeRequirements });
+    return { key: c.key, code: w?.codeLabel || p?.code || c.key, label: w?.label ?? c.key, on: !off.has(c.key), min: classMinutes(p?.minutes ?? DEFAULT_TEACH_MINUTES) };
+  });
+  const clusters = new Set(mine.flatMap((c) => (c.cluster ? [`cl:${c.cluster}`] : [])));
+  const teachers = [...new Set(tw.groups.filter((g) => clusters.has(g.key)).flatMap((g) => g.teachers.filter((t) => t.state === 'confirmed').map((t) => t.formal)))];
+  const rank = scout.currentRank ? (rankName.get(scout.currentRank) ?? scout.currentRank) : 'New scout';
+  const kind: FamilyScoutKind = items.length ? 'rank' : 'done';
+  const changed = items.some((i) => !i.on);
+  return {
+    personId: scout.personId,
+    firstName: firstNameOf(scout.name),
+    name: scout.name,
+    rankName: rank,
+    kind,
+    intent,
+    choice: intent === 'not_coming' ? 'out' : intent !== 'coming' ? null : changed ? 'change' : 'ok',
+    group: items.length ? { key: 'plan', name: rank, title: 'requirements below', teachers } : null,
+    items,
+    helping: false,
+    helpGroup: null,
+    also: [],
+    suggestions: [],
+    requestable: [],
+    alsoIn: [],
+    cardPlan: true
+  };
+}
+
 export async function loadFamilyWeek(
   sb: SupabaseClient,
   meeting: Pick<BoardMeeting, 'entryId' | 'date'>,
@@ -218,6 +265,10 @@ export async function loadFamilyWeek(
   const rankName = new Map(catalog.ranks.map((r) => [r.id, r.display_name]));
   const scouts: FamilyScout[] = [];
   for (const { scout, board } of boards) {
+    if (tw.cardPlan) {
+      scouts.push(cardPlanScout(tw, tw.cardPlan, scout, board.view.intent, answers.exclusions.get(scout.personId) ?? new Set<string>(), rankName, catalog));
+      continue;
+    }
     const row = rows.get(scout.personId);
     // Station rotations: a scout in a rotation group follows the stations; no unticking (decision 7).
     const sp = stationPlanOf(tw, scout.personId);

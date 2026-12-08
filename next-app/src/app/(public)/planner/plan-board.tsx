@@ -100,6 +100,8 @@ export interface PlanBoardProps {
   canSeed: boolean;
   evening: number;
   teachers: ClusterTeachersData;
+  /** "pid|key": what a family took off their scout's plan. */
+  offs: string[];
 }
 
 export function PlanBoard(props: PlanBoardProps) {
@@ -137,6 +139,7 @@ export function PlanBoard(props: PlanBoardProps) {
   const scoutBy = useMemo(() => new Map(data.scouts.map((s) => [s.personId, s])), [data.scouts]);
   const needs = useMemo(() => new Set(data.needs), [data.needs]);
   const holds = useMemo(() => new Set(data.has), [data.has]);
+  const offs = useMemo(() => new Set(props.offs), [props.offs]);
   const cards = plan.cards;
   const cardOf = (key: string) => cards.find((c) => c.key === key) ?? null;
   const code = (key: string) => reqBy.get(key)?.display ?? key;
@@ -359,6 +362,9 @@ export function PlanBoard(props: PlanBoardProps) {
                 By cluster
               </button>
             </span>
+            <a href={`/planner/print/${entryId}`} className={styles.week} target="_blank" rel="noopener">
+              Print PDF
+            </a>
             {canEdit || canSeed ? (
               <Button variant="secondary" size="sm" onClick={undoLast} disabled={!undo.length} title={undo.length ? `Undo: ${undo[undo.length - 1].label}` : 'Nothing to undo'}>
                 Undo
@@ -432,6 +438,7 @@ export function PlanBoard(props: PlanBoardProps) {
                     dim={spot != null && c.cluster !== spot}
                     scoutBy={scoutBy}
                     holds={holds}
+                    offs={offs}
                     needs={needs}
                     loads={loads}
                     evening={evening}
@@ -645,6 +652,7 @@ function CardView(p: {
   dim: boolean;
   scoutBy: Map<number, BoardScout>;
   holds: Set<string>;
+  offs: Set<string>;
   needs: Set<string>;
   loads: Map<number, { over: boolean; min: number }>;
   evening: number;
@@ -708,22 +716,24 @@ function CardView(p: {
           const s = p.scoutBy.get(pid);
           const retake = p.holds.has(`${pid}|${card.key}`);
           const mine = h?.personId === pid;
+          const off = p.offs.has(`${pid}|${card.key}`);
           const name = s?.name ?? 'A scout no longer active';
           return (
             <button
               key={pid}
               type="button"
-              className={cx(styles.chip, retake ? styles.retake : styles[RANK_CLASS[s?.rankId ?? ''] ?? 'rkNew'], mine && styles.chipMine)}
+              className={cx(styles.chip, retake ? styles.retake : styles[RANK_CLASS[s?.rankId ?? ''] ?? 'rkNew'], mine && styles.chipMine, off && styles.off)}
               draggable={p.canEdit}
               onDragStart={(e) => p.onDragStart(e, pid, card.key)}
               onClick={() => p.onPick(pid, card.key)}
               disabled={!p.canEdit}
               title={`${name} · ${s?.rankLabel ?? ''}`}
-              aria-label={`${name}${retake ? ', already signed off: a retake' : ''}${p.loads.get(pid)?.over ? `, ${p.loads.get(pid)!.min} of ${p.evening} minutes in clusters` : ''}${p.canEdit ? ', pick up' : ''}`}
+              aria-label={`${name}${retake ? ', already signed off: a retake' : ''}${off ? ', family said not this week' : ''}${p.loads.get(pid)?.over ? `, ${p.loads.get(pid)!.min} of ${p.evening} minutes in clusters` : ''}${p.canEdit ? ', pick up' : ''}`}
             >
               {retake ? <span aria-hidden="true">↻</span> : null}
               <span>{shortName(name)}</span>
               {retake ? <span className={styles.flag}>retake?</span> : null}
+              {off ? <span className={styles.flag}>family: not this week</span> : null}
             </button>
           );
         })}

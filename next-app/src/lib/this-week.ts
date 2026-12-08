@@ -12,6 +12,7 @@ import { boardName, joinNames, type BoardPick, type Intent } from '@/lib/meeting
 import { rankOfKey, topicWords } from '@/lib/meeting-board-picklist';
 import { assessTeacher, canTeachFocusGroup, teacherName, type TeachContext, type TeacherPerson } from '@/lib/meeting-board-teach';
 import type { MeetingRotation } from '@/lib/station-rotation-db';
+import { CLUSTER_LETTERS, type ClusterLetter, type PlanCard } from '@/lib/plan-iv';
 import { rotationOf, type TwRotation } from '@/lib/this-week-rotation';
 
 /** How many coming meetings the planner works on: This week's switcher and the Theme calendar (Planner III). */
@@ -30,6 +31,9 @@ export interface TwScoutIn {
 
 export interface ThisWeekInput {
   catalog: Catalog;
+  /** Meeting Plan IV: a meeting on the card plan. Its groups are then its clusters ('cl:A'…, kind 'cluster'), so the
+   *  teacher side (Emails, teacher emails and answers) reaches the cluster teachers; the group plan is not shown. */
+  cardPlan?: { cards: readonly PlanCard[]; labels: Partial<Record<ClusterLetter, string>> };
   ctx: TeachContext;
   scouts: readonly TwScoutIn[];
   /** Keyed by scoutId. */
@@ -150,7 +154,7 @@ export interface TwGroup {
   key: string;
   /** 'station' (station rotations step 5): a station of a running rotation, listed so the teacher side (Emails,
    *  teacher cards, answers) reaches its teachers. The plan screen draws stations in its own section. */
-  kind: 'rank' | 'badge' | 'station';
+  kind: 'rank' | 'badge' | 'station' | 'cluster';
   refId: string;
   /** The rank's or badge's own name ('Tenderfoot'): code labels build on it. */
   name: string;
@@ -281,6 +285,10 @@ export interface ThisWeek {
   rotation: TwRotation | null;
   /** Station rotations step 4: scouts in two places tonight (a primary place plus an "also"), flagged, never refused. */
   doubles: { personId: number; name: string; primary: string; also: string[]; keys: string[] }[];
+  /** Meeting Plan IV: the card plan, on a meeting that is on it (its groups are then its clusters); null otherwise. */
+  cardPlan?: ThisWeekInput['cardPlan'] | null;
+  /** The card plan's requirements as words, every card (the printed plan's 'Not in a cluster' section). */
+  cardWords?: { key: string; code: string; label: string }[];
 }
 
 const NEW_SCOUT = 'New scout';
@@ -597,7 +605,7 @@ export function buildThisWeek(given: ThisWeekInput): ThisWeek {
   const sectionOf = (r: FocusRow) => r.groupKey ?? (r.counted ? (r.homeKey ?? 'none') : 'older');
   const sections: TwSection[] = groups.map((g) => {
     const rows = plan.rows.filter((r) => sectionOf(r) === g.key).map(toRow).sort(byName);
-    return { key: g.key, kind: g.kind === 'station' ? 'none' : g.kind, name: g.name, title: g.title, columns: g.columns.flatMap(({ key, code, label, subs }) => (subs.length ? subs : [{ key, code, label }])), rows, gaps: rows.filter((r) => r.gap).length };
+    return { key: g.key, kind: g.kind === 'station' || g.kind === 'cluster' ? 'none' : g.kind, name: g.name, title: g.title, columns: g.columns.flatMap(({ key, code, label, subs }) => (subs.length ? subs : [{ key, code, label }])), rows, gaps: rows.filter((r) => r.gap).length };
   });
   const olderAll = plan.rows.filter((r) => sectionOf(r) === 'older');
   const teachingRows = olderAll.filter((r) => teaches.has(r.personId)).map(toRow).sort(byName);
@@ -668,11 +676,58 @@ export function buildThisWeek(given: ThisWeekInput): ThisWeek {
           };
         })
       : [];
+  // Meeting Plan IV: a card-plan meeting's clusters, each a group of kind 'cluster': its cards as columns, everyone on
+  // them as members. A cluster with only a teacher is listed too, so the teacher can still be emailed or answer.
+  const cardPlan = input.cardPlan;
+  const clusterGroups: TwGroup[] = cardPlan
+    ? CLUSTER_LETTERS.filter((l) => cardPlan.cards.some((c) => c.cluster === l) || input.topicTeachers.some((t) => t.key === `cl:${l}`)).map((l) => {
+        const key = `cl:${l}`;
+        const mine = cardPlan.cards.filter((c) => c.cluster === l);
+        const title = cardPlan.labels[l] || `Cluster ${l}`;
+        const columns = mine.map((c) => {
+          const w = topicWords(c.key, catalog.ranks, catalog.rankRequirements, catalog.meritBadges, input.titles, more);
+          return { key: c.key, code: w?.codeLabel ?? '', label: w?.label ?? c.key, need: c.scoutIds.length, subs: [] };
+        });
+        const ids = [...new Set(mine.flatMap((c) => c.scoutIds))];
+        const teachers = signedUp(key, teacherSnapOf({ key, title, columns }));
+        return {
+          key,
+          kind: 'cluster' as const,
+          refId: l,
+          name: title,
+          title,
+          base: key,
+          section: 1,
+          sections: 1,
+          fromDone: 0,
+          merged: false,
+          offer: null,
+          stored: null,
+          subtitle: `Cluster ${l}`,
+          summary: columns.map((c) => c.code || c.label).join(' · '),
+          columns,
+          members: ids.flatMap((id) => (scoutBy.get(id) ? [person(scoutBy.get(id)!)] : [])),
+          teachers,
+          candidates: pool.filter((p) => p.kind === 'adult').map((p) => teacherOf(p)).sort(byAnswer),
+          declineNotes: [],
+          saidNo: saidNoTo(key, teachers)
+        };
+      })
+    : [];
   const out: ThisWeek = {
     // The whole focus, station sets included: the focus card and the title list (and remove) every set on the night.
     focus: given.focus.map((f) => ({ key: f.key, setId: f.setId, name: f.title })),
     badges,
-    groups: [...groups, ...stationGroups],
+    groups: cardPlan ? clusterGroups : [...groups, ...stationGroups],
+    cardPlan: cardPlan ?? null,
+    ...(cardPlan
+      ? {
+          cardWords: cardPlan.cards.map((c) => {
+            const w = topicWords(c.key, catalog.ranks, catalog.rankRequirements, catalog.meritBadges, input.titles, more);
+            return { key: c.key, code: w?.codeLabel ?? '', label: w?.label ?? c.key };
+          })
+        }
+      : {}),
     sections,
     older,
     extras,
