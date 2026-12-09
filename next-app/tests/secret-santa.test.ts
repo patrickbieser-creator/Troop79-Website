@@ -95,6 +95,8 @@ let solo1 = 0;
 let solo2 = 0;
 let solo3 = 0;
 let inactive = 0;
+let webelos = 0;
+let parentC = 0;
 let testScout = 0;
 let leader = 0;
 
@@ -107,11 +109,12 @@ async function person(last: string, o: Record<string, unknown> = {}): Promise<nu
   people.push(row!.id);
   return row!.id as number;
 }
-async function scout(last: string, o: { active?: boolean; person?: Record<string, unknown> } = {}): Promise<number> {
+/** kind: a troop scout (default), a Webelos (inactive, not yet crossed over) or a scout who left the troop. */
+async function scout(last: string, o: { kind?: 'active' | 'webelos' | 'left'; person?: Record<string, unknown> } = {}): Promise<number> {
   const pid = await person(last, o.person);
   const id = `vitest-ss-${pid}`;
-  const active = o.active ?? true; // an inactive scout here is a Webelos: the case the pool rule is about
-  ok(await sb.from('scouts').insert({ id, first_name: FIRST, last_name: last, display_name: `${FIRST} ${last}`, person_id: pid, active, is_webelos: !active, current_rank: 'scout' }));
+  const kind = o.kind ?? 'active';
+  ok(await sb.from('scouts').insert({ id, first_name: FIRST, last_name: last, display_name: `${FIRST} ${last}`, person_id: pid, active: kind === 'active', is_webelos: kind === 'webelos', inactive_reason: kind === 'left' ? 'moved_away' : null, current_rank: 'scout' }));
   scoutIds.push(id);
   return pid;
 }
@@ -182,15 +185,19 @@ beforeAll(async () => {
   solo1 = await scout('Cedar');
   solo2 = await scout('Dogwood');
   solo3 = await scout('Elm');
-  inactive = await scout('Fir', { active: false });
+  inactive = await scout('Fir', { kind: 'left' });
+  parentC = await person('Juniper', { primary_email: `${FIRST.toLowerCase()}-parent-c@example.invalid` });
+  webelos = await scout('Juniper1', { kind: 'webelos' });
   testScout = await scout('Gum', { person: { is_test: true } });
   leader = await person('Hazel');
   await household('A', [parentA, sib1, sib2]);
   await household('B', [parentB, kidB]);
+  await household('C', [parentC, webelos]);
   ok(await sb.from('relationships').insert([
     { person_id: parentA, related_person_id: sib1, type: 'parent_of' },
     { person_id: parentA, related_person_id: sib2, type: 'parent_of' },
-    { person_id: parentB, related_person_id: kidB, type: 'parent_of' }
+    { person_id: parentB, related_person_id: kidB, type: 'parent_of' },
+    { person_id: parentC, related_person_id: webelos, type: 'parent_of' }
   ]));
   const row = ok(await sb.from('ss_exchanges').insert({ name: `${TEST_PREFIX} Secret Santa`, join_closes_at: FUTURE, status: 'open' }).select('id').single());
   exchangeId = row!.id as number;
@@ -228,9 +235,9 @@ afterAll(async () => {
 });
 
 describe('who may take part', () => {
-  it('Pool_HoldsActiveScouts_NeverInactiveTestOrAdult', async () => {
+  it('Pool_HoldsActiveScoutsAndWebelos_NeverLeftTestOrAdult', async () => {
     const ids = new Set((await (await lib()).loadPool(sb)).map((s) => s.personId));
-    expect([sib1, sib2, kidB, solo1].every((id) => ids.has(id))).toBe(true);
+    expect([sib1, sib2, kidB, solo1, webelos].every((id) => ids.has(id))).toBe(true);
     expect([inactive, testScout, parentA, leader].some((id) => ids.has(id))).toBe(false);
   });
 
@@ -242,6 +249,11 @@ describe('who may take part', () => {
   it('Adult_MayActOnlyForScoutsInTheirOwnHousehold', async () => {
     const mine = (await (await lib()).loadFamilyPool(sb, { subjectKind: 'adult', personId: parentA })).map((s) => s.personId).sort();
     expect(mine).toEqual([sib1, sib2].sort());
+  });
+
+  it('WebelosParent_MayActForTheirWebelos', async () => {
+    const mine = (await (await lib()).loadFamilyPool(sb, { subjectKind: 'adult', personId: parentC })).map((s) => s.personId);
+    expect(mine).toEqual([webelos]);
   });
 
   it('Scout_MayActOnlyForThemself', async () => {
@@ -302,7 +314,13 @@ describe('joining', () => {
     expect(await participant(parentA)).toBeNull();
   });
 
-  it('Leader_CannotAddAnAdultOrAnInactiveScout', async () => {
+  it('Leader_CanAddAWebelos', async () => {
+    asLeader();
+    const r = await (await admin()).addScoutAction(webelos);
+    expect([r.ok, (await participant(webelos))?.status]).toEqual([true, 'active']);
+  });
+
+  it('Leader_CannotAddAnAdultOrAScoutWhoLeft', async () => {
     asLeader();
     const a = await (await admin()).addScoutAction(parentA);
     const b = await (await admin()).addScoutAction(inactive);
@@ -754,7 +772,7 @@ describe('the emails', () => {
     await fresh('open');
     const to = await (await mail()).santaAudience(sb, await exchange(), 'join');
     const mine = to.filter((a) => a.startsWith(FIRST.toLowerCase()));
-    expect(mine).toEqual([`${FIRST.toLowerCase()}-parent-a@example.invalid`, `${FIRST.toLowerCase()}-parent-b@example.invalid`, `${FIRST.toLowerCase()}-sib1@example.invalid`]);
+    expect(mine).toEqual([`${FIRST.toLowerCase()}-parent-a@example.invalid`, `${FIRST.toLowerCase()}-parent-b@example.invalid`, `${FIRST.toLowerCase()}-parent-c@example.invalid`, `${FIRST.toLowerCase()}-sib1@example.invalid`]);
   });
 
   it('MatchReadyEmail_GoesOnlyToFamiliesTakingPart', async () => {

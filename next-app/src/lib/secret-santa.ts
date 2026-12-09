@@ -35,6 +35,7 @@ import {
   type SantaWording
 } from '@/lib/secret-santa-shared';
 import { cleanWording, defaultWording, sameWording, wordingProblem } from '@/lib/secret-santa-wording';
+import { YOUTH_SCOUTS_FILTER } from '@/lib/youth';
 
 /** A refusal with a sentence a family or leader can read. Anything else thrown is a fault. */
 export class SecretSantaError extends Error {}
@@ -180,11 +181,11 @@ export interface PoolScout {
 type PersonNameRow = { first_name: string | null; last_name: string | null; nickname: string | null; display_name: string | null; is_test: boolean; merged_into_person_id: number | null };
 
 /**
- * The scouts who may take part: active scouts with a person record, never a Webelos (a Webelos is always
- * inactive), never a test person, never a record merged into another. Pass ids to narrow.
+ * The scouts who may take part: youth (lib/youth: active scouts AND Webelos, never a scout who left) with a
+ * person record, never a test person, never a record merged into another. Pass ids to narrow.
  */
 export async function loadPool(sb: SupabaseClient, personIds?: readonly number[]): Promise<PoolScout[]> {
-  let q = sb.from('scouts').select('id, person_id, display_name, people(first_name, last_name, nickname, display_name, is_test, merged_into_person_id)').eq('active', true).not('person_id', 'is', null);
+  let q = sb.from('scouts').select('id, person_id, display_name, people(first_name, last_name, nickname, display_name, is_test, merged_into_person_id)').or(YOUTH_SCOUTS_FILTER).not('person_id', 'is', null);
   if (personIds) {
     if (!personIds.length) return [];
     q = q.in('person_id', personIds as number[]);
@@ -274,7 +275,7 @@ export async function saveParticipation(
   }
   // A leader may add a scout until matches are revealed; a family only while joining is open.
   if (input.asLeader ? !rosterIsOpen(e) : !joinIsOpen(e, input.now ?? new Date())) refuse(input.asLeader ? 'Matches are revealed: nobody can be added now.' : 'Joining has closed. Ask a leader to add you.');
-  if (!(await loadPool(sb, [input.scoutPersonId])).length) refuse('Only active scouts can take part.');
+  if (!(await loadPool(sb, [input.scoutPersonId])).length) refuse('Only scouts and Webelos can take part.');
   mustRoster(await sb.from('ss_participants').upsert(
     { exchange_id: e.id, person_id: input.scoutPersonId, joined_by_person_id: input.byPersonId, wishlist, avoid, status: 'active', needs_backup_gift: false, updated_at: stamp },
     { onConflict: 'exchange_id,person_id' }

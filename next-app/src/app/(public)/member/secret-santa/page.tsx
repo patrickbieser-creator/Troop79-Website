@@ -136,7 +136,7 @@ export default async function SecretSantaPage({ searchParams }: { searchParams: 
           </ul>
         </div>
         {data.length === 0 ? (
-          <p className={memberStyles.note}>Secret Santa is for scouts, and we don&rsquo;t have an active scout on file in your household. If that&rsquo;s wrong, tell a leader.</p>
+          <p className={memberStyles.note}>Secret Santa is for scouts, and we don&rsquo;t have a scout or Webelos on file in your household. If that&rsquo;s wrong, tell a leader.</p>
         ) : (
           <div className={styles.list} data-santa-cards>
             {data.map((scout) => (

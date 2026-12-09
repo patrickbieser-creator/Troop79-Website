@@ -4,7 +4,7 @@
  * /member/secret-santa's family writes (Plans/Secret-Santa.md): join with a wishlist, change it, withdraw.
  *
  * Who may write is decided from the VERIFIED session, never the request: a scout for themself, an adult for the
- * active scouts in their own household. The family password alone gets nothing, and there is no View-as (proxy)
+ * scouts and Webelos in their own household. The family password alone gets nothing, and there is no View-as (proxy)
  * write here: a leader acting for a family uses the admin screen, where it is logged as a leader's change.
  */
 import { revalidatePath } from 'next/cache';
