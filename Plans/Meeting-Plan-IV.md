@@ -1,6 +1,6 @@
 # Meeting Plan IV: one requirement at a time
 
-**Status:** Designed, ready to activate (P0)
+**Status:** Shipped 2026-12-08 (P0–P4, v1.281.0)
 **Parked:** 2026-12-06 (prototype) · **Designed:** 2026-12-08 (tech-lead)
 **Priority:** High
 
@@ -52,8 +52,15 @@ Each phase runs the full gate. Migration phases build in a worktree and wait on 
 
 ## Open Questions
 
-- [ ] Not yet read by tech-lead: the Emails screen code, the PDF code, the `/i/` family pages. Read before P2/P3.
+- [x] Not yet read by tech-lead: the Emails screen code, the PDF code, the `/i/` family pages. Read before P2/P3. (Done in P2–P3: clusters ride This week's groups as kind `cluster`, so the Emails screen, teacher email, teacher page and `/i/` answers reach them unchanged; the family page and `/i/plan` share `loadFamilyWeek` → `cardPlanScout`; the PDF has `cardPlanSections`.)
 
 ## Notes
 
 Prototype commits: `bcd06107` (Dec 6), `ef677eb4` (Dec 8). Memory: meeting-plan-iv-prototype, meeting-planner-iii, station-rotations.
+
+## As built (2026-12-08)
+
+- Commits: b96dd5d4 + 538ce2de (P0), e68b7385 (P1), 51f5234c (cluster teachers), 8ceb3561 (P2/P3: emails, families, PDF), f9a2b97b (P4: Stations both ways, past card meetings, family untick only, QA fixes), then the cutover commit.
+- **Cutover, as built:** the app's three create paths (a new post, calendar import, Duplicate) call `startNewMeetingsOnCards` (`lib/plan-iv-cards-db.ts`), which writes `model='cards'` for each troop meeting. No database trigger, on purpose: raw inserts (test fixtures, old rows) stay on groups, and nothing already planned moves. A meeting re-categorised into Troop Meeting later stays on groups until a planner presses Use the card plan.
+- Stations: a Stations meeting refuses the card plan (`plan_cards_apply`), and a card-plan meeting refuses Stations (`setStations`); the rotation RPCs are untouched (guard test).
+- Deferred, per Dec 8: Tonight Done, By scout, splitting one requirement into two cards.

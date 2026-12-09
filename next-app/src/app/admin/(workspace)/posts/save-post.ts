@@ -9,6 +9,7 @@ import { publishedAtFromDate, resolveAuthorRole } from '@/lib/article-publish';
 import { slugify } from '@/lib/slugify';
 import { centralToday, instantToCentral } from '@/lib/dates';
 import { newsCategory } from '@/lib/news-posts';
+import { startNewMeetingsOnCards } from '@/lib/plan-iv-cards-db';
 import { revalidatePostPages } from '@/lib/revalidate-posts';
 import { parsePostForm, postFormProblems, slugFollowsTitle, storedPlacement } from '@/lib/post-form';
 import type { ArticleStatus, AuthorRole } from '@/lib/supabase/types';
@@ -104,6 +105,8 @@ export async function savePost(id: number | null, fd: FormData): Promise<SaveRes
       .select('id')
       .single();
     if (error || !data) return { ok: false, error: plainError(error?.message ?? 'Could not create the post.') };
+    // Meeting Plan IV: a new troop meeting starts on the card plan.
+    await startNewMeetingsOnCards(sb, [data.id]);
     await recordAudit({ area: 'calendar', action: 'create', entityType: 'calendar_entry', entityId: data.id, summary: `Created draft "${f.title}"` });
     revalidateEverywhere(data.id);
     return { ok: true, id: data.id };

@@ -11,7 +11,7 @@ vi.mock('@/lib/supabase/server', async () => {
   return { createAdminClient: () => make() };
 });
 
-import { cloneCalendarEntry } from '../src/app/admin/(workspace)/calendar/actions';
+import { cloneCalendarEntry, importCalendarEntries } from '../src/app/admin/(workspace)/calendar/actions';
 
 /**
  * Clone carries the agenda layer (2026-12-01 bug). The agenda insert still sent
@@ -105,5 +105,32 @@ describe('cloneCalendarEntry', () => {
       ownSlug: true,
       archived: null
     });
+  });
+});
+
+// Meeting Plan IV's cutover: a troop meeting made by Duplicate is a new meeting, so it starts on the card plan.
+describe('cloning a troop meeting', () => {
+  it('TheCopy_StartsOnTheCardPlan', async () => {
+    const { data: src } = await admin.from('calendar_entries').insert({ entry_date: '2027-10-03', category: 'Troop Meeting', title: `${FIXTURE} meeting` }).select('id').single();
+    entryIds.push(src!.id as number);
+    const fd = new FormData();
+    fd.set('source_id', String(src!.id));
+    fd.set('entry_date', '2027-10-24');
+    const res = await cloneCalendarEntry(fd);
+    if (res.id) entryIds.push(res.id);
+    const { data } = await admin.from('meeting_plan_meta').select('model').eq('calendar_entry_id', res.id ?? -1).maybeSingle();
+    expect(data?.model).toBe('cards');
+  });
+});
+
+describe('importing troop meetings', () => {
+  it('AnImportedMeeting_StartsOnTheCardPlan_ACampoutGetsNoModel', async () => {
+    const row = (category: string, title: string) => ({ entry_date: '2027-10-31', end_date: null, start_time: null, end_time: null, category, title, description: null, location: null });
+    const res = await importCalendarEntries([row('Troop Meeting', `${FIXTURE} imported meeting`), row('Campout / Overnight', `${FIXTURE} imported campout`)], []);
+    const { data: made } = await admin.from('calendar_entries').select('id, category').like('title', `${FIXTURE} imported %`);
+    for (const m of made ?? []) entryIds.push(m.id as number);
+    const { data: meta } = await admin.from('meeting_plan_meta').select('calendar_entry_id, model').in('calendar_entry_id', (made ?? []).map((m) => m.id));
+    const byCat = Object.fromEntries((made ?? []).map((m) => [m.category, meta?.find((x) => x.calendar_entry_id === m.id)?.model ?? null]));
+    expect([res.ok, byCat]).toEqual([true, { 'Troop Meeting': 'cards', 'Campout / Overnight': null }]);
   });
 });

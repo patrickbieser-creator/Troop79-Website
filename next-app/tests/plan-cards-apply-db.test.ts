@@ -231,3 +231,36 @@ describe('Stations on a card-plan meeting', () => {
     expect([res, count]).toEqual([{ ok: false, error: 'This meeting is on the card plan, so it can’t run Stations.' }, 0]);
   });
 });
+
+// Plan of record (cutover): cards start at the first meeting created after launch; no backfill. The app's create
+// paths (new post, calendar import, duplicate) call startNewMeetingsOnCards; a raw insert (fixtures, old rows) stays groups.
+describe('startNewMeetingsOnCards', () => {
+  const modelOf = async (admin: Admin, entry: number) =>
+    ((await admin.from('meeting_plan_meta').select('model').eq('calendar_entry_id', entry).maybeSingle()).data as { model: string } | null)?.model ?? null;
+
+  it('ANewTroopMeeting_StartsOnTheCardPlan', async () => {
+    const { startNewMeetingsOnCards } = await import('../src/lib/plan-iv-cards-db');
+    const admin = adminClient();
+    const entry = await meeting(admin, false);
+    await startNewMeetingsOnCards(admin, [entry]);
+    expect(await modelOf(admin, entry)).toBe('cards');
+  });
+
+  it('ANewPostThatIsNotAMeeting_GetsNoPlanModel', async () => {
+    const { startNewMeetingsOnCards } = await import('../src/lib/plan-iv-cards-db');
+    const admin = adminClient();
+    const { data } = await admin.from('calendar_entries').insert({ entry_date: '2095-06-05', category: 'Campout / Overnight', title: `Campout ${TEST_PREFIX}` }).select('id').single();
+    created.entries.push(data!.id);
+    await startNewMeetingsOnCards(admin, [data!.id]);
+    expect(await modelOf(admin, data!.id)).toBeNull();
+  });
+
+  it('AMeetingAlreadyOnGroups_IsLeftAlone', async () => {
+    const { startNewMeetingsOnCards } = await import('../src/lib/plan-iv-cards-db');
+    const admin = adminClient();
+    const entry = await meeting(admin, false);
+    await admin.from('meeting_plan_meta').insert({ calendar_entry_id: entry, model: 'groups' });
+    await startNewMeetingsOnCards(admin, [entry]);
+    expect(await modelOf(admin, entry)).toBe('groups');
+  });
+});

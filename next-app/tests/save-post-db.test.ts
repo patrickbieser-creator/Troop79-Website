@@ -82,6 +82,14 @@ describe('savePost: creating', () => {
     expect(await row(res.id!)).toMatchObject({ is_dated: true, entry_date: '2091-07-04', on_calendar: true });
   });
 
+  // Meeting Plan IV's cutover: a troop meeting created from now on starts on the card plan.
+  it('Leader_CreatesATroopMeeting_ItStartsOnTheCardPlan', async () => {
+    const res = await savePost(null, form({ is_dated: '1', entry_date: '2091-07-05', category: 'Troop Meeting' }));
+    ids.push(res.id!);
+    const { data } = await sb.from('meeting_plan_meta').select('model').eq('calendar_entry_id', res.id!).maybeSingle();
+    expect(data?.model).toBe('cards');
+  });
+
   it('Leader_CannotCreate_WithoutATitle', async () => {
     expect(await savePost(null, form({ title: '' }))).toEqual({ ok: false, error: 'Can’t save yet: the post needs a title.' });
   });

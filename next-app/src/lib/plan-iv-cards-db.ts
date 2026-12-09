@@ -41,3 +41,28 @@ export async function loadFamilyOffs(sb: SupabaseClient, entryId: number): Promi
   if (error) throw new Error(error.message);
   return ((data ?? []) as { person_id: number; topic_key: string }[]).map((r) => `${r.person_id}|${r.topic_key}`);
 }
+
+/**
+ * Meeting Plan IV's cutover (Plans/Meeting-Plan-IV.md): cards start at the first meeting created after launch, with no
+ * backfill. The app's create paths (a new post, a calendar import, a duplicate) call this with the new entries' ids;
+ * each one that is a troop meeting starts on the card plan. A meeting that already has a model keeps it.
+ */
+export async function startNewMeetingsOnCards(sb: SupabaseClient, entryIds: readonly number[]): Promise<void> {
+  if (!entryIds.length) return;
+  const [entries, cats] = await Promise.all([
+    sb.from('calendar_entries').select('id, category').in('id', entryIds),
+    sb.from('calendar_categories').select('label').eq('behavior', 'meeting')
+  ]);
+  if (entries.error || cats.error) {
+    console.error('new meetings on the card plan:', (entries.error ?? cats.error)!.message);
+    return;
+  }
+  const meetingLabels = new Set(((cats.data ?? []) as { label: string }[]).map((c) => c.label));
+  const rows = ((entries.data ?? []) as { id: number; category: string }[])
+    .filter((e) => meetingLabels.has(e.category))
+    .map((e) => ({ calendar_entry_id: e.id, model: 'cards' }));
+  if (!rows.length) return;
+  const { error } = await sb.from('meeting_plan_meta').upsert(rows, { onConflict: 'calendar_entry_id', ignoreDuplicates: true });
+  // Not fatal: the meeting exists either way, and a planner can switch it to the card plan by hand.
+  if (error) console.error('new meetings on the card plan:', error.message);
+}

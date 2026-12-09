@@ -8,6 +8,7 @@ import { loadCalendarCategories } from '@/lib/calendar';
 import { recordAudit } from '@/lib/audit';
 import { CLONE_DROPPED_ENTRY_COLUMNS } from '@/lib/clone-entry-columns';
 import { revalidatePostPages } from '@/lib/revalidate-posts';
+import { startNewMeetingsOnCards } from '@/lib/plan-iv-cards-db';
 import {
   planCalendarEntryMerge,
   executeCalendarEntryMerge,
@@ -125,6 +126,8 @@ export async function cloneCalendarEntry(
     .single();
   if (entryErr || !created) return { ok: false, error: entryErr?.message ?? 'Could not create the copy.' };
   const newId = created.id as number;
+  // Meeting Plan IV: a new troop meeting starts on the card plan (a clone copies no plan).
+  await startNewMeetingsOnCards(supabase, [newId]);
 
   /*
    * Layers are copied best-effort from here on. The entry already exists and is
@@ -342,8 +345,10 @@ export async function importCalendarEntries(
 
   const supabase = createAdminClient();
   if (inserts.length > 0) {
-    const { error } = await supabase.from('calendar_entries').insert(inserts);
+    const { data: added, error } = await supabase.from('calendar_entries').insert(inserts).select('id');
     if (error) return { ok: false, error: error.message, inserted: 0, updated: 0 };
+    // Meeting Plan IV: new troop meetings start on the card plan.
+    await startNewMeetingsOnCards(supabase, ((added ?? []) as { id: number }[]).map((r) => r.id));
   }
   let updated = 0;
   for (const u of updates) {

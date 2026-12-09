@@ -28,6 +28,7 @@ const ALLOWED: Record<string, { count: number; why: string }> = {
   'app/admin/(workspace)/posts/save-post.ts': { count: 6, why: 'the one post editor: BY-ID read of the post, and its WRITEs (create, save, publish, back to a draft)' },
   'app/admin/(workspace)/calendar/actions.ts': { count: 4, why: 'BY-ID clone source, and WRITEs' },
   'app/admin/(workspace)/events/[id]/load-builder.ts': { count: 1, why: 'BY-ID' },
+  'lib/plan-iv-cards-db.ts': { count: 1, why: 'BY-ID: the entries a create path just made, to start each troop meeting on the card plan' },
   'app/admin/(workspace)/events/actions.ts': { count: 2, why: 'BY-ID' },
   'app/admin/(workspace)/finance/actions.ts': { count: 1, why: 'BY-ID' },
   'app/admin/(workspace)/finance/bucket-actions.ts': {
