@@ -1,6 +1,6 @@
 # Meeting Plan IV: one requirement at a time
 
-**Status:** Shipped 2026-12-08 (P0–P4, v1.281.0)
+**Status:** SHIPPED v1.281.0 (2026-12-08, 44c8badc)
 **Parked:** 2026-12-06 (prototype) · **Designed:** 2026-12-08 (tech-lead)
 **Priority:** High
 
