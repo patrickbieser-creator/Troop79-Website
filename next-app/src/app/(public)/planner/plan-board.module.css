@@ -95,7 +95,8 @@
 .clName { font: 600 var(--fs-sm)/1.3 var(--font-ui); color: var(--text-head); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .clMeta { font: var(--fs-xs)/1.3 var(--font-ui); color: var(--text-meta); }
 .switchBack { margin: var(--sp-6) 0 0; }
-.switchIn { max-width: 1180px; margin: var(--sp-3) auto 0; padding: var(--sp-2) var(--sp-4); border: 1px solid var(--border-light); border-radius: var(--rad-md); background: var(--status-info-bg); font: var(--fs-sm)/1.4 var(--font-ui); color: var(--text-body); }
+.switchIn { max-width: 1180px; margin: var(--sp-3) auto 0; padding: var(--sp-3) var(--sp-4); border: 1px solid var(--border-light); border-radius: var(--rad-md); background: var(--status-info-bg); display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-4); font: var(--fs-sm)/1.4 var(--font-ui); color: var(--text-body); }
+.switchText { margin: 0; flex: 1 1 280px; }
 .switchProblem { color: var(--status-danger); font-weight: 600; }
 .linkBtn { border: 0; background: none; padding: 0; font: var(--fs-xs)/1.4 var(--font-ui); color: var(--navy); text-decoration: underline; cursor: pointer; }
 
