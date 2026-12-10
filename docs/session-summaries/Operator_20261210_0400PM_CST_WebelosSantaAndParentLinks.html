@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Session 97 — Webelos in Secret Santa and parent links</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --nw-green: #3d5a3e;
+            --nw-gray: #81827e;
+            --nw-teal: #1e3a4a;
+            --nw-dark-gray: #4b4b4b;
+            --nw-dark-green: #3d5a3e;
+            --nw-brown: #55392a;
+            --nw-gold: #ddb027;
+            --nw-orange: #a95b28;
+            --nw-slate-blue: #4c7887;
+            --nw-teal-green: #418c7d;
+            --nw-pale-green: #e1e6d2;
+            --nw-cream: #f0eecd;
+            --nw-light-gray: #e6e6e6;
+            --nw-sage: #d7e1d7;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Montserrat', Arial, sans-serif; color: var(--nw-dark-gray); line-height: 1.7; background: #f8f9fa; }
+        header { background: linear-gradient(135deg, var(--nw-teal) 0%, var(--nw-dark-green) 100%); color: white; padding: 2.5rem 2rem; }
+        header h1 { font-size: 2rem; font-weight: 700; margin-bottom: 0.25rem; }
+        header .subtitle { font-size: 1rem; font-weight: 300; opacity: 0.9; }
+        header .meta { display: flex; gap: 1.5rem; margin-top: 1rem; font-size: 0.85rem; opacity: 0.8; flex-wrap: wrap; }
+        header .meta span { display: flex; align-items: center; gap: 0.35rem; }
+        .container { max-width: 900px; margin: 0 auto; padding: 2rem; }
+        h2 { color: var(--nw-teal); font-size: 1.5rem; font-weight: 600; margin: 2rem 0 0.75rem; padding-bottom: 0.4rem; border-bottom: 3px solid var(--nw-green); }
+        h3 { color: var(--nw-teal); font-size: 1.1rem; font-weight: 500; margin: 1.25rem 0 0.5rem; }
+        p, li { margin-bottom: 0.5rem; font-size: 0.95rem; }
+        ul { padding-left: 1.25rem; }
+        .stats { display: flex; gap: 1rem; flex-wrap: wrap; margin: 1.5rem 0; }
+        .stat { background: white; border: 1px solid var(--nw-light-gray); border-radius: 10px; padding: 1rem 1.25rem; text-align: center; flex: 1; min-width: 120px; }
+        .stat .number { font-size: 1.75rem; font-weight: 700; color: var(--nw-teal); }
+        .stat .label { font-size: 0.75rem; color: var(--nw-gray); text-transform: uppercase; letter-spacing: 0.05em; margin-top: 0.15rem; }
+        .callout { border-left: 4px solid; padding: 0.75rem 1rem; margin: 1rem 0; border-radius: 0 6px 6px 0; font-size: 0.9rem; }
+        .callout-green { border-color: var(--nw-green); background: #f0f7e6; }
+        .callout-gold { border-color: var(--nw-gold); background: #fdf8e8; }
+        .callout-orange { border-color: var(--nw-orange); background: #fdf0e8; }
+        .callout-teal { border-color: var(--nw-teal); background: #e8f4f5; }
+        .callout strong { font-weight: 600; }
+        table { width: 100%; border-collapse: collapse; margin: 0.75rem 0 1.25rem; font-size: 0.9rem; }
+        thead { background: var(--nw-pale-green); }
+        th { text-align: left; padding: 0.6rem 0.75rem; font-size: 0.8rem; font-weight: 600; color: var(--nw-teal); border-bottom: 2px solid var(--nw-green); text-transform: uppercase; letter-spacing: 0.03em; }
+        td { padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--nw-light-gray); vertical-align: top; }
+        tr:hover { background: var(--nw-sage); }
+        .badge { display: inline-block; padding: 0.1rem 0.5rem; border-radius: 1rem; font-size: 0.7rem; font-weight: 700; }
+        .badge-green { background: #dcfce7; color: #166534; }
+        .badge-blue { background: #dbeafe; color: #1e40af; }
+        .badge-gold { background: #fef3c7; color: #92400e; }
+        .badge-red { background: #fecaca; color: #991b1b; }
+        .file-path { font-family: 'Courier New', monospace; font-size: 0.85rem; color: var(--nw-teal); }
+        code { font-family: 'Courier New', monospace; font-size: 0.85em; background: var(--nw-light-gray); padding: 0 0.3em; border-radius: 3px; }
+        footer { text-align: center; padding: 1.5rem; color: var(--nw-gray); font-size: 0.8rem; border-top: 1px solid var(--nw-light-gray); margin-top: 2rem; }
+        @media print { body { background: white; } header { padding: 1.5rem; } .container { padding: 1rem; } .stat { break-inside: avoid; } }
+        @media (max-width: 600px) { header h1 { font-size: 1.5rem; } .stats { flex-direction: column; } }
+    </style>
+<body>
+    <header>
+        <h1>Webelos in Secret Santa, and Add Webelos links the parents</h1>
+        <p class="subtitle">Session 97. The new AOL Webelos had been left out of Secret Santa. They can now join, and their families were emailed. Their households also turned out to have no parent links, so no family email of any kind reached them. That was fixed in production, and adding a scout now records the parents.</p>
+        <div class="meta">
+            <span>&#128197; December 9–10, 2026</span>
+            <span>&#129302; Operator (Opus 5.5)</span>
+            <span>&#128204; Troop79-Website</span>
+            <span>&#128640; v1.281.2</span>
+        </div>
+    </header>
+    <div class="container">
+        <h2>Key Metrics</h2>
+        <div class="stats">
+            <div class="stat"><div class="number">9,760</div><div class="label">Tests passed on the last full run</div></div>
+            <div class="stat"><div class="number">2</div><div class="label">Fix commits to main (v1.281.1, v1.281.2)</div></div>
+            <div class="stat"><div class="number">14</div><div class="label">Parent links added in production</div></div>
+            <div class="stat"><div class="number">13</div><div class="label">Webelos family addresses sent the Join email</div></div>
+        </div>
+        <h2>What Was Accomplished</h2>
+        <div class="callout callout-teal">
+            <strong>The outcome:</strong> all seven Webelos can join this week's Secret Santa, and every family with an email on file was invited. A scout or Webelos added from now on gets their parents linked in the same step, so family emails reach them.
+        </div>
+        <h3>Secret Santa (v1.281.1)</h3>
+        <ul>
+            <li>The exchange only counted active scouts, and Webelos are stored as not active. It now uses the same youth list as the rest of the site. Scouts who left and test scouts stay out.</li>
+            <li>The Join email went to the 13 Webelos family addresses. Gabe Helkowski Sr. has no email on file.</li>
+        </ul>
+        <h3>Parent links (v1.281.2)</h3>
+        <ul>
+            <li>The Webelos parents were in the right households but were never recorded as parents. Family emails find people only through that link. In production each adult was linked to their household's Webelos, with an audit row for each link.</li>
+            <li>Add Scout and Add Webelos now have a Household field. For each adult in that household, the leader picks Parent, Guardian or Neither. An adult who is already a parent there is linked automatically and named as such.</li>
+            <li>If something is missing, Create stays pressable. Pressing it outlines the missing fields, scrolls to the first one and names it.</li>
+        </ul>
+        <h2>Decisions</h2>
+        <table>
+            <thead><tr><th>ID</th><th>Decision</th></tr></thead>
+            <tbody>
+                <tr><td>D-529</td><td>Webelos are in the Secret Santa pool. Every "who are our youth" reader uses the shared youth list, never "active" alone.</td></tr>
+                <tr><td>D-530</td><td>Add Scout and Add Webelos ask how each adult in the chosen household is related. The server enforces it too. The household stays optional.</td></tr>
+            </tbody>
+        </table>
+        <h2>Next Steps</h2>
+        <ul>
+            <li>Patrick: once joining closes (Dec 10, 5:30 PM Central), Draw, Reveal and send Match ready.</li>
+            <li>Setting a household later on a scout's record page should ask about the parents too.</li>
+            <li>Get an email address for Gabe Helkowski Sr.</li>
+        </ul>
+        <h2>Files Changed</h2>
+        <table>
+            <thead><tr><th>File</th><th>Change</th></tr></thead>
+            <tbody>
+                <tr><td>next-app/src/lib/secret-santa.ts, app/(public)/member/secret-santa/</td><td>Webelos in the pool; wording names Webelos</td></tr>
+                <tr><td>next-app/src/lib/household-adults.ts (new), household-links.ts</td><td>A household's adults and whether each is already a parent; custom prompt text</td></tr>
+                <tr><td>next-app/src/app/admin/(workspace)/advancement/lookups/actions.ts</td><td>createScout sets the household and writes the parent links, with audit rows</td></tr>
+                <tr><td>next-app/src/app/admin/(workspace)/advancement/roster/ (scout-form, scouts-table, people-table, page)</td><td>Household select, a link question per adult, problems marked in place</td></tr>
+                <tr><td>next-app/tests/ (secret-santa, create-scout-household-links-db, scout-form-household-links)</td><td>Webelos pool tests; 11 new tests for the parent links</td></tr>
+                <tr><td>changelog.html</td><td>v1.281.1 and v1.281.2</td></tr>
+            </tbody>
+        </table>
+    </div>
+</body>
+</html>
