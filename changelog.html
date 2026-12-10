@@ -399,7 +399,7 @@
   <div class="grey-stripe">
     <div class="grey-stripe-inner">
       <p>Project: <strong>Troop79-Website</strong> &nbsp;&middot;&nbsp; Status: <strong>Live in Production &mdash; troop79-website.vercel.app</strong></p>
-      <p>Last updated: <strong>December 9, 2026</strong> &nbsp;&middot;&nbsp; v1.281.1</p>
+      <p>Last updated: <strong>December 9, 2026</strong> &nbsp;&middot;&nbsp; v1.281.2</p>
     </div>
   </div>
 
@@ -494,6 +494,23 @@ py -m http.server 8000</pre>
             <li>Production target: Next.js + Supabase (Phase 4)</li>
           </ul>
         </div>
+      </div>
+    </div>
+
+    <!-- RELEASE v1.281.2 -->
+    <div class="release">
+      <div class="release-header">
+        <span class="release-version">v1.281.2</span>
+        <span class="release-date">December 9, 2026</span>
+        <span class="release-label"><span class="badge badge-fix">Fix</span></span>
+      </div>
+      <div class="change-group">
+        <p class="change-group-title">Add Scout and Add Webelos link the parents</p>
+        <ul class="change-list">
+          <li><span>The Add Scout and Add Webelos dialogs now have a Household field. Pick one and each adult in it gets a Parent / Guardian / Neither choice, so the new scout is linked to their parents the moment they&rsquo;re created. An adult who is already a parent of another scout in that household is linked automatically and the dialog says so.</span></li>
+          <li><span>Before, a scout added to a household linked to no one. This year&rsquo;s Webelos families were set up parents first, so none of their Webelos had a parent on file and family emails (Secret Santa, meeting emails) skipped them. Those 14 links have been added by hand.</span></li>
+          <li><span>Create Webelos / Create Scout stays pressable when something is missing: pressing it outlines each missing field, scrolls to the first, and names it beside the button.</span></li>
+        </ul>
       </div>
     </div>
 

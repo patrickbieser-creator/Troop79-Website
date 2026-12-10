@@ -22,12 +22,20 @@ export const linkField = (personId: number) => `relation_${personId}`;
 
 export type HouseholdLinksResult = { ok: true; links: { personId: number; type: HouseholdLinkType }[] } | { ok: false; error: string };
 
-export function readHouseholdLinks(get: (key: string) => unknown, scouts: HouseholdScout[]): HouseholdLinksResult {
+/**
+ * `people` are the other side of each answer: the household's scouts for Add adult, its adults for Add Scout /
+ * Add Webelos (lib/household-adults). `problem` words the refusal for one unanswered person.
+ */
+export function readHouseholdLinks(
+  get: (key: string) => unknown,
+  people: HouseholdScout[],
+  problem: (name: string) => string = (name) => `Say how this person is related to ${name}.`
+): HouseholdLinksResult {
   const links: { personId: number; type: HouseholdLinkType }[] = [];
-  for (const s of scouts) {
+  for (const s of people) {
     const v = get(linkField(s.personId));
     if (v === 'parent_of' || v === 'guardian_of') links.push({ personId: s.personId, type: v });
-    else if (v !== 'none') return { ok: false, error: `Say how this person is related to ${s.name}.` };
+    else if (v !== 'none') return { ok: false, error: problem(s.name) };
   }
   return { ok: true, links };
 }

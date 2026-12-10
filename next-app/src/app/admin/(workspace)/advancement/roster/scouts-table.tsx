@@ -6,6 +6,7 @@ import { ageOn, gradeFromGradYear, gradeLabel, SWIM_CLASS_LABEL } from '@/lib/de
 import { INACTIVE_REASON_LABEL } from '@/lib/supabase/types';
 import type { RosterDates } from '@/lib/roster-dates';
 import { ScoutForm, type ScoutRow } from './scout-form';
+import type { HouseholdOption } from './people-table';
 import { SortHeader, useSortable } from '../../_components/use-sortable';
 import { TabStrip } from '../../_components/tab-strip';
 import { AddButton } from '../../_components/add-button';
@@ -117,6 +118,8 @@ interface Props {
   only?: 'active' | 'inactive' | 'webelos';
   /** The ID "+ Add Webelos" suggests (lib/scout-ids nextWebelosId). */
   suggestedWebelosId?: string;
+  /** Family households with their adults, for the Add dialog's Household field. */
+  households?: HouseholdOption[];
   /** Created (by people.id) and Left (by scout id), derived in lib/roster-dates (Patrick, 2026-11-01). */
   dates: RosterDates;
 }
@@ -130,7 +133,7 @@ export function scoutRecordHref(s: Pick<ScoutRow, 'person_id'>, tab: 'active' | 
   return `/admin/advancement/roster/${s.person_id}?from=${from}`;
 }
 
-export function ScoutsTable({ scouts, ranks, rankLabel, today, only, dates, suggestedWebelosId }: Props) {
+export function ScoutsTable({ scouts, ranks, rankLabel, today, only, dates, suggestedWebelosId, households }: Props) {
   // `only` must NOT seed state. A state initialiser runs once on mount, and
   // React keeps this component mounted when the page navigates between the
   // Active and Inactive roster tabs — so the internal tab stayed 'active'
@@ -300,6 +303,7 @@ export function ScoutsTable({ scouts, ranks, rankLabel, today, only, dates, sugg
             onClose={() => setAdding(false)}
             webelos={webelosTab}
             suggestedId={webelosTab ? suggestedWebelosId : undefined}
+            households={households}
           />
         )}
       </Dialog>

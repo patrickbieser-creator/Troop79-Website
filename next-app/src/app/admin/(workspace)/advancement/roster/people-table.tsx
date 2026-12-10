@@ -41,6 +41,8 @@ export interface HouseholdOption {
   label: string;
   /** Scouts and Webelos in it: Add adult asks how the new adult relates to each (lib/household-links). */
   scouts?: { personId: number; name: string }[];
+  /** Its adults: Add Scout / Add Webelos asks how each unlinked one relates to the new youth (lib/household-adults). */
+  adults?: { personId: number; name: string; carer: boolean }[];
 }
 
 type PeopleColKey = 'name' | 'email' | 'phone' | 'bsa' | 'created';

@@ -25,6 +25,8 @@ import { normalizeClassCodes } from '@/lib/requirement-class';
 import { expireMeetingCategories, expirePeopleLists } from '@/lib/people-lists';
 import { suggestInitials } from '@/lib/sign-off-initials';
 import { schoolNameById } from '@/lib/schools';
+import { loadHouseholdAdults } from '@/lib/household-adults';
+import { readHouseholdLinks } from '@/lib/household-links';
 
 /** The event-tab kinds an event can be classified as — Day Outing/Fundraiser
  *  have no natural quantity of their own, Camping/Hiking are implied by
@@ -255,6 +257,17 @@ export async function createScout(formData: FormData): Promise<Result> {
   const demo = readDemoFields(formData);
   const extras = readScoutExtras(formData);
 
+  // The household, and how each adult in it who is not already a parent there relates to the new youth: answered
+  // before anything is created (lib/household-adults). Parents of a scout already in the household are linked by
+  // the database when the membership lands.
+  const householdRaw = String(formData.get('household_id') ?? '').trim();
+  const householdId = householdRaw ? Number(householdRaw) : null;
+  if (householdId !== null && !Number.isInteger(householdId)) return { ok: false, error: 'Pick a household from the list.' };
+  const householdAdults = householdId !== null ? ((await loadHouseholdAdults(supabase, [householdId])).get(householdId) ?? []) : [];
+  const toAsk = householdAdults.filter((a) => !a.carer);
+  const links = readHouseholdLinks((key) => formData.get(key), toAsk, (name) => `Say how ${name} is related to ${firstName}.`);
+  if (!links.ok) return links;
+
   // No trigger creates a scout's person row — the spine was backfilled once
   // (20260720100000) and nothing has created one since, so this is the front
   // door: every new scout gets a `people` row before the `scouts` row that
@@ -316,6 +329,44 @@ export async function createScout(formData: FormData): Promise<Result> {
   });
   if (demoWrite.error) {
     return { ok: false, error: `Scout created, but demographics failed to save: ${demoWrite.error}` };
+  }
+
+  // Household, then the links: best-effort follow-ups like createPerson's, since the scout already exists.
+  if (householdId !== null) {
+    const { error: hhErr } = await supabase.from('household_members').insert({ household_id: householdId, person_id: personId });
+    if (hhErr) {
+      revalidateAll();
+      return { ok: false, error: `Scout created, but the household did not stick: ${hhErr.message}` };
+    }
+    await recordAudit({
+      area: 'roster',
+      action: 'update',
+      entityType: 'household_membership',
+      entityId: personId,
+      summary: `Set household for person ${personId} to household ${householdId}`
+    });
+    if (links.links.length > 0) {
+      const { error: relErr } = await supabase
+        .from('relationships')
+        .insert(links.links.map((l) => ({ person_id: l.personId, related_person_id: personId, type: l.type, is_guardian: false })));
+      if (relErr) {
+        revalidateAll();
+        return { ok: false, error: `Scout created, but the parent links did not stick: ${relErr.message}` };
+      }
+      const adultName = new Map(toAsk.map((a) => [a.personId, a.name]));
+      for (const l of links.links) {
+        const phrase = l.type === 'parent_of' ? 'Parent of' : 'Guardian of';
+        await recordAudit({
+          area: 'roster',
+          action: 'create',
+          entityType: 'relationship',
+          entityId: l.personId,
+          subjects: [personId],
+          summary: `Recorded relationship: ${adultName.get(l.personId) ?? `person ${l.personId}`} ${phrase} ${firstName} ${lastName}`,
+          details: [{ field: `${phrase} ${firstName} ${lastName}`, from: 'not linked', to: 'linked' }]
+        });
+      }
+    }
   }
 
   revalidateAll();

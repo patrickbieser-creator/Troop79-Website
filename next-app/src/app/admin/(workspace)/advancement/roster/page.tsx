@@ -43,6 +43,7 @@ import {
   type GuestEmbedRow,
 } from "@/lib/guest-people";
 import { nextWebelosId } from "@/lib/scout-ids";
+import { loadHouseholdAdults } from "@/lib/household-adults";
 import styles from "./roster.module.css";
 
 export const metadata = {
@@ -218,6 +219,9 @@ export default async function RosterPage({
     if (h && name) (h.scouts ??= []).push({ personId: m.person_id, name });
   }
   for (const h of households) h.scouts?.sort((a, b) => a.name.localeCompare(b.name));
+  // Who Add Scout / Add Webelos must ask about: the adults in each household, and which are linked already.
+  const adultsByHousehold = await loadHouseholdAdults(supabase, households.map((h) => h.id));
+  for (const h of households) h.adults = adultsByHousehold.get(h.id);
 
   const householdLabel = new Map(allHouseholds.map((h) => [h.id, h.label]));
   const guestRows = buildGuestTabRows({
@@ -341,6 +345,7 @@ export default async function RosterPage({
             only={tab === "active_scout" ? "active" : tab === "webelos" ? "webelos" : "inactive"}
             dates={dates}
             suggestedWebelosId={nextWebelosId(allScouts)}
+            households={households}
           />
         ) : (
           <PeopleTable

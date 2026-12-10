@@ -26,6 +26,10 @@ import { SchoolCombobox } from '../../_components/school-combobox';
 import { useSchools } from '../../_components/use-schools';
 import { addSchool } from '../lookups/school-actions';
 import { Button } from '../../../_components/button';
+import { SegmentedControl } from '../../_components/segmented-control';
+import saveState from '../../_components/save-state.module.css';
+import { HOUSEHOLD_LINK_OPTIONS, linkField } from '@/lib/household-links';
+import type { HouseholdOption } from './people-table';
 
 export interface ScoutRow {
   /** people.id — the scout's identity in the person spine. */
@@ -89,7 +93,8 @@ const SECTION_TITLES = [
 export function ScoutForm({
   onClose,
   webelos = false,
-  suggestedId
+  suggestedId,
+  households = []
 }: {
   /** Kept on the props so the Scouts tab's call is unchanged; a new scout
    *  has no rank (Current Rank is derived from the ledger), so nothing here
@@ -100,6 +105,8 @@ export function ScoutForm({
    *  no Active/Inactive choice, ID prefilled with the next cohort's. */
   webelos?: boolean;
   suggestedId?: string;
+  /** Family households, each with its adults (lib/household-adults): picking one asks how each adult relates. */
+  households?: HouseholdOption[];
 }) {
   const [id, setId] = useState(suggestedId ?? '');
   const [firstName, setFirstName] = useState('');
@@ -125,14 +132,30 @@ export function ScoutForm({
   const [grade, setGrade] = useState<string>('');
   const [swimClass, setSwimClass] = useState<string>('');
   const [jlOverride, setJlOverride] = useState<string>('');
+  const [householdId, setHouseholdId] = useState('');
+  // How each adult in the chosen household relates to the new scout; '' = not answered yet (lib/household-links).
+  const [relations, setRelations] = useState<Record<number, '' | 'parent_of' | 'guardian_of' | 'none'>>({});
+  const [tried, setTried] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const householdAdults = households.find((h) => String(h.id) === householdId)?.adults ?? [];
+  const toAsk = householdAdults.filter((a) => !a.carer);
+  const autoLinked = householdAdults.filter((a) => a.carer);
+  const unanswered = toAsk.filter((a) => !relations[a.personId]);
+  const youthWord = webelos ? 'Webelos' : 'scout';
+  // Everything that stops a create, in screen order; the first is named beside the button after a try.
+  const problems = [
+    ...(!id.trim() ? ['add the Internal ID'] : []),
+    ...(!firstName.trim() || !lastName.trim() ? ['add the first and last name'] : []),
+    ...(!webelos && !active && !inactiveReason ? ['pick a reason for inactive'] : []),
+    ...unanswered.map((a) => `say how ${a.name} is related`)
+  ];
   // Save standard (2026-08-24): every field the form sends, against what it opened with.
   const { dirty } = useSavedSnapshot(
     JSON.stringify({
       id, firstName, lastName, patrol, bsaMemberId, active, inactiveReason, addr1, addr2, city,
       stateAbbr, zip, phone, email, healthFormDate, thingsWeShouldKnow, birthdate, gender, schoolId,
-      grade, swimClass, jlOverride
+      grade, swimClass, jlOverride, householdId, relations
     })
   );
   const feedback = useSavePhase();
@@ -165,10 +188,20 @@ export function ScoutForm({
     sectionRefs.current[i]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
+  /** A blocked create marks every problem in place, then brings the first into view and focuses it. */
+  function showProblems() {
+    setTried(true);
+    requestAnimationFrame(() => {
+      const first = scrollAreaRef.current?.querySelector<HTMLElement>('[data-bad]');
+      first?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      first?.querySelector<HTMLElement>('input, button')?.focus({ preventScroll: true });
+    });
+  }
+
   function submit() {
     setErr(null);
-    if (!webelos && !active && !inactiveReason) {
-      setErr('Pick a reason — required when the scout is inactive.');
+    if (problems.length > 0) {
+      showProblems();
       return;
     }
     const fd = new FormData();
@@ -195,9 +228,8 @@ export function ScoutForm({
     fd.set('graduation_year', grade === '' ? '' : String(gradYearFromGrade(Number(grade))));
     fd.set('swim_class', swimClass);
     fd.set('junior_leader_override', jlOverride);
-    // `parents` is deliberately NOT sent — createScout does not read it.
-    // Parents are relationships, added on the record page once the scout
-    // exists (see [personId]/relationships-block.tsx / person-actions.ts).
+    fd.set('household_id', householdId);
+    for (const a of toAsk) fd.set(linkField(a.personId), relations[a.personId] ?? '');
     feedback.start();
     startTransition(async () => {
       const res = await createScout(fd);
@@ -248,7 +280,7 @@ export function ScoutForm({
         }}
       >
         <div className={styles.fieldGrid}>
-          <label className={styles.editField}>
+          <label className={tried && !id.trim() ? `${styles.editField} ${saveState.bad}` : styles.editField} data-bad={tried && !id.trim() ? '' : undefined}>
             <span className={styles.editLabel}>Internal ID</span>
             <input
               type="text"
@@ -257,6 +289,7 @@ export function ScoutForm({
               className={`${styles.editInput} ${styles.editInputMono}`}
               placeholder="e.g. F01"
               required
+              aria-invalid={tried && !id.trim()}
             />
           </label>
           <label className={styles.editField}>
@@ -269,7 +302,7 @@ export function ScoutForm({
               placeholder="(optional)"
             />
           </label>
-          <label className={styles.editField}>
+          <label className={tried && !firstName.trim() ? `${styles.editField} ${saveState.bad}` : styles.editField} data-bad={tried && !firstName.trim() ? '' : undefined}>
             <span className={styles.editLabel}>First Name</span>
             <input
               type="text"
@@ -277,9 +310,10 @@ export function ScoutForm({
               onChange={(e) => setFirstName(e.target.value)}
               className={styles.editInput}
               required
+              aria-invalid={tried && !firstName.trim()}
             />
           </label>
-          <label className={styles.editField}>
+          <label className={tried && !lastName.trim() ? `${styles.editField} ${saveState.bad}` : styles.editField} data-bad={tried && !lastName.trim() ? '' : undefined}>
             <span className={styles.editLabel}>Last Name</span>
             <input
               type="text"
@@ -287,6 +321,7 @@ export function ScoutForm({
               onChange={(e) => setLastName(e.target.value)}
               className={styles.editInput}
               required
+              aria-invalid={tried && !lastName.trim()}
             />
           </label>
           <label className={styles.editField}>
@@ -498,11 +533,52 @@ export function ScoutForm({
           sectionRefs.current[4] = el;
         }}
       >
-        <p className={styles.helpText}>
-          Create the scout first — parents and guardians attach to their person record, which
-          exists once the scout is saved. Add them on the scout&rsquo;s record page under
-          Household &amp; family.
-        </p>
+        <div className={styles.fieldGrid}>
+          <label className={styles.editFieldFull}>
+            <span className={styles.editLabel}>Household</span>
+            <select
+              className={styles.editInput}
+              value={householdId}
+              disabled={isPending}
+              onChange={(e) => {
+                setHouseholdId(e.target.value);
+                setRelations({});
+              }}
+            >
+              <option value="">— none —</option>
+              {households.map((h) => (
+                <option key={h.id} value={h.id}>
+                  {h.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          {toAsk.map((a) => {
+            const bad = tried && !relations[a.personId];
+            return (
+              <div key={a.personId} className={bad ? `${styles.editFieldFull} ${saveState.bad}` : styles.editFieldFull} data-bad={bad ? '' : undefined}>
+                <span className={styles.editLabel}>{a.name} is their</span>
+                <SegmentedControl
+                  name={`scout-relation-${a.personId}`}
+                  label={`How ${a.name} is related to this ${youthWord}`}
+                  value={relations[a.personId] ?? ''}
+                  options={HOUSEHOLD_LINK_OPTIONS}
+                  disabled={isPending}
+                  onChange={(v) => setRelations((r) => ({ ...r, [a.personId]: v }))}
+                />
+                {bad && <p className={saveState.badNote}>Choose one. Family emails reach only a parent or guardian.</p>}
+              </div>
+            );
+          })}
+        </div>
+        {autoLinked.length > 0 && (
+          <p className={styles.helpText}>
+            {autoLinked.map((a) => a.name).join(' and ')} {autoLinked.length === 1 ? 'is' : 'are'} linked automatically: already a parent in this household.
+          </p>
+        )}
+        {!householdId && (
+          <p className={styles.helpText}>Pick their household to link the parents now. Anyone else is added on the record page afterwards.</p>
+        )}
       </FormSection>
 
       <FormSection
@@ -583,10 +659,16 @@ export function ScoutForm({
           pending={isPending}
           isNew
           newLabel={webelos ? 'Create Webelos' : 'Create Scout'}
-          blocked={!firstName.trim() || !lastName.trim() || !id.trim() || (!webelos && !active && !inactiveReason)}
-          blockedReason="Internal ID, first and last name are required (and a reason when inactive)"
+          blocked={problems.length > 0}
+          onBlocked={showProblems}
           onClick={submit}
         />
+        {tried && problems.length > 0 && (
+          <span className={saveState.problem} role="alert">
+            Can&rsquo;t create yet: {problems[0]}
+            {problems.length > 1 && <span className={saveState.problemMore}> (+{problems.length - 1} more)</span>}
+          </span>
+        )}
         <SaveFeedback phase={feedback.phase} />
       </div>
     </div>
