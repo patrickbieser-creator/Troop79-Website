@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Station rotations</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* Station rotations prototype: tokens copied from next-app/src/app/globals.css (public design system) and
+   the Planner III prototypes (prototypes/meeting-plan-III). Light theme only. */
+:root {
+  --navy: #1e3a4a; --navy-mid: #2a4f63; --navy-light: #3a6478;
+  --forest: #3d5a3e; --forest-light: #527554;
+  --khaki: #c4a882; --khaki-light: #ddd0bb; --bark: #8b6914;
+  --cream: #faf6ef; --newsprint: #f4efe6; --warm-white: #ffffff;
+  --text-head: #1a1a1a; --text-body: #363636; --text-meta: #787060;
+  --border-light: #e2d9cc; --border-mid: #c8bfaf; --rule: #e4d9c4;
+  --shadow-card: 0 1px 4px rgba(30,58,74,.08), 0 2px 12px rgba(30,58,74,.06);
+  --shadow-hover: 0 4px 20px rgba(30,58,74,.14);
+  --fs-2xs: 11px; --fs-xs: 12px; --fs-sm: 13px; --fs-md: 15px; --fs-lg: 17px; --fs-xl: 20px; --fs-2xl: 26px;
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 20px; --sp-6: 24px; --sp-7: 28px; --sp-8: 32px;
+  --rad-sm: 2px; --rad-md: 4px; --rad-lg: 8px; --rad-pill: 999px;
+  --status-danger: #8c3b3b; --status-danger-bg: #fbf0ee;
+  --status-success: var(--forest); --status-success-bg: #eef2ee;
+  --status-warning: var(--bark); --status-warning-bg: #fdf6e3;
+  --status-info-bg: #e8eef2;
+  --rank-new-bg: #ffffff; --rank-new-ink: #3a3f47; --rank-new-ring: #9ba1aa;
+  --rank-scout-bg: #eaf1f6; --rank-scout-ink: #274d69;
+  --rank-tenderfoot-bg: #d6efef; --rank-tenderfoot-ink: #186e72;
+  --rank-second-bg: #eef5eb; --rank-second-ink: #2c5a27;
+  --rank-first-bg: #f8f0dc; --rank-first-ink: #6b4b0b;
+  --rank-star-bg: #ece0f0; --rank-star-ink: #6b3f7a;
+  --rank-life-bg: #e6e6ea; --rank-life-ink: #4a4a5a;
+  --rank-mb-group-bg: #f0eeea; --rank-mb-group-ink: #46413a;
+  --rsvp-coming-bg: #e3eee5; --rsvp-coming-ink: #2e6038;
+  --gap-row-bg: #f8ebe4;
+  --check-done: #4f8a4a;
+  /* Station tones: one quiet tint per station position, so a station reads the same in the order list and the grid. */
+  --st1-bg: #eaf1f6; --st1-ink: #274d69; --st1-edge: #6f95b3;
+  --st2-bg: #f8f0dc; --st2-ink: #6b4b0b; --st2-edge: #c19a3f;
+  --st3-bg: #eef5eb; --st3-ink: #2c5a27; --st3-edge: #6f9a60;
+  --st4-bg: #ece0f0; --st4-ink: #6b3f7a; --st4-edge: #9d7aab;
+  --font-ui: 'Open Sans', Arial, sans-serif;
+  --font-display: 'Playfair Display', Georgia, serif;
+  --font-body: Lora, Georgia, serif;
+  --focus-ring: 2px solid var(--navy-light);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--newsprint); font-family: var(--font-ui); color: var(--text-body); }
+a { color: var(--navy); }
+a:hover { color: var(--forest); }
+button, input, textarea, select { font-family: inherit; }
+button:disabled { opacity: .55; cursor: default; }
+:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* prototype-only scenario bar (the Family.dc.html pattern) */
+.proto { background: var(--status-warning-bg); border-bottom: 1px dashed #a98020; }
+.proto > div { max-width: 1400px; margin: 0 auto; padding: 8px 28px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.proto .lbl { font-size: var(--fs-xs); font-weight: 700; color: #6b500c; margin-right: 4px; }
+.proto button, .proto a.pb { min-height: 34px; padding: 0 12px; border: 1px solid #c8bfaf; border-radius: var(--rad-pill); background: #fff; color: var(--navy); font-size: var(--fs-sm); font-weight: 600; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
+.proto button[aria-pressed="true"], .proto a.pb[aria-current="page"] { background: var(--navy); border-color: var(--navy); color: #fff; }
+
+/* planner header */
+.head { background: var(--warm-white); border-bottom: 1px solid var(--border-light); }
+.head > div { max-width: 1400px; margin: 0 auto; padding: 18px 28px 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
+.kicker { margin: 0; font: 700 var(--fs-2xs)/1.4 var(--font-ui); color: var(--text-meta); }
+.h1 { margin: 2px 0 0; font: 700 var(--fs-xl)/1.25 var(--font-ui); color: var(--navy); }
+.headMain { flex: 1 1 420px; min-width: 0; max-width: 100%; }
+.nav { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+/* buttons (public Button: primary forest, secondary outlined, ghost) */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 6px 16px; border-radius: var(--rad-md); font: 600 var(--fs-md)/1.2 var(--font-ui); cursor: pointer; text-decoration: none; white-space: nowrap; }
+.btn-p { background: var(--forest); color: #fff; border: 0; }
+.btn-p:hover { background: var(--forest-light); color: #fff; }
+.btn-s { background: #fff; color: var(--navy); border: 1px solid var(--border-mid); }
+.btn-s:hover { border-color: var(--forest); color: var(--forest); }
+.btn-sm { min-height: 32px; padding: 4px 12px; font-size: var(--fs-sm); }
+.ghost { background: none; border: 0; padding: 6px 2px; min-height: 32px; color: var(--navy); font: 600 var(--fs-sm)/1.2 var(--font-ui); cursor: pointer; }
+.ghost:hover { color: var(--forest); text-decoration: underline; text-underline-offset: 2px; }
+.danger-ghost { background: none; border: 0; padding: 6px 2px; min-height: 32px; color: var(--status-danger); font: 600 var(--fs-sm)/1.2 var(--font-ui); cursor: pointer; }
+.danger-ghost:hover { text-decoration: underline; }
+
+/* cards */
+.card { background: var(--warm-white); border-radius: var(--rad-lg); box-shadow: var(--shadow-card); }
+.cardPad { padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; }
+.titleLine { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.titleLine .end { margin-left: auto; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.cardTitle { margin: 0; font: 700 var(--fs-lg)/1.3 var(--font-ui); color: var(--text-head); }
+.meta { font: var(--fs-sm)/1.45 var(--font-ui); color: var(--text-meta); }
+.num { font-variant-numeric: tabular-nums; }
+
+/* segmented control (this-week .seg) */
+.seg { display: inline-flex; border: 1px solid var(--border-mid); border-radius: var(--rad-md); overflow: hidden; }
+.seg button { min-height: 36px; padding: 0 14px; border: 0; border-right: 1px solid var(--border-light); background: #fff; color: var(--navy); font: 600 var(--fs-sm)/1 var(--font-ui); cursor: pointer; }
+.seg button:last-child { border-right: 0; }
+.seg button[aria-checked="true"] { background: var(--navy); color: #fff; }
+
+/* rank chips: the rank the scout HOLDS */
+.chip { display: inline-flex; align-items: center; min-height: 26px; padding: 2px 10px; border: 0; border-radius: var(--rad-md); font: 700 13.5px/1.2 var(--font-ui); white-space: nowrap; cursor: pointer; }
+.chip:hover { text-decoration: underline; text-underline-offset: 2px; }
+.r-new { background: var(--rank-new-bg); color: var(--rank-new-ink); box-shadow: inset 0 0 0 1px var(--rank-new-ring); }
+.r-scout { background: var(--rank-scout-bg); color: var(--rank-scout-ink); }
+.r-tenderfoot { background: var(--rank-tenderfoot-bg); color: var(--rank-tenderfoot-ink); }
+.r-second { background: var(--rank-second-bg); color: var(--rank-second-ink); }
+.r-first { background: var(--rank-first-bg); color: var(--rank-first-ink); }
+.r-star { background: var(--rank-star-bg); color: var(--rank-star-ink); }
+.r-life { background: var(--rank-life-bg); color: var(--rank-life-ink); }
+
+/* station tones */
+.st1 { --tone-bg: var(--st1-bg); --tone-ink: var(--st1-ink); --tone-edge: var(--st1-edge); }
+.st2 { --tone-bg: var(--st2-bg); --tone-ink: var(--st2-ink); --tone-edge: var(--st2-edge); }
+.st3 { --tone-bg: var(--st3-bg); --tone-ink: var(--st3-ink); --tone-edge: var(--st3-edge); }
+.st4 { --tone-bg: var(--st4-bg); --tone-ink: var(--st4-ink); --tone-edge: var(--st4-edge); }
+
+/* planned / asked / confirmed / changed / said no (this-week .stName + .st-*) */
+.stName { display: inline-flex; align-items: baseline; min-height: 26px; padding: 2px 10px; border: 1px solid var(--border-mid); border-radius: var(--rad-pill); background: #fff; color: var(--text-head); font: 600 var(--fs-sm)/1.4 var(--font-ui); white-space: nowrap; }
+.stWord { white-space: pre; font-weight: 400; font-size: var(--fs-xs); color: var(--text-meta); }
+.st-asked { border-style: dashed; border-color: var(--navy); }
+.st-confirmed { border-color: var(--status-success); background: var(--status-success); color: #fff; }
+.st-confirmed .stWord { color: rgba(255,255,255,.85); }
+.st-changed { border-color: var(--status-warning); background: var(--status-warning-bg); }
+.st-said_no { border-color: var(--status-danger); background: var(--status-danger-bg); color: var(--status-danger); }
+
+/* checklist cells (this-week .check / .checkDone / .checkPart) */
+.check { display: inline-block; width: 22px; height: 22px; border: 1px solid var(--text-meta); border-radius: var(--rad-sm); background: #fff; vertical-align: middle; }
+.check.done { border-color: var(--check-done); background: var(--check-done); }
+.check.part { border-color: var(--check-done); background: linear-gradient(to bottom right, #fff 50%, var(--check-done) 50%); }
+
+/* problems marked in place */
+.bad { border-color: var(--status-danger) !important; box-shadow: 0 0 0 1px var(--status-danger); }
+.badNote { margin: 0; padding: 8px 12px; border: 1px solid var(--status-danger); border-radius: var(--rad-md); background: var(--status-danger-bg); color: var(--status-danger); font: 600 var(--fs-sm)/1.4 var(--font-ui); }
+
+/* email preview frame (Emails.dc.html) */
+.mail { background: #fff; border: 1px solid var(--border-light); border-radius: var(--rad-md); padding: 18px 20px; font: 15px/1.6 var(--font-ui); color: var(--text-head); }
+.mailBtn { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: var(--rad-md); font: 700 var(--fs-sm)/1 var(--font-ui); text-decoration: none; }
+.mailBtnP { background: var(--forest); color: #fff; }
+.mailBtnS { background: #fff; color: var(--navy); border: 1px solid var(--border-mid); }
+
+@media (max-width: 640px) {
+  .head > div, .proto > div { padding-left: 16px; padding-right: 16px; }
+}
+
+main { max-width: 860px; margin: 0 auto; padding: 24px 16px 56px; display: flex; flex-direction: column; gap: 16px; }
+.screens { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.screens a { display: block; padding: 14px 18px; text-decoration: none; }
+.screens b { display: block; font-size: var(--fs-md); color: var(--navy); }
+.screens span { font-size: var(--fs-sm); color: var(--text-body); }
+ol.q { margin: 0; padding-left: 20px; font-size: var(--fs-sm); line-height: 1.55; display: grid; gap: 6px; }
+</style>
+</head>
+<body>
+<header class="head"><div><div class="headMain"><p class="kicker">Prototype · Plans/Planner-Station-Rotations.md</p><h1 class="h1">Station rotations</h1></div></div></header>
+<main>
+  <ul class="screens">
+    <li class="card"><a href="focus-sets.html"><b>1 · Focus sets</b><span>Time goal in minutes on a set: edit, clear, and a bad value marked in place.</span></a></li>
+    <li class="card"><a href="this-week.html"><b>2 · This week: one night, stations and other groups</b><span>Stations (order, teachers, rotation grid, Group 1–3 checklists, helpers) and below it Other groups and conferences (Citizenship in the Community, Scoutmaster Conference, Nothing assigned). The drawer moves a scout between Group 1–3 and Citizenship, adds a conference, or unassigns; hand choices are marked “By hand”; “2 double-assigned” lists who is in two things. Scenario switch shows 2 groups for 3 stations.</span></a></li>
+    <li class="card"><a href="emails.html"><b>3 · Teacher and family emails</b><span>Teacher: their station, minutes, and the group coming each round. Citizenship teacher in today’s style. Family: “Group 2 · Stations” plus any “Also:” line, with the answer buttons.</span></a></li>
+    <li class="card"><a href="family.html"><b>4 · Family card</b><span>One-tap accept, Ask for something else, can’t come; a scout in two things. Planned, looks good, asked, changed.</span></a></li>
+  </ul>
+</main>
+</body>
+</html>

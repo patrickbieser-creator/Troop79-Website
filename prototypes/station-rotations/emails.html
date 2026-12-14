@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stations · Emails</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* Station rotations prototype: tokens copied from next-app/src/app/globals.css (public design system) and
+   the Planner III prototypes (prototypes/meeting-plan-III). Light theme only. */
+:root {
+  --navy: #1e3a4a; --navy-mid: #2a4f63; --navy-light: #3a6478;
+  --forest: #3d5a3e; --forest-light: #527554;
+  --khaki: #c4a882; --khaki-light: #ddd0bb; --bark: #8b6914;
+  --cream: #faf6ef; --newsprint: #f4efe6; --warm-white: #ffffff;
+  --text-head: #1a1a1a; --text-body: #363636; --text-meta: #787060;
+  --border-light: #e2d9cc; --border-mid: #c8bfaf; --rule: #e4d9c4;
+  --shadow-card: 0 1px 4px rgba(30,58,74,.08), 0 2px 12px rgba(30,58,74,.06);
+  --shadow-hover: 0 4px 20px rgba(30,58,74,.14);
+  --fs-2xs: 11px; --fs-xs: 12px; --fs-sm: 13px; --fs-md: 15px; --fs-lg: 17px; --fs-xl: 20px; --fs-2xl: 26px;
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 20px; --sp-6: 24px; --sp-7: 28px; --sp-8: 32px;
+  --rad-sm: 2px; --rad-md: 4px; --rad-lg: 8px; --rad-pill: 999px;
+  --status-danger: #8c3b3b; --status-danger-bg: #fbf0ee;
+  --status-success: var(--forest); --status-success-bg: #eef2ee;
+  --status-warning: var(--bark); --status-warning-bg: #fdf6e3;
+  --status-info-bg: #e8eef2;
+  --rank-new-bg: #ffffff; --rank-new-ink: #3a3f47; --rank-new-ring: #9ba1aa;
+  --rank-scout-bg: #eaf1f6; --rank-scout-ink: #274d69;
+  --rank-tenderfoot-bg: #d6efef; --rank-tenderfoot-ink: #186e72;
+  --rank-second-bg: #eef5eb; --rank-second-ink: #2c5a27;
+  --rank-first-bg: #f8f0dc; --rank-first-ink: #6b4b0b;
+  --rank-star-bg: #ece0f0; --rank-star-ink: #6b3f7a;
+  --rank-life-bg: #e6e6ea; --rank-life-ink: #4a4a5a;
+  --rank-mb-group-bg: #f0eeea; --rank-mb-group-ink: #46413a;
+  --rsvp-coming-bg: #e3eee5; --rsvp-coming-ink: #2e6038;
+  --gap-row-bg: #f8ebe4;
+  --check-done: #4f8a4a;
+  /* Station tones: one quiet tint per station position, so a station reads the same in the order list and the grid. */
+  --st1-bg: #eaf1f6; --st1-ink: #274d69; --st1-edge: #6f95b3;
+  --st2-bg: #f8f0dc; --st2-ink: #6b4b0b; --st2-edge: #c19a3f;
+  --st3-bg: #eef5eb; --st3-ink: #2c5a27; --st3-edge: #6f9a60;
+  --st4-bg: #ece0f0; --st4-ink: #6b3f7a; --st4-edge: #9d7aab;
+  --font-ui: 'Open Sans', Arial, sans-serif;
+  --font-display: 'Playfair Display', Georgia, serif;
+  --font-body: Lora, Georgia, serif;
+  --focus-ring: 2px solid var(--navy-light);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--newsprint); font-family: var(--font-ui); color: var(--text-body); }
+a { color: var(--navy); }
+a:hover { color: var(--forest); }
+button, input, textarea, select { font-family: inherit; }
+button:disabled { opacity: .55; cursor: default; }
+:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* prototype-only scenario bar (the Family.dc.html pattern) */
+.proto { background: var(--status-warning-bg); border-bottom: 1px dashed #a98020; }
+.proto > div { max-width: 1400px; margin: 0 auto; padding: 8px 28px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.proto .lbl { font-size: var(--fs-xs); font-weight: 700; color: #6b500c; margin-right: 4px; }
+.proto button, .proto a.pb { min-height: 34px; padding: 0 12px; border: 1px solid #c8bfaf; border-radius: var(--rad-pill); background: #fff; color: var(--navy); font-size: var(--fs-sm); font-weight: 600; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
+.proto button[aria-pressed="true"], .proto a.pb[aria-current="page"] { background: var(--navy); border-color: var(--navy); color: #fff; }
+
+/* planner header */
+.head { background: var(--warm-white); border-bottom: 1px solid var(--border-light); }
+.head > div { max-width: 1400px; margin: 0 auto; padding: 18px 28px 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
+.kicker { margin: 0; font: 700 var(--fs-2xs)/1.4 var(--font-ui); color: var(--text-meta); }
+.h1 { margin: 2px 0 0; font: 700 var(--fs-xl)/1.25 var(--font-ui); color: var(--navy); }
+.headMain { flex: 1 1 420px; min-width: 0; max-width: 100%; }
+.nav { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+/* buttons (public Button: primary forest, secondary outlined, ghost) */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 6px 16px; border-radius: var(--rad-md); font: 600 var(--fs-md)/1.2 var(--font-ui); cursor: pointer; text-decoration: none; white-space: nowrap; }
+.btn-p { background: var(--forest); color: #fff; border: 0; }
+.btn-p:hover { background: var(--forest-light); color: #fff; }
+.btn-s { background: #fff; color: var(--navy); border: 1px solid var(--border-mid); }
+.btn-s:hover { border-color: var(--forest); color: var(--forest); }
+.btn-sm { min-height: 32px; padding: 4px 12px; font-size: var(--fs-sm); }
+.ghost { background: none; border: 0; padding: 6px 2px; min-height: 32px; color: var(--navy); font: 600 var(--fs-sm)/1.2 var(--font-ui); cursor: pointer; }
+.ghost:hover { color: var(--forest); text-decoration: underline; text-underline-offset: 2px; }
+.danger-ghost { background: none; border: 0; padding: 6px 2px; min-height: 32px; color: var(--status-danger); font: 600 var(--fs-sm)/1.2 var(--font-ui); cursor: pointer; }
+.danger-ghost:hover { text-decoration: underline; }
+
+/* cards */
+.card { background: var(--warm-white); border-radius: var(--rad-lg); box-shadow: var(--shadow-card); }
+.cardPad { padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; }
+.titleLine { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.titleLine .end { margin-left: auto; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.cardTitle { margin: 0; font: 700 var(--fs-lg)/1.3 var(--font-ui); color: var(--text-head); }
+.meta { font: var(--fs-sm)/1.45 var(--font-ui); color: var(--text-meta); }
+.num { font-variant-numeric: tabular-nums; }
+
+/* segmented control (this-week .seg) */
+.seg { display: inline-flex; border: 1px solid var(--border-mid); border-radius: var(--rad-md); overflow: hidden; }
+.seg button { min-height: 36px; padding: 0 14px; border: 0; border-right: 1px solid var(--border-light); background: #fff; color: var(--navy); font: 600 var(--fs-sm)/1 var(--font-ui); cursor: pointer; }
+.seg button:last-child { border-right: 0; }
+.seg button[aria-checked="true"] { background: var(--navy); color: #fff; }
+
+/* rank chips: the rank the scout HOLDS */
+.chip { display: inline-flex; align-items: center; min-height: 26px; padding: 2px 10px; border: 0; border-radius: var(--rad-md); font: 700 13.5px/1.2 var(--font-ui); white-space: nowrap; cursor: pointer; }
+.chip:hover { text-decoration: underline; text-underline-offset: 2px; }
+.r-new { background: var(--rank-new-bg); color: var(--rank-new-ink); box-shadow: inset 0 0 0 1px var(--rank-new-ring); }
+.r-scout { background: var(--rank-scout-bg); color: var(--rank-scout-ink); }
+.r-tenderfoot { background: var(--rank-tenderfoot-bg); color: var(--rank-tenderfoot-ink); }
+.r-second { background: var(--rank-second-bg); color: var(--rank-second-ink); }
+.r-first { background: var(--rank-first-bg); color: var(--rank-first-ink); }
+.r-star { background: var(--rank-star-bg); color: var(--rank-star-ink); }
+.r-life { background: var(--rank-life-bg); color: var(--rank-life-ink); }
+
+/* station tones */
+.st1 { --tone-bg: var(--st1-bg); --tone-ink: var(--st1-ink); --tone-edge: var(--st1-edge); }
+.st2 { --tone-bg: var(--st2-bg); --tone-ink: var(--st2-ink); --tone-edge: var(--st2-edge); }
+.st3 { --tone-bg: var(--st3-bg); --tone-ink: var(--st3-ink); --tone-edge: var(--st3-edge); }
+.st4 { --tone-bg: var(--st4-bg); --tone-ink: var(--st4-ink); --tone-edge: var(--st4-edge); }
+
+/* planned / asked / confirmed / changed / said no (this-week .stName + .st-*) */
+.stName { display: inline-flex; align-items: baseline; min-height: 26px; padding: 2px 10px; border: 1px solid var(--border-mid); border-radius: var(--rad-pill); background: #fff; color: var(--text-head); font: 600 var(--fs-sm)/1.4 var(--font-ui); white-space: nowrap; }
+.stWord { white-space: pre; font-weight: 400; font-size: var(--fs-xs); color: var(--text-meta); }
+.st-asked { border-style: dashed; border-color: var(--navy); }
+.st-confirmed { border-color: var(--status-success); background: var(--status-success); color: #fff; }
+.st-confirmed .stWord { color: rgba(255,255,255,.85); }
+.st-changed { border-color: var(--status-warning); background: var(--status-warning-bg); }
+.st-said_no { border-color: var(--status-danger); background: var(--status-danger-bg); color: var(--status-danger); }
+
+/* checklist cells (this-week .check / .checkDone / .checkPart) */
+.check { display: inline-block; width: 22px; height: 22px; border: 1px solid var(--text-meta); border-radius: var(--rad-sm); background: #fff; vertical-align: middle; }
+.check.done { border-color: var(--check-done); background: var(--check-done); }
+.check.part { border-color: var(--check-done); background: linear-gradient(to bottom right, #fff 50%, var(--check-done) 50%); }
+
+/* problems marked in place */
+.bad { border-color: var(--status-danger) !important; box-shadow: 0 0 0 1px var(--status-danger); }
+.badNote { margin: 0; padding: 8px 12px; border: 1px solid var(--status-danger); border-radius: var(--rad-md); background: var(--status-danger-bg); color: var(--status-danger); font: 600 var(--fs-sm)/1.4 var(--font-ui); }
+
+/* email preview frame (Emails.dc.html) */
+.mail { background: #fff; border: 1px solid var(--border-light); border-radius: var(--rad-md); padding: 18px 20px; font: 15px/1.6 var(--font-ui); color: var(--text-head); }
+.mailBtn { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: var(--rad-md); font: 700 var(--fs-sm)/1 var(--font-ui); text-decoration: none; }
+.mailBtnP { background: var(--forest); color: #fff; }
+.mailBtnS { background: #fff; color: var(--navy); border: 1px solid var(--border-mid); }
+
+@media (max-width: 640px) {
+  .head > div, .proto > div { padding-left: 16px; padding-right: 16px; }
+}
+
+main { max-width: 1400px; margin: 0 auto; padding: 22px 28px 56px; display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
+.list { flex: 999 1 560px; min-width: 0; }
+.prev { flex: 1 1 460px; min-width: 0; position: sticky; top: 16px; }
+.tabs { display: flex; gap: 0; border-bottom: 1px solid var(--border-light); padding: 0 16px; }
+.tabs button { min-height: 44px; padding: 0 14px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--navy); font: 600 var(--fs-sm)/1 var(--font-ui); cursor: pointer; }
+.tabs button[aria-selected="true"] { border-bottom-color: var(--navy); font-weight: 700; }
+.rows { list-style: none; margin: 0; padding: 0; }
+.erow { display: grid; grid-template-columns: 150px minmax(0, 1fr) 120px; gap: 12px; align-items: center; min-height: 52px; padding: 6px 16px; border-bottom: 1px solid var(--border-light); cursor: pointer; background: #fff; border-left: 0; border-right: 0; border-top: 0; width: 100%; text-align: left; font: inherit; }
+.erow[aria-current="true"] { background: var(--status-info-bg); box-shadow: inset 4px 0 0 var(--navy); }
+.erow .what { font: var(--fs-sm)/1.4 var(--font-ui); color: var(--text-head); }
+.erow .what small { display: block; color: var(--text-meta); font-size: var(--fs-xs); }
+.pvHead { padding: 12px 16px; border-bottom: 1px solid var(--border-light); display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+.pvBody { padding: 14px 16px; background: var(--cream); display: flex; flex-direction: column; gap: 10px; border-radius: 0 0 var(--rad-lg) var(--rad-lg); }
+.subj { font: 700 var(--fs-md)/1.3 var(--font-ui); color: var(--text-head); }
+.mail p { margin: 0 0 12px; }
+.mail table { border-collapse: collapse; margin: 0 0 14px; width: 100%; font-size: 14px; }
+.mail td { padding: 7px 8px; border-top: 1px solid var(--border-light); vertical-align: top; }
+.mail td:first-child { white-space: nowrap; font-weight: 700; width: 1%; color: var(--text-head); }
+.mail .box { margin: 0 0 14px; padding: 12px 14px; border-radius: var(--rad-md); background: var(--cream); }
+.mail .box strong { display: block; font-size: 16px; }
+.mail ul { margin: 6px 0 0; padding-left: 18px; font-size: 14px; }
+.mail .btns { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 14px; }
+.mail .fine { font-size: 12px; color: var(--text-meta); margin: 0; }
+.status { justify-self: start; font: 700 var(--fs-xs)/1.35 var(--font-ui); border-radius: var(--rad-md); padding: 3px 8px; }
+.s-ready { background: var(--status-info-bg); color: var(--navy); }
+.s-sent { background: var(--rsvp-coming-bg); color: var(--rsvp-coming-ink); }
+.s-ans { background: var(--forest); color: #fff; }
+.s-ask { background: var(--status-warning-bg); color: #6b4b0b; }
+@media (max-width: 640px) { main { padding: 16px; } .erow { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="proto" role="group" aria-label="Prototype screens"><div>
+  <span class="lbl">Prototype only · screens</span>
+  <a class="pb" href="index.html">Index</a>
+  <a class="pb" href="focus-sets.html">Focus sets</a>
+  <a class="pb" href="this-week.html">This week</a>
+  <a class="pb" href="emails.html" aria-current="page">Emails</a>
+  <a class="pb" href="family.html">Family card</a>
+</div></div>
+<header class="head"><div>
+  <div class="headMain"><p class="kicker">Advancement › Meeting plan</p><h1 class="h1">Emails for Sunday, Nov 15</h1></div>
+  <nav class="nav"><a class="btn btn-s" href="this-week.html">This week</a><button class="btn btn-p">Review and send…</button></nav>
+</div></header>
+<main id="app"></main>
+
+<script>
+/* ── Shared prototype data + the draft engine (mirrors the planned lib/station-rotation.ts; pure, no I/O). ── */
+const RANKS = ['new', 'scout', 'tenderfoot', 'second', 'first', 'star', 'life'];
+const RANK_NAME = { new: 'New scout', scout: 'Scout', tenderfoot: 'Tenderfoot', second: 'Second Class', first: 'First Class', star: 'Star', life: 'Life' };
+const RANK_CLASS = { new: 'r-new', scout: 'r-scout', tenderfoot: 'r-tenderfoot', second: 'r-second', first: 'r-first', star: 'r-star', life: 'r-life' };
+
+/* Seed groups are named for the rank the scouts are working on (Planner III's convention). First Class and up
+   without the badge always fold into the First Class group (Patrick, 2026-11-08): no Older group. */
+const SEEDS = [
+  { id: 0, name: 'Scout', cls: 'r-scout' },
+  { id: 1, name: 'Tenderfoot', cls: 'r-tenderfoot' },
+  { id: 2, name: 'Second Class', cls: 'r-second' },
+  { id: 3, name: 'First Class', cls: 'r-first' }
+];
+const seedOfRank = (r) => (r === 'new' ? 0 : r === 'scout' ? 1 : r === 'tenderfoot' ? 2 : 3);
+
+/* Climbing MB, three focus sets with a 25-minute goal each. */
+const STATIONS = [
+  { id: 'cs', set: 'Climbing MB - Safety', goal: 25, badge: 'Climbing',
+    items: [['1a', 'Hazards in climbing and rappelling'], ['1b', 'First aid for climbing injuries'], ['1c', 'When CPR is needed'], ['4', 'Weather and site safety'], ['5', 'Verbal climbing signals']] },
+  { id: 'ct', set: 'Climbing MB - Terms', goal: 25, badge: 'Climbing',
+    items: [['2', 'Leave No Trace at climbing sites'], ['3a', 'Belay, anchor, rappel and other terms'], ['3b', 'Dress for belaying and climbing'], ['8', 'Harness types and fit']] },
+  { id: 'cr', set: 'Climbing MB - Ropes & Knots', goal: 25, badge: 'Climbing',
+    items: [['6a', 'Climbing rope types and care'], ['6b', 'Lay out, inspect and coil a rope'], ['7a', 'Figure 8 on a bight'], ['7b', 'Figure 8 follow-through'], ['7c', 'Water knot'], ['7d', 'Double fisherman’s']] }
+];
+/* A focus set from another badge, to show the one-badge rule marked in place. No time goal. */
+const OTHER_SET = { id: 'fa', set: 'First aid', goal: null, badge: 'First Aid', items: [['4a', 'First aid for Tenderfoot'], ['6a', 'First aid for Second Class']] };
+
+const ADULTS = ['Paul R', 'Lisa M', 'Tom H', 'Dana W', 'Greg S', 'Nina C', 'Raj P'];
+
+/* Made-up roster. has = earned Climbing. st = hand-set progress by station: 'all' | array of done codes |
+   object code→'part'. Anyone else gets a little deterministic progress. */
+const ROSTER = [
+  { id: 1, name: 'Ava M', rank: 'new' }, { id: 2, name: 'Caleb R', rank: 'new' }, { id: 3, name: 'Dylan T', rank: 'new' },
+  { id: 4, name: 'Nora W', rank: 'new', rsvp: 'cant' }, { id: 5, name: 'Sam K', rank: 'new' },
+  { id: 6, name: 'Ezra L', rank: 'scout' }, { id: 7, name: 'Grace H', rank: 'scout', st: { cs: ['1a', '5'] } }, { id: 8, name: 'Leo D', rank: 'scout' },
+  { id: 9, name: 'Maya C', rank: 'scout' }, { id: 10, name: 'Owen F', rank: 'scout' }, { id: 11, name: 'Ruby S', rank: 'scout', st: { cs: { '1b': 'part' } } },
+  { id: 12, name: 'Ada P', rank: 'tenderfoot', st: { cr: 'all' } }, { id: 13, name: 'Eli G', rank: 'tenderfoot' }, { id: 14, name: 'Hugo S', rank: 'tenderfoot', st: { ct: ['2'], cr: { '7a': 'part' } } },
+  { id: 15, name: 'Ivy N', rank: 'tenderfoot' }, { id: 16, name: 'Jonah W', rank: 'tenderfoot' }, { id: 17, name: 'Lena R', rank: 'tenderfoot', st: { cs: ['1a', '1b', '4'] } },
+  { id: 18, name: 'Milo V', rank: 'tenderfoot' },
+  { id: 19, name: 'Clara J', rank: 'second' }, { id: 20, name: 'Felix O', rank: 'second', st: { ct: ['2', '3a', '3b'] } }, { id: 21, name: 'Iris T', rank: 'second' },
+  { id: 22, name: 'Theo M', rank: 'second', st: { cs: 'all', cr: ['6a'] } },
+  { id: 23, name: 'Wren A', rank: 'first', smcFor: 'Star' }, { id: 24, name: 'Silas K', rank: 'first', st: { cr: ['6a', '6b', '7a'] } },
+  { id: 25, name: 'Mateo D', rank: 'star' }, { id: 26, name: 'Rosa P', rank: 'life', st: { cs: 'all', ct: 'all', cr: { '7c': 'part', '7d': 'part' } } },
+  /* Climbing holders. hold = today's placement for a holder (Planner III): cit = the Citizenship group, teach = a
+     station they help teach. smcFor = needs a Scoutmaster Conference for that rank. */
+  { id: 27, name: 'Harper Q', rank: 'star', has: true, smcFor: 'Life', hold: {} },
+  { id: 28, name: 'June E', rank: 'star', has: true, hold: { teach: 'cr' } },
+  { id: 29, name: 'Gavin Y', rank: 'life', has: true, hold: {} },
+  { id: 30, name: 'Beckett L', rank: 'star', has: true, hold: { cit: true } },
+  { id: 31, name: 'Tessa V', rank: 'life', has: true, hold: { cit: true } },
+  { id: 32, name: 'Jude K', rank: 'first', has: true, hold: { cit: true } }
+];
+
+/* Scenario "Dec 13 · Climbing again": everyone from Second Class work up earned it at the first night. */
+function rosterFor(scenario) {
+  if (scenario !== 'few') return ROSTER;
+  return ROSTER.map((p) => (p.has || seedOfRank(p.rank) < 2 ? p : { ...p, has: true, st: undefined,
+    hold: p.id === 22 || p.id === 26 ? { teach: 'cs' } : p.id === 21 ? {} : { cit: true } }));
+}
+
+const hv = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) % 100; };
+
+/** 'done' | 'part' | 'todo' for one scout, station, requirement. */
+function cellState(p, st, code) {
+  const set = p.st && p.st[st.id];
+  if (set === 'all') return 'done';
+  if (Array.isArray(set)) return set.includes(code) ? 'done' : 'todo';
+  if (set && typeof set === 'object') return set[code] || 'todo';
+  if (p.st) return 'todo';
+  const odds = { new: 0, scout: 4, tenderfoot: 8, second: 12, first: 14, star: 16, life: 18 }[p.rank];
+  return hv(p.name + st.id + code) < odds ? 'done' : 'todo';
+}
+const stationDone = (p, st) => st.items.every(([c]) => cellState(p, st, c) === 'done');
+
+/**
+ * The draft. Candidates = active scouts without the badge, minus anyone unassigned. A hand move names a seed rank
+ * (not a traveling group), so a re-merge can never strand it. Seed in rank order, drop empty seeds, then while there
+ * are more groups than stations the two highest-rank groups merge (from the top, never by size). Mirrors lib/station-rotation.ts.
+ * Group g is at station (g + r) mod N in round r.
+ */
+function draft({ roster, stations, moves = {}, unassigned = new Set(), seedOf = null }) {
+  const N = stations.length;
+  // seedOf (pid → seed rank) = who rotates tonight, from the night's assignments; without it, every non-holder.
+  const cands = seedOf ? roster.filter((p) => seedOf.has(p.id)) : roster.filter((p) => !p.has && !unassigned.has(p.id));
+  if (seedOf) moves = Object.fromEntries(seedOf);
+  let groups = SEEDS.map((s) => ({ seeds: [s.id], members: cands.filter((p) => (moves[p.id] ?? seedOfRank(p.rank)) === s.id) }))
+    .filter((g) => g.members.length);
+  // Merge from the top (Patrick, 2026-11-08): the two highest-rank groups combine first, whatever the sizes.
+  // Scout and Tenderfoot stay whole; with 2 stations Tenderfoot joins the top group too.
+  if (N === 0) groups = [];
+  while (groups.length > N) {
+    const b = groups.pop(), a = groups.pop();
+    groups.push({ seeds: [...a.seeds, ...b.seeds], members: [...a.members, ...b.members] });
+  }
+  groups = groups.map((g, gi) => ({
+    ...g, idx: gi,
+    /* Groups are named by position, never by rank (Patrick, 2026-11-08); the seed ranks are a quiet subtitle. */
+    name: 'Group ' + (gi + 1),
+    seededFrom: g.seeds.map((s) => SEEDS[s].name).join(' + '),
+    members: [...g.members].sort((x, y) => x.name.localeCompare(y.name)),
+    order: stations.map((_, r) => stations[(gi + r) % N])
+  }));
+  const goals = stations.map((s) => s.goal).filter((x) => x != null);
+  const roundMin = goals.length ? Math.max(...goals) : null;
+  const rounds = stations.map((_, r) => ({
+    n: r + 1,
+    cells: groups.map((g) => g.order[r]),
+    idle: stations.filter((s) => !groups.some((g) => g.order[r] === s))
+  }));
+  const groupOf = (pid) => groups.find((g) => g.members.some((m) => m.id === pid)) || null;
+  return { groups, rounds, roundMin, total: roundMin == null ? null : roundMin * N, holders: roster.filter((p) => p.has), groupOf };
+}
+
+/* ── One night, two kinds of things: the station rotation, plus other groups and conferences (Planner III). ──
+   Each scout gets an assignment A = { rot: seed rank | null, cit: bool, smc: bool, teach: station id | null }.
+   The draft: non-holders rotate (seeded by rank); holders keep today's placement (Citizenship, teaching, or nothing).
+   Anyone who needs a Scoutmaster Conference gets it as well. A hand choice replaces the draft for that scout and is
+   marked the way Planner III marks hand moves. Being in two things is allowed and never an error. */
+const CIT = { id: 'cit', name: 'Citizenship in the Community', teacher: { name: 'Nina C', state: 'confirmed' },
+  items: [['1', 'What citizenship in the community means'], ['2a', 'Map your community'], ['2b', 'Community services'], ['3a', 'Attend a public meeting'], ['4', 'A community organization'], ['7', 'Your community’s needs']] };
+const SMC = { name: 'Scoutmaster Conference', conductor: { name: 'Greg S', state: 'asked' } };
+/* The sample's hand choices (Nov 15): Iris T moved to Citizenship instead of the rotation; Felix O rotates and
+   also joins Citizenship. Wren A's double (Group 3 + conference) comes from the draft itself. */
+const SAMPLE_HAND = { 21: { rot: null, cit: true, smc: false, teach: null }, 20: { rot: 3, cit: true, smc: false, teach: null } };
+
+function draftAssign(p) {
+  const smc = !!p.smcFor;
+  if (!p.has) return { rot: seedOfRank(p.rank), cit: false, smc, teach: null };
+  const h = p.hold || {};
+  return { rot: null, cit: !!h.cit, smc, teach: h.teach || null };
+}
+const sameA = (a, b) => a.rot === b.rot && a.cit === b.cit && a.smc === b.smc && a.teach === b.teach;
+const countA = (a) => (a.rot != null) + (a.teach != null) + a.cit + a.smc;
+
+/** The whole night: assignments, the rotation from them, Citizenship and conference lists, and the doubles. */
+function night({ roster, stations, hand = {} }) {
+  const A = new Map(roster.map((p) => [p.id, hand[p.id] || draftAssign(p)]));
+  const isHand = (pid) => !!hand[pid] && !sameA(hand[pid], draftAssign(roster.find((p) => p.id === pid)));
+  const seedOf = new Map([...A].filter(([, a]) => a.rot != null).map(([id, a]) => [id, a.rot]));
+  const rot = draft({ roster, stations, seedOf });
+  const byName = (x, y) => x.name.localeCompare(y.name);
+  const cit = roster.filter((p) => A.get(p.id).cit).sort(byName);
+  const smc = roster.filter((p) => A.get(p.id).smc).sort(byName);
+  const doubles = roster.filter((p) => countA(A.get(p.id)) > 1).sort(byName);
+  const nothing = roster.filter((p) => countA(A.get(p.id)) === 0).sort(byName);
+  const stName = (id) => (stations.find((s) => s.id === id) || {}).set || id;
+  /** Everything a scout is in tonight, as short labels: 'Group 2', 'Citizenship in the Community', … */
+  const thingsOf = (pid) => {
+    const a = A.get(pid), out = [];
+    if (a.rot != null) { const g = rot.groupOf(pid); if (g) out.push(g.name); }
+    if (a.teach) out.push('Helps teach · ' + stName(a.teach));
+    if (a.cit) out.push(CIT.name);
+    if (a.smc) out.push(SMC.name);
+    return out;
+  };
+  return { A, isHand, rot, cit, smc, doubles, nothing, thingsOf };
+}
+
+const first = (name) => name.split(' ')[0];
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+
+const N = night({ roster: ROSTER, stations: STATIONS, hand: SAMPLE_HAND });
+const D = N.rot;
+const TEACH = { cs: { name: 'Paul R', state: 'confirmed', status: ['s-ans', 'Said yes'] }, ct: { name: 'Lisa M', state: 'asked', status: ['s-sent', 'Sent · opened'] }, cr: { name: 'Tom H', state: 'planned', status: ['s-ready', 'Not sent yet'] }, cit: { name: CIT.teacher.name, state: 'confirmed', status: ['s-ans', 'Said yes'] } };
+const FAMILIES = [
+  { who: 'Ruby S', parent: 'Kim S', scouts: [11, 14], status: ['s-ready', 'Not sent yet'] },
+  { who: 'Wren A', parent: 'Liz A', scouts: [23], status: ['s-ready', 'Not sent yet'] },
+  { who: 'Felix O', parent: 'Marta O', scouts: [20], status: ['s-sent', 'Sent · opened'] },
+  { who: 'Iris T', parent: 'Dan T', scouts: [21], status: ['s-ready', 'Not sent yet'] },
+  { who: 'Beckett L', parent: 'Sue L', scouts: [30], status: ['s-ans', 'Looks good'] },
+  { who: 'Theo M', parent: 'Theo M (scout, 13+)', scouts: [22], self: true, status: ['s-sent', 'Sent'] },
+  { who: 'Ava M', parent: 'Joel M', scouts: [1], status: ['s-ans', 'Looks good'] }
+];
+const S = { tab: 'teach', pick: 'cr' };
+const pos = (st) => STATIONS.indexOf(st) + 1;
+const P = (id) => ROSTER.find((p) => p.id === id);
+
+function teacherMail(st) {
+  const t = TEACH[st.id];
+  const coming = D.rounds.map((r) => { const gi = r.cells.indexOf(st); return gi < 0 ? null : D.groups[gi]; });
+  const helpers = D.groups.flatMap((g) => g.members).filter((p) => stationDone(p, st)).map((p) => p.name);
+  return {
+    subject: `Can you teach the ${st.set} station on Sun, Nov 15?`,
+    html: `<p>Hi ${first(t.name)},</p>
+      <p>Sunday, Nov 15 is a Climbing merit badge night. Scouts rotate through ${STATIONS.length} stations, and each teacher keeps one station all evening.</p>
+      <div class="box"><strong>Station ${pos(st)} · ${esc(st.set)} · ${st.goal} minutes a round</strong>
+        <ul>${st.items.map(([c, l]) => `<li>Climbing ${c}: ${esc(l)}</li>`).join('')}</ul></div>
+      <p style="margin-bottom:4px"><b>The groups come to you:</b></p>
+      <table>${coming.map((g, r) => `<tr><td>Round ${r + 1}</td><td>${g ? `${esc(g.name)} · ${plural(g.members.length, 'scout', 'scouts')} <span style="color:var(--text-meta)">· ${esc(g.seededFrom)}</span>` : '<span style="color:var(--text-meta)">No group. A break for you.</span>'}</td></tr>`).join('')}</table>
+      ${helpers.length ? `<p>${helpers.map(esc).join(' and ')} already finished this station and could help you.</p>` : ''}
+      <div class="btns"><a class="mailBtn mailBtnP" href="#">Yes, I’ll teach it</a><a class="mailBtn mailBtnS" href="#">Not this week</a></div>
+      <p class="fine">You don’t need to sign in. Links work until 6:00 PM on Sun, Nov 15. Troop 79 can see when this email is opened.</p>`
+  };
+}
+
+/* Citizenship teacher, in today's Planner III style: the group, what it covers, who's coming. */
+function citMail() {
+  const t = TEACH.cit, dbl = N.cit.filter((p) => N.thingsOf(p.id).length > 1);
+  return {
+    subject: `Can you teach ${CIT.name} on Sun, Nov 15?`,
+    html: `<p>Hi ${first(t.name)},</p>
+      <p>Alongside the Climbing stations on Sunday, Nov 15, a ${CIT.name} merit badge group meets for the evening.</p>
+      <div class="box"><strong>${esc(CIT.name)} · ${plural(N.cit.length, 'scout', 'scouts')}</strong>
+        <ul>${CIT.items.map(([c, l]) => `<li>${c}: ${esc(l)}</li>`).join('')}</ul></div>
+      <p style="margin-bottom:4px"><b>Coming:</b> ${N.cit.map((p) => esc(p.name)).join(', ')}</p>
+      ${dbl.length ? `<p style="color:var(--text-meta);font-size:14px">${dbl.map((p) => esc(p.name) + ' is also in ' + N.thingsOf(p.id).filter((x) => x !== CIT.name).map(esc).join(' and ')).join('. ')}, so may come and go.</p>` : ''}
+      <div class="btns"><a class="mailBtn mailBtnP" href="#">Yes, I’ll teach it</a><a class="mailBtn mailBtnS" href="#">Not this week</a></div>
+      <p class="fine">You don’t need to sign in. Links work until 6:00 PM on Sun, Nov 15. Troop 79 can see when this email is opened.</p>`
+  };
+}
+
+/* One block per scout: the main thing, then quiet "Also:" lines for anything else. */
+function familyMail(f) {
+  const kids = f.scouts.map(P);
+  const names = kids.map((k) => first(k.name)).join(' and ');
+  const block = (k) => {
+    const a = N.A.get(k.id), g = a.rot != null ? D.groupOf(k.id) : null, who = f.self ? 'You’re' : esc(first(k.name)) + ' is';
+    const also = [];
+    let main;
+    if (g) main = `<strong>${esc(first(k.name))} · ${esc(g.name)} · Stations</strong>
+      <ul style="list-style:none;padding:0">${g.order.map((st, r) => `<li>Round ${r + 1} · ${esc(st.set)} · ${st.goal} min${stationDone(k, st) ? ' <span style="color:var(--forest);font-weight:700">· already done, could help</span>' : ''}</li>`).join('')}</ul>`;
+    else if (a.teach) main = `<strong>${who} helping teach ${esc(STATIONS.find((s) => s.id === a.teach).set)}</strong>`;
+    else if (a.cit) main = `<strong>${who} in the ${esc(CIT.name)} merit badge group, with ${esc(CIT.teacher.name)}</strong>`;
+    else if (a.smc) main = `<strong>${who} having a ${SMC.name} for ${esc(k.smcFor)}, with ${esc(SMC.conductor.name)}</strong>`;
+    if (a.cit && (g || a.teach)) also.push(`${CIT.name} with ${CIT.teacher.name}`);
+    if (a.smc && main && !main.includes(SMC.name)) also.push(`${SMC.name} with ${SMC.conductor.name}`);
+    return `<div class="box">${main}${also.map((x) => `<div style="margin-top:6px;font-size:14px"><b>Also:</b> ${esc(x)}</div>`).join('')}</div>`;
+  };
+  const anyRot = kids.some((k) => N.A.get(k.id).rot != null);
+  return {
+    subject: `Troop meeting Sun, Nov 15: ${f.self ? 'your' : names + '’s'} plan`,
+    html: `<p>Hi ${esc(first(f.parent))},</p>
+      <p>${anyRot ? `Sunday, Nov 15 is a Climbing merit badge night. Scouts who haven’t earned it move through three stations with a group, ${D.roundMin} minutes each.` : `Here’s what’s planned at the troop meeting on Sunday, Nov 15.`}</p>
+      ${kids.map(block).join('')}
+      <div class="btns"><a class="mailBtn mailBtnP" href="family.html">This plan looks good</a><a class="mailBtn mailBtnS" href="family.html">Ask for something else</a><a class="mailBtn mailBtnS" href="family.html">Can’t come</a></div>
+      <p class="fine">You don’t need to sign in. Plans can change before Sunday, and we’ll email you if a group changes. Troop 79 can see when this email is opened.</p>`
+  };
+}
+
+function render() {
+  const teach = S.tab === 'teach';
+  const rows = teach
+    ? [...STATIONS.map((st) => ({ k: st.id, who: TEACH[st.id].name, what: `Station ${pos(st)} · ${st.set}`, sub: `${st.goal} min · ${D.groups.length} groups`, status: TEACH[st.id].status })),
+       { k: 'cit', who: TEACH.cit.name, what: CIT.name, sub: `Merit badge group · ${plural(N.cit.length, 'scout', 'scouts')}`, status: TEACH.cit.status }]
+    : FAMILIES.map((f, i) => ({ k: 'f' + i, who: f.who, what: f.scouts.map(P).map((k) => first(k.name) + ' · ' + N.thingsOf(k.id).join(' + ')).join(', '), sub: 'To ' + f.parent, status: f.status }));
+  const sel = rows.find((r) => r.k === S.pick) || rows[0];
+  const mail = teach ? (sel.k === 'cit' ? citMail() : teacherMail(STATIONS.find((s) => s.id === sel.k))) : familyMail(FAMILIES[Number(sel.k.slice(1))]);
+  document.getElementById('app').innerHTML = `
+  <section class="card list" aria-label="Emails">
+    <div class="tabs" role="tablist"><button role="tab" data-act="tab" data-v="teach" aria-selected="${teach}">Teachers · ${STATIONS.length + 1}</button><button role="tab" data-act="tab" data-v="fam" aria-selected="${!teach}">Families · ${FAMILIES.length} of 26</button></div>
+    <ul class="rows">${rows.map((r) => `<li><button class="erow" data-act="pick" data-v="${r.k}" aria-current="${r === sel}">
+      <span class="chip ${teach ? '' : RANK_CLASS[ROSTER.find((p) => p.name === r.who).rank]}" style="${teach ? 'background:#fff;color:var(--navy);box-shadow:inset 0 0 0 1px var(--navy)' : ''};justify-self:start">${esc(r.who)}</span>
+      <span class="what">${esc(r.what)}<small>${esc(r.sub)}</small></span>
+      <span class="status ${r.status[0]}">${r.status[1]}</span></button></li>`).join('')}</ul>
+  </section>
+  <aside class="card prev" aria-label="Email preview">
+    <div class="pvHead"><h2 class="cardTitle" style="font-size:var(--fs-md)">Preview</h2><span class="meta">${esc(sel.who)}</span></div>
+    <div class="pvBody"><div class="meta">Subject</div><div class="subj">${esc(mail.subject)}</div><div class="mail">${mail.html}</div></div>
+  </aside>`;
+}
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  if (el.dataset.act === 'tab') { S.tab = el.dataset.v; S.pick = S.tab === 'teach' ? 'cr' : 'f0'; }
+  if (el.dataset.act === 'pick') S.pick = el.dataset.v;
+  render();
+});
+render();
+</script>
+</body>
+</html>

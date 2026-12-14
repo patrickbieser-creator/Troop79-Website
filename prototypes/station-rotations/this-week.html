@@ -1,0 +1,840 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stations · This week</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* Station rotations prototype: tokens copied from next-app/src/app/globals.css (public design system) and
+   the Planner III prototypes (prototypes/meeting-plan-III). Light theme only. */
+:root {
+  --navy: #1e3a4a; --navy-mid: #2a4f63; --navy-light: #3a6478;
+  --forest: #3d5a3e; --forest-light: #527554;
+  --khaki: #c4a882; --khaki-light: #ddd0bb; --bark: #8b6914;
+  --cream: #faf6ef; --newsprint: #f4efe6; --warm-white: #ffffff;
+  --text-head: #1a1a1a; --text-body: #363636; --text-meta: #787060;
+  --border-light: #e2d9cc; --border-mid: #c8bfaf; --rule: #e4d9c4;
+  --shadow-card: 0 1px 4px rgba(30,58,74,.08), 0 2px 12px rgba(30,58,74,.06);
+  --shadow-hover: 0 4px 20px rgba(30,58,74,.14);
+  --fs-2xs: 11px; --fs-xs: 12px; --fs-sm: 13px; --fs-md: 15px; --fs-lg: 17px; --fs-xl: 20px; --fs-2xl: 26px;
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 20px; --sp-6: 24px; --sp-7: 28px; --sp-8: 32px;
+  --rad-sm: 2px; --rad-md: 4px; --rad-lg: 8px; --rad-pill: 999px;
+  --status-danger: #8c3b3b; --status-danger-bg: #fbf0ee;
+  --status-success: var(--forest); --status-success-bg: #eef2ee;
+  --status-warning: var(--bark); --status-warning-bg: #fdf6e3;
+  --status-info-bg: #e8eef2;
+  --rank-new-bg: #ffffff; --rank-new-ink: #3a3f47; --rank-new-ring: #9ba1aa;
+  --rank-scout-bg: #eaf1f6; --rank-scout-ink: #274d69;
+  --rank-tenderfoot-bg: #d6efef; --rank-tenderfoot-ink: #186e72;
+  --rank-second-bg: #eef5eb; --rank-second-ink: #2c5a27;
+  --rank-first-bg: #f8f0dc; --rank-first-ink: #6b4b0b;
+  --rank-star-bg: #ece0f0; --rank-star-ink: #6b3f7a;
+  --rank-life-bg: #e6e6ea; --rank-life-ink: #4a4a5a;
+  --rank-mb-group-bg: #f0eeea; --rank-mb-group-ink: #46413a;
+  --rsvp-coming-bg: #e3eee5; --rsvp-coming-ink: #2e6038;
+  --gap-row-bg: #f8ebe4;
+  --check-done: #4f8a4a;
+  /* Station tones: one quiet tint per station position, so a station reads the same in the order list and the grid. */
+  --st1-bg: #eaf1f6; --st1-ink: #274d69; --st1-edge: #6f95b3;
+  --st2-bg: #f8f0dc; --st2-ink: #6b4b0b; --st2-edge: #c19a3f;
+  --st3-bg: #eef5eb; --st3-ink: #2c5a27; --st3-edge: #6f9a60;
+  --st4-bg: #ece0f0; --st4-ink: #6b3f7a; --st4-edge: #9d7aab;
+  --font-ui: 'Open Sans', Arial, sans-serif;
+  --font-display: 'Playfair Display', Georgia, serif;
+  --font-body: Lora, Georgia, serif;
+  --focus-ring: 2px solid var(--navy-light);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--newsprint); font-family: var(--font-ui); color: var(--text-body); }
+a { color: var(--navy); }
+a:hover { color: var(--forest); }
+button, input, textarea, select { font-family: inherit; }
+button:disabled { opacity: .55; cursor: default; }
+:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* prototype-only scenario bar (the Family.dc.html pattern) */
+.proto { background: var(--status-warning-bg); border-bottom: 1px dashed #a98020; }
+.proto > div { max-width: 1400px; margin: 0 auto; padding: 8px 28px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.proto .lbl { font-size: var(--fs-xs); font-weight: 700; color: #6b500c; margin-right: 4px; }
+.proto button, .proto a.pb { min-height: 34px; padding: 0 12px; border: 1px solid #c8bfaf; border-radius: var(--rad-pill); background: #fff; color: var(--navy); font-size: var(--fs-sm); font-weight: 600; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
+.proto button[aria-pressed="true"], .proto a.pb[aria-current="page"] { background: var(--navy); border-color: var(--navy); color: #fff; }
+
+/* planner header */
+.head { background: var(--warm-white); border-bottom: 1px solid var(--border-light); }
+.head > div { max-width: 1400px; margin: 0 auto; padding: 18px 28px 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
+.kicker { margin: 0; font: 700 var(--fs-2xs)/1.4 var(--font-ui); color: var(--text-meta); }
+.h1 { margin: 2px 0 0; font: 700 var(--fs-xl)/1.25 var(--font-ui); color: var(--navy); }
+.headMain { flex: 1 1 420px; min-width: 0; max-width: 100%; }
+.nav { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+/* buttons (public Button: primary forest, secondary outlined, ghost) */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 6px 16px; border-radius: var(--rad-md); font: 600 var(--fs-md)/1.2 var(--font-ui); cursor: pointer; text-decoration: none; white-space: nowrap; }
+.btn-p { background: var(--forest); color: #fff; border: 0; }
+.btn-p:hover { background: var(--forest-light); color: #fff; }
+.btn-s { background: #fff; color: var(--navy); border: 1px solid var(--border-mid); }
+.btn-s:hover { border-color: var(--forest); color: var(--forest); }
+.btn-sm { min-height: 32px; padding: 4px 12px; font-size: var(--fs-sm); }
+.ghost { background: none; border: 0; padding: 6px 2px; min-height: 32px; color: var(--navy); font: 600 var(--fs-sm)/1.2 var(--font-ui); cursor: pointer; }
+.ghost:hover { color: var(--forest); text-decoration: underline; text-underline-offset: 2px; }
+.danger-ghost { background: none; border: 0; padding: 6px 2px; min-height: 32px; color: var(--status-danger); font: 600 var(--fs-sm)/1.2 var(--font-ui); cursor: pointer; }
+.danger-ghost:hover { text-decoration: underline; }
+
+/* cards */
+.card { background: var(--warm-white); border-radius: var(--rad-lg); box-shadow: var(--shadow-card); }
+.cardPad { padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; }
+.titleLine { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.titleLine .end { margin-left: auto; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.cardTitle { margin: 0; font: 700 var(--fs-lg)/1.3 var(--font-ui); color: var(--text-head); }
+.meta { font: var(--fs-sm)/1.45 var(--font-ui); color: var(--text-meta); }
+.num { font-variant-numeric: tabular-nums; }
+
+/* segmented control (this-week .seg) */
+.seg { display: inline-flex; border: 1px solid var(--border-mid); border-radius: var(--rad-md); overflow: hidden; }
+.seg button { min-height: 36px; padding: 0 14px; border: 0; border-right: 1px solid var(--border-light); background: #fff; color: var(--navy); font: 600 var(--fs-sm)/1 var(--font-ui); cursor: pointer; }
+.seg button:last-child { border-right: 0; }
+.seg button[aria-checked="true"] { background: var(--navy); color: #fff; }
+
+/* rank chips: the rank the scout HOLDS */
+.chip { display: inline-flex; align-items: center; min-height: 26px; padding: 2px 10px; border: 0; border-radius: var(--rad-md); font: 700 13.5px/1.2 var(--font-ui); white-space: nowrap; cursor: pointer; }
+.chip:hover { text-decoration: underline; text-underline-offset: 2px; }
+.r-new { background: var(--rank-new-bg); color: var(--rank-new-ink); box-shadow: inset 0 0 0 1px var(--rank-new-ring); }
+.r-scout { background: var(--rank-scout-bg); color: var(--rank-scout-ink); }
+.r-tenderfoot { background: var(--rank-tenderfoot-bg); color: var(--rank-tenderfoot-ink); }
+.r-second { background: var(--rank-second-bg); color: var(--rank-second-ink); }
+.r-first { background: var(--rank-first-bg); color: var(--rank-first-ink); }
+.r-star { background: var(--rank-star-bg); color: var(--rank-star-ink); }
+.r-life { background: var(--rank-life-bg); color: var(--rank-life-ink); }
+
+/* station tones */
+.st1 { --tone-bg: var(--st1-bg); --tone-ink: var(--st1-ink); --tone-edge: var(--st1-edge); }
+.st2 { --tone-bg: var(--st2-bg); --tone-ink: var(--st2-ink); --tone-edge: var(--st2-edge); }
+.st3 { --tone-bg: var(--st3-bg); --tone-ink: var(--st3-ink); --tone-edge: var(--st3-edge); }
+.st4 { --tone-bg: var(--st4-bg); --tone-ink: var(--st4-ink); --tone-edge: var(--st4-edge); }
+
+/* planned / asked / confirmed / changed / said no (this-week .stName + .st-*) */
+.stName { display: inline-flex; align-items: baseline; min-height: 26px; padding: 2px 10px; border: 1px solid var(--border-mid); border-radius: var(--rad-pill); background: #fff; color: var(--text-head); font: 600 var(--fs-sm)/1.4 var(--font-ui); white-space: nowrap; }
+.stWord { white-space: pre; font-weight: 400; font-size: var(--fs-xs); color: var(--text-meta); }
+.st-asked { border-style: dashed; border-color: var(--navy); }
+.st-confirmed { border-color: var(--status-success); background: var(--status-success); color: #fff; }
+.st-confirmed .stWord { color: rgba(255,255,255,.85); }
+.st-changed { border-color: var(--status-warning); background: var(--status-warning-bg); }
+.st-said_no { border-color: var(--status-danger); background: var(--status-danger-bg); color: var(--status-danger); }
+
+/* checklist cells (this-week .check / .checkDone / .checkPart) */
+.check { display: inline-block; width: 22px; height: 22px; border: 1px solid var(--text-meta); border-radius: var(--rad-sm); background: #fff; vertical-align: middle; }
+.check.done { border-color: var(--check-done); background: var(--check-done); }
+.check.part { border-color: var(--check-done); background: linear-gradient(to bottom right, #fff 50%, var(--check-done) 50%); }
+
+/* problems marked in place */
+.bad { border-color: var(--status-danger) !important; box-shadow: 0 0 0 1px var(--status-danger); }
+.badNote { margin: 0; padding: 8px 12px; border: 1px solid var(--status-danger); border-radius: var(--rad-md); background: var(--status-danger-bg); color: var(--status-danger); font: 600 var(--fs-sm)/1.4 var(--font-ui); }
+
+/* email preview frame (Emails.dc.html) */
+.mail { background: #fff; border: 1px solid var(--border-light); border-radius: var(--rad-md); padding: 18px 20px; font: 15px/1.6 var(--font-ui); color: var(--text-head); }
+.mailBtn { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: var(--rad-md); font: 700 var(--fs-sm)/1 var(--font-ui); text-decoration: none; }
+.mailBtnP { background: var(--forest); color: #fff; }
+.mailBtnS { background: #fff; color: var(--navy); border: 1px solid var(--border-mid); }
+
+@media (max-width: 640px) {
+  .head > div, .proto > div { padding-left: 16px; padding-right: 16px; }
+}
+
+main { max-width: 1400px; margin: 0 auto; padding: 22px 28px 56px; display: flex; flex-direction: column; gap: 18px; }
+.row2 { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
+.row2 > .narrow { flex: 1 1 420px; max-width: min(520px, 100%); min-width: 0; }
+.row2 > .wide { flex: 999 1 520px; max-width: 100%; min-width: 0; }
+.row2 > * { max-width: 100%; }
+
+/* focus chips + picker (This Week.dc.html) */
+.focusRow { position: relative; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pick { display: inline-flex; align-items: center; gap: 4px; min-height: 40px; padding: 0 4px 0 14px; border: 1px solid var(--border-mid); border-radius: var(--rad-md); background: var(--status-info-bg); color: var(--navy); font: 700 var(--fs-sm)/1.2 var(--font-ui); }
+.x { width: 32px; height: 32px; border: 0; border-radius: var(--rad-md); background: transparent; color: inherit; font: 700 var(--fs-lg)/1 var(--font-ui); cursor: pointer; }
+.x:hover { background: #fff; }
+.pop { position: absolute; z-index: 30; top: 48px; left: 0; width: min(520px, 100%); background: #fff; border: 1px solid var(--border-light); border-radius: var(--rad-lg); box-shadow: var(--shadow-hover); }
+.popItem { display: flex; align-items: center; gap: 12px; padding: 8px 14px; border-bottom: 1px solid var(--border-light); }
+.popItem:last-child { border-bottom: 0; }
+.popName { font: 700 var(--fs-sm)/1.3 var(--font-ui); color: var(--text-head); }
+.popMeta { font: var(--fs-xs)/1.4 var(--font-ui); color: var(--text-meta); }
+.toggleBtn { min-width: 84px; min-height: 32px; padding: 0 10px; border: 1px solid var(--border-mid); border-radius: var(--rad-md); background: #fff; color: var(--navy); font: 700 var(--fs-xs)/1 var(--font-ui); cursor: pointer; }
+.toggleBtn[aria-pressed="true"] { background: var(--forest); border-color: var(--forest); color: #fff; }
+
+/* station order list */
+.stList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.stRow { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 4px 12px; align-items: start; padding: 10px 0; border-top: 1px solid var(--border-light); background: #fff; }
+.stRow:first-child { border-top: 0; }
+.stRow.bad { border-radius: var(--rad-md); padding: 10px 8px; }
+.stRow.dragging { opacity: .5; }
+.stRow.over { box-shadow: inset 0 2px 0 var(--navy); }
+.stNum { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; background: var(--navy); color: #fff; font: 700 var(--fs-sm)/1 var(--font-ui); margin-top: 1px; }
+.stNum.off { background: var(--border-mid); }
+.stMain { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.stTitle { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.stTitle strong { font: 700 var(--fs-md)/1.3 var(--font-ui); color: var(--text-head); }
+.helpers { font: var(--fs-xs)/1.4 var(--font-ui); color: var(--forest); }
+.teachLine { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; position: relative; }
+.teachBtn { all: unset; cursor: pointer; border-radius: var(--rad-pill); }
+.teachBtn:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+.noTeacher { min-height: 30px; padding: 0 12px; border: 1px solid #c19a3f; border-radius: var(--rad-md); background: var(--status-warning-bg); color: #6b4b0b; font: 700 var(--fs-xs)/1 var(--font-ui); cursor: pointer; }
+.moveBtns { display: flex; gap: 2px; }
+.mv { width: 32px; height: 32px; border: 1px solid var(--border-light); border-radius: var(--rad-md); background: #fff; color: var(--navy); font: 700 14px/1 var(--font-ui); cursor: pointer; }
+.mv:hover:not(:disabled) { border-color: var(--navy); }
+.grip { cursor: grab; color: var(--text-meta); font-size: 14px; user-select: none; padding: 6px 2px; }
+.teachPop { position: absolute; z-index: 30; top: 32px; left: 0; width: 220px; background: #fff; border: 1px solid var(--border-light); border-radius: var(--rad-lg); box-shadow: var(--shadow-hover); padding: 4px 0; }
+.teachPop button { display: block; width: 100%; min-height: 32px; padding: 4px 14px; border: 0; background: transparent; text-align: left; font: var(--fs-sm)/1.3 var(--font-ui); color: var(--text-head); cursor: pointer; }
+.teachPop button:hover, .teachPop button:focus-visible { background: var(--status-info-bg); outline: none; }
+.teachPop .cur { font-weight: 700; }
+
+/* rotation grid */
+.rot { width: 100%; border-collapse: separate; border-spacing: 4px; font: var(--fs-sm)/1.3 var(--font-ui); }
+.rot th { font: 700 var(--fs-xs)/1.3 var(--font-ui); color: var(--text-meta); text-align: left; padding: 2px 6px; vertical-align: bottom; }
+.rot thead th .gName { display: block; font-size: var(--fs-sm); color: var(--text-head); }
+.rot thead th .gSub { display: block; font-weight: 400; color: var(--text-meta); }
+.gSub2 { font: var(--fs-xs)/1.4 var(--font-ui); color: var(--text-meta); }
+/* Phones: one block per group instead of a sideways-scrolling grid. */
+.rotStack { display: none; list-style: none; margin: 0; padding: 0; flex-direction: column; gap: 10px; }
+.rotStack > li { border: 1px solid var(--border-light); border-radius: var(--rad-md); padding: 10px 12px; }
+.rotStack h3 { margin: 0 0 6px; font: 700 var(--fs-md)/1.3 var(--font-ui); color: var(--text-head); display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: baseline; }
+.rotStack ol { list-style: none; margin: 0; padding: 0; }
+.rotStack ol li { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 8px; padding: 5px 0; border-top: 1px solid var(--border-light); font: var(--fs-sm)/1.35 var(--font-ui); color: var(--text-head); }
+.rotStack ol li:first-child { border-top: 0; }
+.rotStack ol li > span:first-child { color: var(--text-meta); }
+.rotStack .idleBlock { background: var(--cream); border-style: dashed; }
+@media (max-width: 640px) { .rotWide { display: none; } .rotStack { display: flex; } }
+.rot tbody th { white-space: nowrap; color: var(--text-head); font-size: var(--fs-sm); }
+.rot tbody th span { display: block; font-weight: 400; color: var(--text-meta); font-size: var(--fs-xs); }
+.rot td { padding: 8px 10px; border: 1px solid var(--border-light); border-radius: var(--rad-md); background: #fff; color: var(--text-head); font-weight: 600; white-space: nowrap; }
+.rot td .n { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; margin-right: 6px; border-radius: 50%; background: var(--navy); color: #fff; font: 700 var(--fs-2xs)/1 var(--font-ui); vertical-align: 1px; }
+.rot td.idle { background: var(--cream); border-style: dashed; color: var(--text-meta); font-weight: 400; }
+.rot td.idle .n { background: var(--border-mid); }
+.total { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; padding-top: 10px; border-top: 1px solid var(--border-light); }
+.total strong { font: 700 var(--fs-lg)/1.2 var(--font-ui); color: var(--text-head); }
+
+/* group checklists */
+.gHead { background: var(--status-info-bg); color: var(--navy); padding: 10px 16px; border-bottom: 2px solid rgba(0,0,0,.12); display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; border-radius: var(--rad-lg) var(--rad-lg) 0 0; }
+.gHead h3 { margin: 0; font: 700 var(--fs-md)/1.3 var(--font-ui); }
+.gHead .cnt { margin-left: auto; font: 700 var(--fs-sm)/1 var(--font-ui); }
+.scroll { overflow-x: auto; padding: 6px 12px 10px; }
+.ck { border-collapse: separate; border-spacing: 0 2px; font: var(--fs-sm)/1.3 var(--font-ui); min-width: 100%; }
+.ck th { padding: 4px 2px; font: 700 var(--fs-xs)/1.2 var(--font-ui); color: var(--text-meta); text-align: center; white-space: nowrap; }
+.ck th.stH { color: var(--text-head); text-align: left; padding-left: 8px; }
+.ck th.stH .n { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; margin-right: 5px; border-radius: 50%; background: var(--navy); color: #fff; font-size: 10px; }
+.ck .nameCol { width: 170px; min-width: 140px; text-align: left; padding: 3px 8px 3px 4px; }
+.ck .noteCol { min-width: 170px; text-align: left; padding: 3px 10px 3px 14px; color: var(--text-meta); font-weight: 400; }
+.ck td.c { width: 30px; min-width: 30px; text-align: center; padding: 2px; }
+.ck .sep { border-left: 1px solid var(--border-light); padding-left: 8px !important; }
+.ck tr.cant .chip { opacity: .6; }
+.helpTag { display: inline-block; padding: 1px 8px; border-radius: var(--rad-pill); background: var(--rsvp-coming-bg); color: var(--rsvp-coming-ink); font: 700 var(--fs-xs)/1.5 var(--font-ui); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font: var(--fs-xs)/1.4 var(--font-ui); color: var(--text-meta); align-items: center; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend .check { width: 16px; height: 16px; }
+
+/* holders and unassigned */
+.hList { list-style: none; margin: 0; padding: 0; }
+.hRow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 40px; padding: 4px 8px; border-top: 1px solid var(--border-light); }
+.hRow:first-child { border-top: 0; }
+.hRow .what { flex: 1 1 160px; font: var(--fs-sm)/1.4 var(--font-ui); color: var(--text-body); }
+.hRow.gap { background: var(--gap-row-bg); border-radius: var(--rad-md); border-top-color: transparent; }
+.hRow.gap .what { color: var(--status-danger); font-weight: 700; }
+
+.offCard { padding: 28px 20px; text-align: center; color: var(--text-meta); font-size: var(--fs-sm); border: 1px dashed var(--border-mid); border-radius: var(--rad-lg); background: #fff; }
+.flash { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: var(--rad-lg); background: var(--status-success-bg); color: var(--forest); font: 600 var(--fs-sm)/1.4 var(--font-ui); }
+
+/* drawer (_components/drawer.module.css) */
+dialog.drawer { width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border: 0; background: transparent; }
+dialog.drawer::backdrop { background: color-mix(in srgb, var(--navy) 38%, transparent); }
+.panel { display: flex; flex-direction: column; width: min(440px, 100%); height: 100%; margin-left: auto; background: #fff; border-radius: var(--rad-lg) 0 0 var(--rad-lg); box-shadow: var(--shadow-hover); }
+.dHead { display: flex; align-items: flex-start; gap: 12px; padding: 20px 20px 16px; border-bottom: 1px solid var(--border-light); }
+.dHead > div { flex: 1; min-width: 0; }
+.dEyebrow { margin: 0; font: 700 var(--fs-xs)/1.4 var(--font-ui); color: var(--text-meta); }
+.dTitle { margin: 4px 0 0; font: 700 var(--fs-2xl)/1.2 var(--font-ui); color: var(--navy); }
+.dClose { flex: none; width: 44px; height: 44px; border: 1px solid var(--border-mid); border-radius: var(--rad-md); background: #fff; font: var(--fs-lg)/1 var(--font-ui); cursor: pointer; }
+.dBody { flex: 1; overflow-y: auto; padding: 16px 20px; display: flex; flex-direction: column; gap: 6px; }
+.dLabel { margin: 12px 0 6px; font: 700 var(--fs-md)/1.3 var(--font-ui); color: var(--text-head); }
+.dLabel:first-child { margin-top: 0; }
+.placeNow { margin: 0; font: 600 var(--fs-md)/1.4 var(--font-ui); color: var(--text-head); }
+.optList { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.opt { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 50px; padding: 8px 12px; border: 1px solid var(--border-light); border-radius: var(--rad-md); background: #fff; text-align: left; cursor: pointer; font: var(--fs-sm)/1.3 var(--font-ui); color: var(--text-head); }
+.opt[aria-current="true"] { border-color: var(--forest); background: var(--status-success-bg); }
+.opt .tick { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--border-mid); display: inline-flex; align-items: center; justify-content: center; font: 700 12px/1 var(--font-ui); color: #fff; }
+.opt[aria-current="true"] .tick { background: var(--forest); border-color: var(--forest); }
+.opt b { display: block; font-size: var(--fs-md); }
+.opt small { color: var(--text-meta); font-size: var(--fs-xs); }
+.dNote { margin: 0; padding: 8px 12px; border-radius: var(--rad-md); background: var(--status-success-bg); font: var(--fs-sm)/1.4 var(--font-ui); color: var(--forest); }
+.dHint { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--border-light); font: var(--fs-sm)/1.5 var(--font-ui); color: var(--text-meta); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.dFoot { padding: 12px 20px 16px; border-top: 1px solid var(--border-light); display: flex; align-items: center; gap: 12px; }
+
+/* one night, two kinds of things */
+.other { display: flex; flex-direction: column; gap: 14px; }
+.secHead { padding: 6px 2px 0; border-top: 2px solid var(--border-light); padding-top: 14px; }
+.secHead .cardTitle { font-size: var(--fs-xl); color: var(--navy); }
+.mbHead { background: var(--rank-mb-group-bg) !important; color: var(--rank-mb-group-ink) !important; }
+.also { color: var(--text-meta); }
+.handTag { display: inline-block; padding: 0 7px; border: 1px dashed var(--navy); border-radius: var(--rad-pill); color: var(--navy); font: 600 var(--fs-2xs)/1.6 var(--font-ui); }
+.linkName { all: unset; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.linkName:focus-visible { outline: var(--focus-ring); }
+.noteInline { font: var(--fs-xs)/1.4 var(--font-ui); color: var(--text-meta); }
+/* "2 double-assigned": a quiet count that lists who on click. Never red, never blocking. */
+.dblBtn { min-height: 30px; padding: 0 12px; border: 1px solid var(--border-mid); border-radius: var(--rad-pill); background: #fff; color: var(--text-body); font: 600 var(--fs-xs)/1 var(--font-ui); cursor: pointer; }
+.dblBtn[aria-expanded="true"] { border-color: var(--navy); color: var(--navy); }
+.dblList { list-style: none; margin: 0; padding: 10px 14px; background: #fff; border-radius: var(--rad-lg); box-shadow: var(--shadow-card); display: grid; gap: 6px; }
+.dblList li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font: var(--fs-sm)/1.4 var(--font-ui); color: var(--text-body); }
+
+@media (max-width: 640px) {
+  main { padding: 16px; }
+  .stRow { grid-template-columns: 30px minmax(0, 1fr); }
+  .stRow .moveBtns { grid-column: 2; }
+  .grip { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="proto" role="group" aria-label="Prototype scenarios"><div id="proto"></div></div>
+<header class="head"><div id="head"></div></header>
+<main id="main"></main>
+<dialog class="drawer" id="drawer" aria-labelledby="dTitle"><div class="panel" id="panel"></div></dialog>
+
+<script>
+/* ── Shared prototype data + the draft engine (mirrors the planned lib/station-rotation.ts; pure, no I/O). ── */
+const RANKS = ['new', 'scout', 'tenderfoot', 'second', 'first', 'star', 'life'];
+const RANK_NAME = { new: 'New scout', scout: 'Scout', tenderfoot: 'Tenderfoot', second: 'Second Class', first: 'First Class', star: 'Star', life: 'Life' };
+const RANK_CLASS = { new: 'r-new', scout: 'r-scout', tenderfoot: 'r-tenderfoot', second: 'r-second', first: 'r-first', star: 'r-star', life: 'r-life' };
+
+/* Seed groups are named for the rank the scouts are working on (Planner III's convention). First Class and up
+   without the badge always fold into the First Class group (Patrick, 2026-11-08): no Older group. */
+const SEEDS = [
+  { id: 0, name: 'Scout', cls: 'r-scout' },
+  { id: 1, name: 'Tenderfoot', cls: 'r-tenderfoot' },
+  { id: 2, name: 'Second Class', cls: 'r-second' },
+  { id: 3, name: 'First Class', cls: 'r-first' }
+];
+const seedOfRank = (r) => (r === 'new' ? 0 : r === 'scout' ? 1 : r === 'tenderfoot' ? 2 : 3);
+
+/* Climbing MB, three focus sets with a 25-minute goal each. */
+const STATIONS = [
+  { id: 'cs', set: 'Climbing MB - Safety', goal: 25, badge: 'Climbing',
+    items: [['1a', 'Hazards in climbing and rappelling'], ['1b', 'First aid for climbing injuries'], ['1c', 'When CPR is needed'], ['4', 'Weather and site safety'], ['5', 'Verbal climbing signals']] },
+  { id: 'ct', set: 'Climbing MB - Terms', goal: 25, badge: 'Climbing',
+    items: [['2', 'Leave No Trace at climbing sites'], ['3a', 'Belay, anchor, rappel and other terms'], ['3b', 'Dress for belaying and climbing'], ['8', 'Harness types and fit']] },
+  { id: 'cr', set: 'Climbing MB - Ropes & Knots', goal: 25, badge: 'Climbing',
+    items: [['6a', 'Climbing rope types and care'], ['6b', 'Lay out, inspect and coil a rope'], ['7a', 'Figure 8 on a bight'], ['7b', 'Figure 8 follow-through'], ['7c', 'Water knot'], ['7d', 'Double fisherman’s']] }
+];
+/* A focus set from another badge, to show the one-badge rule marked in place. No time goal. */
+const OTHER_SET = { id: 'fa', set: 'First aid', goal: null, badge: 'First Aid', items: [['4a', 'First aid for Tenderfoot'], ['6a', 'First aid for Second Class']] };
+
+const ADULTS = ['Paul R', 'Lisa M', 'Tom H', 'Dana W', 'Greg S', 'Nina C', 'Raj P'];
+
+/* Made-up roster. has = earned Climbing. st = hand-set progress by station: 'all' | array of done codes |
+   object code→'part'. Anyone else gets a little deterministic progress. */
+const ROSTER = [
+  { id: 1, name: 'Ava M', rank: 'new' }, { id: 2, name: 'Caleb R', rank: 'new' }, { id: 3, name: 'Dylan T', rank: 'new' },
+  { id: 4, name: 'Nora W', rank: 'new', rsvp: 'cant' }, { id: 5, name: 'Sam K', rank: 'new' },
+  { id: 6, name: 'Ezra L', rank: 'scout' }, { id: 7, name: 'Grace H', rank: 'scout', st: { cs: ['1a', '5'] } }, { id: 8, name: 'Leo D', rank: 'scout' },
+  { id: 9, name: 'Maya C', rank: 'scout' }, { id: 10, name: 'Owen F', rank: 'scout' }, { id: 11, name: 'Ruby S', rank: 'scout', st: { cs: { '1b': 'part' } } },
+  { id: 12, name: 'Ada P', rank: 'tenderfoot', st: { cr: 'all' } }, { id: 13, name: 'Eli G', rank: 'tenderfoot' }, { id: 14, name: 'Hugo S', rank: 'tenderfoot', st: { ct: ['2'], cr: { '7a': 'part' } } },
+  { id: 15, name: 'Ivy N', rank: 'tenderfoot' }, { id: 16, name: 'Jonah W', rank: 'tenderfoot' }, { id: 17, name: 'Lena R', rank: 'tenderfoot', st: { cs: ['1a', '1b', '4'] } },
+  { id: 18, name: 'Milo V', rank: 'tenderfoot' },
+  { id: 19, name: 'Clara J', rank: 'second' }, { id: 20, name: 'Felix O', rank: 'second', st: { ct: ['2', '3a', '3b'] } }, { id: 21, name: 'Iris T', rank: 'second' },
+  { id: 22, name: 'Theo M', rank: 'second', st: { cs: 'all', cr: ['6a'] } },
+  { id: 23, name: 'Wren A', rank: 'first', smcFor: 'Star' }, { id: 24, name: 'Silas K', rank: 'first', st: { cr: ['6a', '6b', '7a'] } },
+  { id: 25, name: 'Mateo D', rank: 'star' }, { id: 26, name: 'Rosa P', rank: 'life', st: { cs: 'all', ct: 'all', cr: { '7c': 'part', '7d': 'part' } } },
+  /* Climbing holders. hold = today's placement for a holder (Planner III): cit = the Citizenship group, teach = a
+     station they help teach. smcFor = needs a Scoutmaster Conference for that rank. */
+  { id: 27, name: 'Harper Q', rank: 'star', has: true, smcFor: 'Life', hold: {} },
+  { id: 28, name: 'June E', rank: 'star', has: true, hold: { teach: 'cr' } },
+  { id: 29, name: 'Gavin Y', rank: 'life', has: true, hold: {} },
+  { id: 30, name: 'Beckett L', rank: 'star', has: true, hold: { cit: true } },
+  { id: 31, name: 'Tessa V', rank: 'life', has: true, hold: { cit: true } },
+  { id: 32, name: 'Jude K', rank: 'first', has: true, hold: { cit: true } }
+];
+
+/* Scenario "Dec 13 · Climbing again": everyone from Second Class work up earned it at the first night. */
+function rosterFor(scenario) {
+  if (scenario !== 'few') return ROSTER;
+  return ROSTER.map((p) => (p.has || seedOfRank(p.rank) < 2 ? p : { ...p, has: true, st: undefined,
+    hold: p.id === 22 || p.id === 26 ? { teach: 'cs' } : p.id === 21 ? {} : { cit: true } }));
+}
+
+const hv = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) % 100; };
+
+/** 'done' | 'part' | 'todo' for one scout, station, requirement. */
+function cellState(p, st, code) {
+  const set = p.st && p.st[st.id];
+  if (set === 'all') return 'done';
+  if (Array.isArray(set)) return set.includes(code) ? 'done' : 'todo';
+  if (set && typeof set === 'object') return set[code] || 'todo';
+  if (p.st) return 'todo';
+  const odds = { new: 0, scout: 4, tenderfoot: 8, second: 12, first: 14, star: 16, life: 18 }[p.rank];
+  return hv(p.name + st.id + code) < odds ? 'done' : 'todo';
+}
+const stationDone = (p, st) => st.items.every(([c]) => cellState(p, st, c) === 'done');
+
+/**
+ * The draft. Candidates = active scouts without the badge, minus anyone unassigned. A hand move names a seed rank
+ * (not a traveling group), so a re-merge can never strand it. Seed in rank order, drop empty seeds, then while there
+ * are more groups than stations the two highest-rank groups merge (from the top, never by size). Mirrors lib/station-rotation.ts.
+ * Group g is at station (g + r) mod N in round r.
+ */
+function draft({ roster, stations, moves = {}, unassigned = new Set(), seedOf = null }) {
+  const N = stations.length;
+  // seedOf (pid → seed rank) = who rotates tonight, from the night's assignments; without it, every non-holder.
+  const cands = seedOf ? roster.filter((p) => seedOf.has(p.id)) : roster.filter((p) => !p.has && !unassigned.has(p.id));
+  if (seedOf) moves = Object.fromEntries(seedOf);
+  let groups = SEEDS.map((s) => ({ seeds: [s.id], members: cands.filter((p) => (moves[p.id] ?? seedOfRank(p.rank)) === s.id) }))
+    .filter((g) => g.members.length);
+  // Merge from the top (Patrick, 2026-11-08): the two highest-rank groups combine first, whatever the sizes.
+  // Scout and Tenderfoot stay whole; with 2 stations Tenderfoot joins the top group too.
+  if (N === 0) groups = [];
+  while (groups.length > N) {
+    const b = groups.pop(), a = groups.pop();
+    groups.push({ seeds: [...a.seeds, ...b.seeds], members: [...a.members, ...b.members] });
+  }
+  groups = groups.map((g, gi) => ({
+    ...g, idx: gi,
+    /* Groups are named by position, never by rank (Patrick, 2026-11-08); the seed ranks are a quiet subtitle. */
+    name: 'Group ' + (gi + 1),
+    seededFrom: g.seeds.map((s) => SEEDS[s].name).join(' + '),
+    members: [...g.members].sort((x, y) => x.name.localeCompare(y.name)),
+    order: stations.map((_, r) => stations[(gi + r) % N])
+  }));
+  const goals = stations.map((s) => s.goal).filter((x) => x != null);
+  const roundMin = goals.length ? Math.max(...goals) : null;
+  const rounds = stations.map((_, r) => ({
+    n: r + 1,
+    cells: groups.map((g) => g.order[r]),
+    idle: stations.filter((s) => !groups.some((g) => g.order[r] === s))
+  }));
+  const groupOf = (pid) => groups.find((g) => g.members.some((m) => m.id === pid)) || null;
+  return { groups, rounds, roundMin, total: roundMin == null ? null : roundMin * N, holders: roster.filter((p) => p.has), groupOf };
+}
+
+/* ── One night, two kinds of things: the station rotation, plus other groups and conferences (Planner III). ──
+   Each scout gets an assignment A = { rot: seed rank | null, cit: bool, smc: bool, teach: station id | null }.
+   The draft: non-holders rotate (seeded by rank); holders keep today's placement (Citizenship, teaching, or nothing).
+   Anyone who needs a Scoutmaster Conference gets it as well. A hand choice replaces the draft for that scout and is
+   marked the way Planner III marks hand moves. Being in two things is allowed and never an error. */
+const CIT = { id: 'cit', name: 'Citizenship in the Community', teacher: { name: 'Nina C', state: 'confirmed' },
+  items: [['1', 'What citizenship in the community means'], ['2a', 'Map your community'], ['2b', 'Community services'], ['3a', 'Attend a public meeting'], ['4', 'A community organization'], ['7', 'Your community’s needs']] };
+const SMC = { name: 'Scoutmaster Conference', conductor: { name: 'Greg S', state: 'asked' } };
+/* The sample's hand choices (Nov 15): Iris T moved to Citizenship instead of the rotation; Felix O rotates and
+   also joins Citizenship. Wren A's double (Group 3 + conference) comes from the draft itself. */
+const SAMPLE_HAND = { 21: { rot: null, cit: true, smc: false, teach: null }, 20: { rot: 3, cit: true, smc: false, teach: null } };
+
+function draftAssign(p) {
+  const smc = !!p.smcFor;
+  if (!p.has) return { rot: seedOfRank(p.rank), cit: false, smc, teach: null };
+  const h = p.hold || {};
+  return { rot: null, cit: !!h.cit, smc, teach: h.teach || null };
+}
+const sameA = (a, b) => a.rot === b.rot && a.cit === b.cit && a.smc === b.smc && a.teach === b.teach;
+const countA = (a) => (a.rot != null) + (a.teach != null) + a.cit + a.smc;
+
+/** The whole night: assignments, the rotation from them, Citizenship and conference lists, and the doubles. */
+function night({ roster, stations, hand = {} }) {
+  const A = new Map(roster.map((p) => [p.id, hand[p.id] || draftAssign(p)]));
+  const isHand = (pid) => !!hand[pid] && !sameA(hand[pid], draftAssign(roster.find((p) => p.id === pid)));
+  const seedOf = new Map([...A].filter(([, a]) => a.rot != null).map(([id, a]) => [id, a.rot]));
+  const rot = draft({ roster, stations, seedOf });
+  const byName = (x, y) => x.name.localeCompare(y.name);
+  const cit = roster.filter((p) => A.get(p.id).cit).sort(byName);
+  const smc = roster.filter((p) => A.get(p.id).smc).sort(byName);
+  const doubles = roster.filter((p) => countA(A.get(p.id)) > 1).sort(byName);
+  const nothing = roster.filter((p) => countA(A.get(p.id)) === 0).sort(byName);
+  const stName = (id) => (stations.find((s) => s.id === id) || {}).set || id;
+  /** Everything a scout is in tonight, as short labels: 'Group 2', 'Citizenship in the Community', … */
+  const thingsOf = (pid) => {
+    const a = A.get(pid), out = [];
+    if (a.rot != null) { const g = rot.groupOf(pid); if (g) out.push(g.name); }
+    if (a.teach) out.push('Helps teach · ' + stName(a.teach));
+    if (a.cit) out.push(CIT.name);
+    if (a.smc) out.push(SMC.name);
+    return out;
+  };
+  return { A, isHand, rot, cit, smc, doubles, nothing, thingsOf };
+}
+
+const first = (name) => name.split(' ')[0];
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+
+
+/* ── state ── */
+const TEACH_DEFAULT = {
+  nov: { cs: { name: 'Paul R', state: 'confirmed' }, ct: { name: 'Lisa M', state: 'asked' }, cr: { name: 'Tom H', state: 'planned' }, cit: { ...CIT.teacher }, smc: { ...SMC.conductor } },
+  few: { cs: { name: 'Paul R', state: 'confirmed' }, ct: { name: 'Lisa M', state: 'confirmed' }, cr: { name: 'Tom H', state: 'said_no' }, cit: { ...CIT.teacher }, smc: { ...SMC.conductor } }
+};
+const S = {
+  scenario: 'nov', mode: 'stations', order: ['cs', 'ct', 'cr'],
+  hand: structuredClone(SAMPLE_HAND), teachers: structuredClone(TEACH_DEFAULT.nov),
+  focusOpen: false, teachPop: null, drawer: null, flash: null, undo: null, showDoubles: false
+};
+const ALL = [...STATIONS, OTHER_SET];
+const byId = (id) => ALL.find((s) => s.id === id);
+const roster = () => rosterFor(S.scenario);
+const stationsNow = () => S.order.map(byId);
+const meetingDate = () => (S.scenario === 'nov' ? 'Sunday, Nov 15' : 'Sunday, Dec 13');
+/* Stations that aren't all one badge can't rotate; the rest of the night still plans. */
+const validStations = () => { const s = stationsNow(); return s.length > 0 && new Set(s.map((x) => x.badge)).size === 1; };
+const nightNow = () => night({ roster: roster(), stations: validStations() ? stationsNow() : [], hand: S.hand });
+
+function setState(patch) { Object.assign(S, patch); render(); }
+
+/* ── render ── */
+function render() {
+  const keep = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.k : null;
+  renderProto(); renderHead(); renderMain(); renderDrawer();
+  if (keep) { const el = document.querySelector('[data-k="' + CSS.escape(keep) + '"]'); if (el) el.focus(); }
+}
+
+function renderProto() {
+  document.getElementById('proto').innerHTML = `
+    <span class="lbl">Prototype only · show</span>
+    <button data-act="scenario" data-v="nov" data-k="sc-nov" aria-pressed="${S.scenario === 'nov'}">Nov 15 · 3 groups, 3 stations</button>
+    <button data-act="scenario" data-v="few" data-k="sc-few" aria-pressed="${S.scenario === 'few'}">Dec 13 · 2 groups, 3 stations</button>
+    <span class="lbl" style="margin-left:auto">Screens</span>
+    <a class="pb" href="index.html">Index</a>
+    <a class="pb" href="focus-sets.html">Focus sets</a>
+    <a class="pb" href="this-week.html" aria-current="page">This week</a>
+    <a class="pb" href="emails.html">Emails</a>
+    <a class="pb" href="family.html">Family card</a>`;
+}
+
+function renderHead() {
+  const on = S.mode === 'stations';
+  document.getElementById('head').innerHTML = `
+    <div class="headMain">
+      <p class="kicker">Advancement › Meeting plan</p>
+      <div class="titleLine">
+        <h1 class="h1">${meetingDate()} · Climbing MB</h1>
+        <div class="seg" role="radiogroup" aria-label="Meeting shape">
+          <button role="radio" data-act="mode" data-v="groups" data-k="mode-g" aria-checked="${!on}">Groups</button>
+          <button role="radio" data-act="mode" data-v="stations" data-k="mode-s" aria-checked="${on}">Stations</button>
+        </div>
+      </div>
+    </div>
+    <nav class="nav" aria-label="Meeting plan">
+      <a class="btn btn-s" href="#" onclick="return false">Saved plans</a>
+      <a class="btn btn-s" href="emails.html">Emails</a>
+    </nav>`;
+}
+
+function focusCard() {
+  const chips = S.order.map((id) => {
+    const s = byId(id);
+    return `<span class="pick">${esc(s.set)}<button class="x" data-act="removeStation" data-v="${id}" data-k="rm-${id}" aria-label="Take ${esc(s.set)} out of the focus">×</button></span>`;
+  }).join('');
+  const sets = [...ALL, { id: 'kn', set: 'Knots and lashings', items: new Array(12), goal: null }];
+  const pop = S.focusOpen ? `<div class="pop" role="region" aria-label="Focus sets">
+      ${sets.map((s) => {
+        const inIt = S.order.includes(s.id);
+        const meta = plural(s.items.length, 'requirement', 'requirements') + (s.goal ? ' · ' + s.goal + ' min' : '');
+        return `<div class="popItem"><div style="flex:1;min-width:0"><div class="popName">${esc(s.set)}</div><div class="popMeta">${meta}</div></div>
+          <button class="toggleBtn" data-act="toggleSet" data-v="${s.id}" data-k="ts-${s.id}" aria-pressed="${inIt}" ${s.id === 'kn' ? 'disabled title="Not in this prototype"' : ''}>${inIt ? '✓ In focus' : 'Add'}</button></div>`;
+      }).join('')}
+      <div class="popItem" style="justify-content:flex-end"><button class="btn btn-s btn-sm" data-act="focusToggle" data-k="focus-done">Done</button></div>
+    </div>` : '';
+  return `<section class="card cardPad" aria-labelledby="focus-h">
+    <h2 id="focus-h" class="cardTitle">What do you want the focus to be?</h2>
+    <div class="focusRow">
+      <button class="btn btn-sm" style="background:var(--navy);color:#fff;border:0;min-height:40px" data-act="focusToggle" data-k="focus-btn" aria-expanded="${S.focusOpen}">Focus set ▾</button>
+      ${chips || '<span class="meta">No focus set picked yet.</span>'}
+      ${pop}
+    </div>
+    <div class="focusRow" style="border-top:1px solid var(--border-light);padding-top:10px"><span class="meta" style="font-weight:700;color:var(--text-head)">Merit badge group</span><span class="pick pickPlain" style="background:var(--rank-mb-group-bg);color:var(--rank-mb-group-ink);padding-right:14px">${esc(CIT.name)}</span></div>
+  </section>`;
+}
+
+function teacherBit(st) {
+  const t = S.teachers[st.id];
+  const pop = S.teachPop === st.id ? `<div class="teachPop" role="menu" aria-label="Teacher for ${esc(st.set)}">
+      ${ADULTS.map((a) => `<button role="menuitem" class="${t && t.name === a ? 'cur' : ''}" data-act="pickTeacher" data-st="${st.id}" data-v="${a}" data-k="tp-${st.id}-${a}">${a}</button>`).join('')}
+      ${t ? `<button role="menuitem" data-act="pickTeacher" data-st="${st.id}" data-v="" data-k="tp-${st.id}-none" style="color:var(--status-danger)">No teacher</button>` : ''}
+    </div>` : '';
+  if (!t) return `<div class="teachLine"><button class="noTeacher" data-act="teachPop" data-v="${st.id}" data-k="tb-${st.id}" aria-expanded="${S.teachPop === st.id}">Choose teacher</button>${pop}</div>`;
+  const word = { planned: '', asked: ' asked', confirmed: ' ✓', changed: ' changed', said_no: ' said no' }[t.state];
+  return `<div class="teachLine"><button class="teachBtn" data-act="teachPop" data-v="${st.id}" data-k="tb-${st.id}" aria-expanded="${S.teachPop === st.id}" aria-label="Teacher ${t.name}, ${t.state.replace('_', ' ')}. Change">
+      <span class="stName st-${t.state}">${t.name}<span class="stWord">${word}</span></span></button>${pop}</div>`;
+}
+
+function stationsCard(D) {
+  const sts = stationsNow();
+  const badges = new Set(sts.map((s) => s.badge));
+  const mainBadge = 'Climbing';
+  const rows = sts.map((st, i) => {
+    const offBadge = badges.size > 1 && st.badge !== mainBadge;
+    const t = S.teachers[st.id];
+    const saidNo = t && t.state === 'said_no';
+    const helpers = D ? D.groups.flatMap((g) => g.members).filter((p) => stationDone(p, st)).map((p) => p.name) : [];
+    const problems = [];
+    if (offBadge) problems.push(`${esc(st.set)} isn’t part of Climbing. Every station has to come from one merit badge: take it out of the focus, or turn Stations off.`);
+    if (saidNo) problems.push(`Needs a teacher. Pick one, then email them.`);
+    return `<li class="stRow ${problems.length ? 'bad' : ''}" draggable="true" data-drag="${st.id}" style="${problems.length ? 'border:1px solid var(--status-danger)' : ''}">
+      <span class="stNum ${offBadge ? 'off' : ''}" aria-hidden="true">${i + 1}</span>
+      <div class="stMain">
+        <div class="stTitle"><strong>${esc(st.set)}</strong>
+          <span class="meta">${plural(st.items.length, 'requirement', 'requirements')} · ${st.goal ? st.goal + ' min' : '<span style="color:var(--bark);font-weight:600">no time goal</span> · <a href="focus-sets.html">Set one</a>'}</span></div>
+        ${teacherBit(st)}
+        ${helpTeach(st)}
+        ${helpers.length ? `<div class="helpers">Could help: ${helpers.map(esc).join(', ')}</div>` : ''}
+        ${problems.map((p) => `<p class="badNote" role="alert">${p}</p>`).join('')}
+      </div>
+      <div class="moveBtns"><span class="grip" aria-hidden="true" title="Drag to reorder">⋮⋮</span>
+        <button class="mv" data-act="up" data-v="${st.id}" data-k="up-${st.id}" aria-label="Move ${esc(st.set)} earlier" ${i === 0 ? 'disabled' : ''}>↑</button>
+        <button class="mv" data-act="down" data-v="${st.id}" data-k="dn-${st.id}" aria-label="Move ${esc(st.set)} later" ${i === sts.length - 1 ? 'disabled' : ''}>↓</button></div>
+    </li>`;
+  }).join('');
+  return `<section class="card cardPad narrow" aria-labelledby="st-h">
+    <div class="titleLine"><h3 id="st-h" class="cardTitle" style="font-size:var(--fs-md)">Station order</h3></div>
+    ${sts.length ? `<ol class="stList" aria-label="Station order">${rows}</ol>` : '<p class="meta">Pick Climbing focus sets above. Each one becomes a station.</p>'}
+  </section>`;
+}
+
+function rotationCard(D, valid) {
+  if (!valid) return `<section class="card cardPad wide" aria-labelledby="rot-h"><h3 id="rot-h" class="cardTitle" style="font-size:var(--fs-md)">Rotation</h3>
+    <p class="meta">The rotation shows once every station is from one badge.</p></section>`;
+  if (!D.groups.length) return `<section class="card cardPad wide"><h3 class="cardTitle" style="font-size:var(--fs-md)">Rotation</h3><p class="meta">Everyone active has Climbing. No one to rotate.</p></section>`;
+  const anyIdle = D.rounds.some((r) => r.idle.length);
+  const pos = (st) => S.order.indexOf(st.id) + 1;
+  const head = D.groups.map((g) => `<th scope="col"><span class="gName">${esc(g.name)} <span class="num" style="font-weight:400;color:var(--text-meta)">· ${g.members.length}</span></span><span class="gSub">${esc(g.seededFrom)}</span></th>`).join('');
+  const body = D.rounds.map((r) => `<tr><th scope="row">Round ${r.n}<span>${D.roundMin ? D.roundMin + ' min' : ''}</span></th>
+      ${r.cells.map((st) => `<td><span class="n">${pos(st)}</span>${esc(st.set)}</td>`).join('')}
+      ${anyIdle ? (r.idle.length ? r.idle.map((st) => `<td class="idle"><span class="n">${pos(st)}</span>${esc(st.set)}</td>`).join('') : '<td class="idle">—</td>') : ''}
+    </tr>`).join('');
+  const roundsN = D.rounds.length;
+  const mixed = new Set(stationsNow().map((s) => s.goal)).size > 1;
+  return `<section class="card cardPad wide" aria-labelledby="rot-h">
+    <div class="titleLine"><h3 id="rot-h" class="cardTitle" style="font-size:var(--fs-md)">Rotation</h3>
+      ${anyIdle ? `<span class="meta">${plural(D.groups.length, 'group', 'groups')} for ${roundsN} stations: one station sits empty each round.</span>` : ''}</div>
+    <div class="rotWide" style="overflow-x:auto"><table class="rot">
+      <thead><tr><td style="border:0;background:none"></td>${head}${anyIdle ? '<th scope="col">Empty</th>' : ''}</tr></thead>
+      <tbody>${body}</tbody></table></div>
+    <ul class="rotStack" aria-label="Rotation by group">${D.groups.map((g) => `<li><h3>${esc(g.name)} <span class="gSub2">${esc(g.seededFrom)} · ${plural(g.members.length, 'scout', 'scouts')}</span></h3>
+      <ol>${g.order.map((st, r) => `<li><span>Round ${r + 1}</span><span>${esc(st.set)}</span></li>`).join('')}</ol></li>`).join('')}
+      ${anyIdle ? `<li class="idleBlock"><h3>Empty</h3><ol>${D.rounds.map((r) => `<li><span>Round ${r.n}</span><span>${r.idle.map((s) => esc(s.set)).join(', ') || '—'}</span></li>`).join('')}</ol></li>` : ''}</ul>
+    <div class="total"><strong class="num">${D.total != null ? D.total + ' min total' : 'No time goal yet'}</strong>
+      ${D.roundMin != null ? `<span class="meta num">${roundsN} rounds × ${D.roundMin} min${mixed ? ', the longest station’s goal' : ''}</span>` : ''}</div>
+  </section>`;
+}
+
+/* Holders helping teach a station (today's placement), under the station's teacher. */
+function helpTeach(st) {
+  const N = S._N; if (!N) return '';
+  const who = roster().filter((p) => N.A.get(p.id).teach === st.id);
+  return who.length ? `<div class="meta" style="font-size:var(--fs-xs)">Helping: ${who.map((p) => `<button class="linkName" data-act="open" data-v="${p.id}" data-k="ht-${p.id}">${esc(p.name)}</button>`).join(', ')}</div>` : '';
+}
+
+/* Quiet row notes: what else the scout is in tonight, and whether a planner set it by hand. */
+function rowNotes(N, p, here) {
+  const out = [];
+  const also = N.thingsOf(p.id).filter((t) => t !== here);
+  if (also.length) out.push(`<span class="also">Also in: ${also.map(esc).join(', ')}</span>`);
+  if (N.isHand(p.id)) out.push(`<span class="handTag" title="Set by a planner. A new draft keeps it.">By hand</span>`);
+  if (p.rsvp === 'cant') out.push('Can’t come');
+  return out;
+}
+const chipBtn = (p, k) => `<button class="chip ${RANK_CLASS[p.rank]}" data-act="open" data-v="${p.id}" data-k="${k}-${p.id}" title="${RANK_NAME[p.rank]}" aria-label="${esc(p.name)}, ${RANK_NAME[p.rank]}">${esc(p.name)}</button>`;
+
+function groupCards(N) {
+  const D = N.rot, sts = stationsNow();
+  return D.groups.map((g) => {
+    const heads1 = sts.map((st, i) => `<th class="stH ${i ? 'sep' : ''}" colspan="${st.items.length}" scope="colgroup"><span class="n">${i + 1}</span>${esc(st.set)}</th>`).join('');
+    const heads2 = sts.map((st, i) => st.items.map(([c, l], j) => `<th scope="col" class="${i && !j ? 'sep' : ''}" title="Climbing ${c}: ${esc(l)}">${c}</th>`).join('')).join('');
+    const rows = g.members.map((p) => {
+      const cells = sts.map((st, i) => st.items.map(([c], j) => {
+        const s = cellState(p, st, c);
+        return `<td class="c ${i && !j ? 'sep' : ''}"><span class="check ${s === 'todo' ? '' : s}" role="img" aria-label="${c} ${s === 'todo' ? 'to do' : s === 'part' ? 'partly done' : 'done'}"></span></td>`;
+      }).join('')).join('');
+      const helpAt = sts.filter((st) => stationDone(p, st)).map((st) => st.set);
+      const notes = [...(helpAt.length ? [`<span class="helpTag">Could help · ${helpAt.map(esc).join(', ')}</span>`] : []), ...rowNotes(N, p, g.name)];
+      return `<tr class="${p.rsvp === 'cant' ? 'cant' : ''}"><td class="nameCol">${chipBtn(p, 'chip')}</td>${cells}<td class="noteCol">${notes.join(' · ')}</td></tr>`;
+    }).join('');
+    return `<section class="card" aria-labelledby="g-${g.idx}">
+      <div class="gHead"><h3 id="g-${g.idx}">${esc(g.name)}</h3><span class="gSub2">${esc(g.seededFrom)}</span><span class="cnt num">${plural(g.members.length, 'scout', 'scouts')}</span></div>
+      <div class="scroll"><table class="ck"><thead><tr><th class="nameCol" rowspan="2"><span class="sr">Scout</span></th>${heads1}<th class="noteCol" rowspan="2"><span class="sr">Note</span></th></tr><tr>${heads2}</tr></thead><tbody>${rows}</tbody></table></div>
+    </section>`;
+  }).join('');
+}
+
+/* Citizenship in the Community: an ordinary Planner III merit badge group (stone head, teacher, checklist). */
+function citCard(N) {
+  const rows = N.cit.map((p) => {
+    const cells = CIT.items.map(([c]) => { const s = cellState(p, CIT, c); return `<td class="c"><span class="check ${s === 'todo' ? '' : s}" role="img" aria-label="${c} ${s === 'todo' ? 'to do' : 'done'}"></span></td>`; }).join('');
+    return `<tr class="${p.rsvp === 'cant' ? 'cant' : ''}"><td class="nameCol">${chipBtn(p, 'cit')}</td>${cells}<td class="noteCol">${rowNotes(N, p, CIT.name).join(' · ')}</td></tr>`;
+  }).join('');
+  return `<section class="card" aria-labelledby="cit-h" style="flex:999 1 520px;min-width:0;max-width:100%">
+    <div class="gHead mbHead"><h3 id="cit-h">${esc(CIT.name)}</h3><span class="gSub2">Merit badge group</span><span class="cnt num">${plural(N.cit.length, 'scout', 'scouts')}</span></div>
+    <div style="padding:10px 16px 0">${teacherBit({ id: 'cit', set: CIT.name })}</div>
+    ${N.cit.length ? `<div class="scroll"><table class="ck"><thead><tr><th class="nameCol"><span class="sr">Scout</span></th>${CIT.items.map(([c, l]) => `<th scope="col" title="Citizenship in the Community ${c}: ${esc(l)}">${c}</th>`).join('')}<th class="noteCol"><span class="sr">Note</span></th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="meta" style="padding:10px 16px">No one in this group yet.</p>'}
+  </section>`;
+}
+
+/* Scoutmaster Conference: who, for which rank, and the conductor (planned / asked / confirmed). When it happens is not modeled. */
+function smcCard(N) {
+  return `<section class="card" aria-labelledby="smc-h" style="flex:1 1 340px;min-width:0;max-width:100%">
+    <div class="gHead mbHead"><h3 id="smc-h">${SMC.name}</h3><span class="cnt num">${plural(N.smc.length, 'scout', 'scouts')}</span></div>
+    <div style="padding:10px 16px 0">${teacherBit({ id: 'smc', set: SMC.name })}</div>
+    <ul class="hList" style="padding:6px 8px 10px">${N.smc.map((p) => `<li class="hRow">${chipBtn(p, 'smc')}<span class="what">For ${esc(p.smcFor || RANK_NAME[RANKS[RANKS.indexOf(p.rank) + 1]])}</span><span class="noteInline">${rowNotes(N, p, SMC.name).join(' · ')}</span></li>`).join('') || '<li class="meta">No one yet.</li>'}</ul>
+  </section>`;
+}
+
+function nothingCard(N) {
+  if (!N.nothing.length) return '';
+  return `<section class="card cardPad" aria-labelledby="no-h" style="flex:1 1 320px;min-width:0;max-width:100%">
+    <div class="titleLine"><h2 id="no-h" class="cardTitle">Nothing assigned</h2><span class="meta num">${N.nothing.length}</span></div>
+    <ul class="hList">${N.nothing.map((p) => `<li class="hRow gap">${chipBtn(p, 'no')}<span class="what">${N.isHand(p.id) ? 'Unassigned by hand' : p.has ? 'Has Climbing · nothing else yet' : 'Nothing yet'}</span><button class="ghost" data-act="open" data-v="${p.id}" data-k="noplace-${p.id}">Place</button></li>`).join('')}</ul></section>`;
+}
+
+function otherSection(N) {
+  const d = N.doubles;
+  const list = S.showDoubles && d.length ? `<ul class="dblList" id="dbl-list">${d.map((p) => `<li>${chipBtn(p, 'dbl')}<span>${N.thingsOf(p.id).map(esc).join(' + ')}</span></li>`).join('')}</ul>` : '';
+  return `<section aria-labelledby="oth-h" class="other">
+    <div class="titleLine secHead"><h2 id="oth-h" class="cardTitle">Other groups and conferences</h2>
+      ${d.length ? `<button class="dblBtn" data-act="doubles" data-k="dbl" aria-expanded="${S.showDoubles}" aria-controls="dbl-list">${d.length} double-assigned</button>` : ''}</div>
+    ${list}
+    <div class="row2">${citCard(N)}${smcCard(N)}</div>
+    <div class="row2">${nothingCard(N)}</div>
+  </section>`;
+}
+
+function renderMain() {
+  const m = document.getElementById('main');
+  const flash = S.flash ? `<div class="flash" role="status">${esc(S.flash)}${S.undo ? ` <button class="ghost" data-act="undo" data-k="undo">Undo</button>` : ''}</div>` : '';
+  if (S.mode !== 'stations') {
+    S._N = null;
+    m.innerHTML = flash + focusCard() + `<div class="offCard">Prototype: the standard This week plan shows here, unchanged. Turning Stations back on keeps the station order and the hand moves.</div>`;
+    return;
+  }
+  const valid = validStations();
+  const N = (S._N = nightNow());
+  const D = valid ? N.rot : null;
+  m.innerHTML = flash + focusCard() +
+    `<section aria-labelledby="stn-h" class="other"><div class="titleLine secHead"><h2 id="stn-h" class="cardTitle">Stations</h2><span class="meta">Teachers stay put. Groups come to them.</span></div>
+      <div class="row2">${stationsCard(D)}${rotationCard(D, valid)}</div>` +
+    (D && D.groups.length ? `<div class="legend" aria-label="Checklist key"><span><i class="check"></i>To do</span><span><i class="check done"></i>Done</span><span><i class="check part"></i>Part done</span><span><span class="helpTag">Could help</span> finished a station, still rotates with the group</span><span><span class="handTag">By hand</span> set by a planner</span></div>` + groupCards(N) : '') +
+    `</section>` + otherSection(N);
+}
+
+/* ── drawer ── */
+function renderDrawer() {
+  const dlg = document.getElementById('drawer');
+  if (S.drawer == null) { if (dlg.open) dlg.close(); return; }
+  const N = S._N || nightNow();
+  const p = roster().find((x) => x.id === S.drawer);
+  const a = N.A.get(p.id), sts = validStations() ? stationsNow() : [];
+  const g = a.rot != null ? N.rot.groupOf(p.id) : null;
+  const helpAt = g ? sts.filter((st) => stationDone(p, st)).map((st) => st.set) : [];
+  const things = N.thingsOf(p.id);
+  const opt = (act, v, k, cur, label, small) => `<li><button class="opt" data-act="${act}" data-v="${v}" data-k="${k}" aria-current="${cur}"><span class="tick">${cur ? '✓' : ''}</span><span><b>${label}</b>${small ? `<small>${small}</small>` : ''}</span></button></li>`;
+  const primaryCit = a.cit && a.rot == null && a.teach == null;
+  const groupOpts = [
+    ...N.rot.groups.map((x) => opt('toGroup', x.idx, 'mv-' + x.idx, x === g, (x === g ? '' : 'Move to ') + esc(x.name), `Stations · ${esc(x.seededFrom)} · ${plural(x.members.length, 'scout', 'scouts')}`)),
+    opt('toCit', '', 'mv-cit', primaryCit, (primaryCit ? '' : 'Move to ') + esc(CIT.name), `Merit badge group · ${plural(N.cit.length, 'scout', 'scouts')}`),
+    ...(p.has ? sts.map((st) => opt('toTeach', st.id, 'mv-t-' + st.id, a.teach === st.id && a.rot == null, 'Helps teach · ' + esc(st.set), '')) : [])
+  ].join('');
+  const toggle = (act, on, k, onLabel, offLabel) => `<li><button class="opt" data-act="${act}" data-k="${k}" aria-pressed="${on}" aria-current="${on}"><span class="tick">${on ? '✓' : ''}</span><span><b>${on ? onLabel : offLabel}</b>${on ? '<small>Tap to take them out</small>' : ''}</span></button></li>`;
+  const alsoOpts = [
+    toggle('toggleSmc', a.smc, 'al-smc', SMC.name, 'Add to ' + SMC.name),
+    ...(a.rot != null || a.teach ? [toggle('toggleCit', a.cit, 'al-cit', 'Also in ' + esc(CIT.name), 'Also add to ' + esc(CIT.name))] : [])
+  ].join('');
+  const draftThings = (() => { const d = draftAssign(p), o = []; if (d.rot != null) o.push('the rotation'); if (d.teach) o.push('helping teach'); if (d.cit) o.push(CIT.name); if (d.smc) o.push(SMC.name); return o.length ? o.join(' + ') : 'nothing'; })();
+  const body = `<h3 class="dLabel">Tonight</h3>
+    ${things.length ? `<p class="placeNow">${things.map(esc).join(' <span class="gSub2">and</span> ')}</p>` : '<p class="placeNow" style="color:var(--status-danger)">Nothing assigned</p>'}
+    ${g ? `<p class="meta" style="margin:0">${g.order.map((s, r) => 'Round ' + (r + 1) + ' · ' + esc(s.set)).join('<br>')}</p>` : ''}
+    ${things.length > 1 ? `<p class="meta" style="margin:4px 0 0">In ${things.length} things tonight.</p>` : ''}
+    ${helpAt.length ? `<p class="dNote" style="margin-top:8px">Finished ${helpAt.map(esc).join(' and ')}. Stays with the group and could help there.</p>` : ''}
+    <h3 class="dLabel">Group</h3><ul class="optList">${groupOpts}</ul>
+    <h3 class="dLabel">Also</h3><ul class="optList">${alsoOpts}</ul>
+    ${N.isHand(p.id) ? `<p class="dHint"><span class="handTag">By hand</span> The draft would put ${esc(first(p.name))} in ${esc(draftThings)}. <button class="ghost" data-act="toDraft" data-k="d-draft">Back to the draft</button></p>` : ''}`;
+  const foot = things.length ? `<button class="danger-ghost" data-act="unassign" data-k="d-un">Unassign</button>` : '';
+  document.getElementById('panel').innerHTML = `
+    <div class="dHead"><div><p class="dEyebrow">${RANK_NAME[p.rank]}${p.has ? ' · has Climbing' : ''}${p.rsvp === 'cant' ? ' · can’t come' : ''}</p><h2 class="dTitle" id="dTitle">${esc(p.name)}</h2></div>
+      <button class="dClose" data-act="close" data-k="d-close" aria-label="Close">✕</button></div>
+    <div class="dBody">${body}</div>${foot ? `<div class="dFoot">${foot}</div>` : ''}`;
+  if (!dlg.open) dlg.showModal();
+}
+
+/* A hand choice replaces the draft for that scout; matching the draft again clears it. */
+function setA(pid, next) {
+  const p = roster().find((x) => x.id === pid), hand = { ...S.hand };
+  if (sameA(next, draftAssign(p))) delete hand[pid]; else hand[pid] = next;
+  setState({ hand });
+}
+
+/* ── actions ── */
+function act(a, v, el) {
+  const id = Number(v);
+  const cur = () => (S._N || nightNow()).A.get(S.drawer);
+  switch (a) {
+    case 'scenario': return setState({ scenario: v, hand: v === 'nov' ? structuredClone(SAMPLE_HAND) : {}, teachers: structuredClone(TEACH_DEFAULT[v]), order: ['cs', 'ct', 'cr'], flash: null, undo: null, drawer: null, showDoubles: false });
+    case 'mode': return setState({ mode: v, flash: v === 'groups' ? 'Stations off. This week is back to groups by rank.' : (S.mode === 'groups' ? 'Stations back on, with the same order and moves.' : null), undo: null });
+    case 'focusToggle': return setState({ focusOpen: !S.focusOpen });
+    case 'toggleSet': {
+      if (S.order.includes(v)) return act('removeStation', v);
+      return setState({ order: [...S.order, v], flash: null, undo: null });
+    }
+    case 'removeStation': {
+      const prev = [...S.order];
+      return setState({ order: S.order.filter((x) => x !== v), flash: byId(v).set + ' is out of the focus, and its station with it.', undo: () => ({ order: prev }) });
+    }
+    case 'undo': return setState({ ...S.undo(), flash: null, undo: null });
+    case 'up': case 'down': {
+      const o = [...S.order], i = o.indexOf(v), j = a === 'up' ? i - 1 : i + 1;
+      [o[i], o[j]] = [o[j], o[i]];
+      return setState({ order: o });
+    }
+    case 'teachPop': return setState({ teachPop: S.teachPop === v ? null : v });
+    case 'pickTeacher': {
+      const t = { ...S.teachers };
+      if (!v) delete t[el.dataset.st]; else t[el.dataset.st] = { name: v, state: 'planned' };
+      return setState({ teachers: t, teachPop: null });
+    }
+    case 'doubles': return setState({ showDoubles: !S.showDoubles });
+    case 'open': return setState({ drawer: id });
+    case 'close': return setState({ drawer: null });
+    case 'toGroup': {
+      const x = S._N.rot.groups[id], p = roster().find((q) => q.id === S.drawer), A = cur();
+      const own = seedOfRank(p.rank);
+      // A move names a seed rank; keep the scout's own rank when the target group holds it.
+      const rot = x.seeds.includes(own) ? own : x.seeds[0];
+      return setA(S.drawer, { ...A, rot, teach: null, cit: A.rot != null || A.teach ? A.cit : false });
+    }
+    case 'toCit': return setA(S.drawer, { ...cur(), rot: null, teach: null, cit: true });
+    case 'toTeach': return setA(S.drawer, { ...cur(), rot: null, teach: v, cit: false });
+    case 'toggleSmc': { const A = cur(); return setA(S.drawer, { ...A, smc: !A.smc }); }
+    case 'toggleCit': { const A = cur(); return setA(S.drawer, { ...A, cit: !A.cit }); }
+    case 'toDraft': { const hand = { ...S.hand }; delete hand[S.drawer]; return setState({ hand }); }
+    case 'unassign': return setA(S.drawer, { rot: null, cit: false, smc: false, teach: null });
+  }
+}
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-act]');
+  if (el) { e.preventDefault(); act(el.dataset.act, el.dataset.v, el); return; }
+  if (S.teachPop && !e.target.closest('.teachLine')) setState({ teachPop: null });
+});
+document.getElementById('drawer').addEventListener('close', () => { if (S.drawer != null) { S.drawer = null; render(); } });
+document.getElementById('drawer').addEventListener('click', (e) => { if (e.target.id === 'drawer') setState({ drawer: null }); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && (S.teachPop || S.focusOpen)) setState({ teachPop: null, focusOpen: false }); });
+
+/* drag to reorder (the ↑ ↓ buttons are the keyboard path) */
+let dragId = null;
+document.addEventListener('dragstart', (e) => { const li = e.target.closest('[data-drag]'); if (!li) return; dragId = li.dataset.drag; li.classList.add('dragging'); });
+document.addEventListener('dragover', (e) => { const li = e.target.closest('[data-drag]'); if (!li || !dragId) return; e.preventDefault(); document.querySelectorAll('.stRow.over').forEach((x) => x.classList.remove('over')); li.classList.add('over'); });
+document.addEventListener('drop', (e) => {
+  const li = e.target.closest('[data-drag]'); if (!li || !dragId) return; e.preventDefault();
+  const o = S.order.filter((x) => x !== dragId); o.splice(o.indexOf(li.dataset.drag), 0, dragId); dragId = null; setState({ order: o });
+});
+document.addEventListener('dragend', () => { dragId = null; document.querySelectorAll('.dragging,.over').forEach((x) => x.classList.remove('dragging', 'over')); });
+
+/* Deep links for review: ?s=few · ?add=fa · ?open=22 · ?mode=groups · ?dbl=1 */
+const Q = new URLSearchParams(location.search);
+if (Q.get('s') === 'few') Object.assign(S, { scenario: 'few', hand: {}, teachers: structuredClone(TEACH_DEFAULT.few) });
+if (Q.get('add')) S.order.push(Q.get('add'));
+if (Q.get('mode')) S.mode = Q.get('mode');
+if (Q.get('open')) S.drawer = Number(Q.get('open'));
+if (Q.get('dbl')) S.showDoubles = true;
+render();
+</script>
+</body>
+</html>
