@@ -17,3 +17,6 @@ prototypes/**/data.local.js
 # JPG photos (Patrick, 2026-10-13) - product/source photos live outside git (Bunny CDN). Files already tracked stay tracked.
 *.jpg
 *.jpeg
+
+# Summer Camp 2026 ledger notes (Patrick, 2026-12-14) - private working file, never commit.
+/Summer Camp 2026 overpayments.txt
