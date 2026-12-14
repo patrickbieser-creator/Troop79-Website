@@ -18,25 +18,19 @@
  * This is NOT the access-control boundary — the guards are. It only decides
  * how a refusal is presented.
  *
- * The thrown messages are written for humans ("This action requires leader
- * access.", "Manage the roster is held by nobody...") so showing `error.message`
- * is deliberate rather than lazy. It leaks no data: it names a capability, not
- * a record. Anything that is NOT a guard refusal gets the generic branch, so an
- * unexpected bug is never dressed up as a permissions problem.
+ * A refusal is recognised by its digest, not its message (lib/admin-refusal): in
+ * production Next replaces the message before it reaches the browser, so the
+ * old message check showed every refusal as "Something went wrong" (found
+ * 2026-12-14). The refusal text names a capability, not a record, so showing it
+ * leaks no data. Anything that is NOT a guard refusal gets the generic branch,
+ * so an unexpected bug is never dressed up as a permissions problem.
  */
 
 import Link from 'next/link';
 import { useEffect } from 'react';
 import styles from './admin.module.css';
 import { Button } from '../_components/button';
-
-function isRefusal(message: string): boolean {
-  return (
-    message.startsWith('This action requires') ||
-    message === 'Not authenticated' ||
-    message === 'This account does not have admin access.'
-  );
-}
+import { refusalMessage } from '@/lib/admin-refusal';
 
 export default function WorkspaceError({
   error,
@@ -45,19 +39,20 @@ export default function WorkspaceError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const refusal = refusalMessage(error);
+  const refused = refusal !== null;
+
   useEffect(() => {
     // Refusals are expected; real failures are not, and still deserve a trace.
-    if (!isRefusal(error.message)) console.error('[admin] unhandled error', error);
-  }, [error]);
-
-  const refused = isRefusal(error.message);
+    if (!refused) console.error('[admin] unhandled error', error);
+  }, [error, refused]);
 
   return (
     <div className={styles.errorWrap}>
       <h1 className={styles.plainHeading}>{refused ? 'You can’t open this page' : 'Something went wrong'}</h1>
       <p className={styles.errorBody}>
         {refused
-          ? error.message
+          ? refusal
           : 'That page failed to load. If it keeps happening, the details are in the server log.'}
       </p>
       {refused ? (

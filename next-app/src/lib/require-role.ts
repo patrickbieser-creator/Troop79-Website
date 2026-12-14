@@ -28,6 +28,7 @@ import { cookies } from 'next/headers';
 import { LEADER_COOKIE, verifySession, type LeaderSession, type SessionRole } from '@/lib/leader-session';
 import { resolveAdminActor } from '@/lib/admin-actor';
 import { CAPABILITIES } from '@/lib/capabilities';
+import { adminRefusal } from '@/lib/admin-refusal';
 import type { AdminActor } from '@/lib/admin-actor';
 
 /**
@@ -47,18 +48,18 @@ export async function requireRole(allowed: SessionRole[]): Promise<LeaderSession
 
   if (session) {
     if (!allowed.includes(session.role)) {
-      throw new Error(`This action requires ${allowed.join(' or ')} access.`);
+      throw adminRefusal(`This action requires ${allowed.join(' or ')} access.`);
     }
     return session;
   }
 
   // No legacy cookie — fall through to a verified identity session.
   const actor = await resolveAdminActor();
-  if (!actor) throw new Error('Not authenticated');
+  if (!actor) throw adminRefusal('Not authenticated');
 
   const matched = allowed.find((role) => satisfiesLegacyRole(actor, role));
   if (!matched) {
-    throw new Error(`This action requires ${allowed.join(' or ')} access.`);
+    throw adminRefusal(`This action requires ${allowed.join(' or ')} access.`);
   }
 
   // Callers read `.leader` for audit stamps (ledger_entries.entered_by and

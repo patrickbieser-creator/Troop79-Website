@@ -18,13 +18,14 @@
  */
 
 import { resolveAdminActor, type AdminActor } from '@/lib/admin-actor';
+import { adminRefusal } from '@/lib/admin-refusal';
 import { CAPABILITY_LABEL, holdsLeaderCapability, type Capability } from '@/lib/capabilities';
 
 export async function requireCapability(capability: Capability): Promise<AdminActor> {
   const actor = await resolveAdminActor();
-  if (!actor) throw new Error('Not authenticated');
+  if (!actor) throw adminRefusal('Not authenticated');
   if (!actor.capabilities.has(capability)) {
-    throw new Error(`This action requires: ${CAPABILITY_LABEL[capability]}.`);
+    throw adminRefusal(`This action requires: ${CAPABILITY_LABEL[capability]}.`);
   }
   return actor;
 }
@@ -37,10 +38,10 @@ export async function requireCapability(capability: Capability): Promise<AdminAc
  */
 export async function requireAnyOf(capabilities: readonly Capability[]): Promise<AdminActor> {
   const actor = await resolveAdminActor();
-  if (!actor) throw new Error('Not authenticated');
+  if (!actor) throw adminRefusal('Not authenticated');
   if (!capabilities.some((c) => actor.capabilities.has(c))) {
     const labels = capabilities.map((c) => CAPABILITY_LABEL[c]).join(' or ');
-    throw new Error(`This action requires: ${labels}.`);
+    throw adminRefusal(`This action requires: ${labels}.`);
   }
   return actor;
 }
@@ -48,9 +49,9 @@ export async function requireAnyOf(capabilities: readonly Capability[]): Promise
 /** Any leader capability — the "may this person be in /admin" question (planner rights alone don't count). */
 export async function requireAnyCapability(): Promise<AdminActor> {
   const actor = await resolveAdminActor();
-  if (!actor) throw new Error('Not authenticated');
+  if (!actor) throw adminRefusal('Not authenticated');
   if (!holdsLeaderCapability(actor.capabilities)) {
-    throw new Error('This account does not have admin access.');
+    throw adminRefusal('This account does not have admin access.');
   }
   return actor;
 }
