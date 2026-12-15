@@ -144,7 +144,11 @@ async function fresh(status: 'draft' | 'open' | 'drawn' | 'revealed', joined: nu
     if (!shown.ok) throw new Error(`fixture reveal failed: ${shown.error}`);
   }
 }
-const exchange = async () => (await (await lib()).loadExchange(sb, exchangeId))!;
+/** Close the test exchange as the leader's Close does; fresh() opens it again. */
+async function closeForTest(): Promise<void> {
+  ok(await sb.from('ss_exchanges').update({ status: 'closed' }).eq('id', exchangeId));
+}
+const exchange = async () =>(await (await lib()).loadExchange(sb, exchangeId))!;
 const statusNow = async () => (await exchange()).status;
 const participant = async (pid: number) =>
   ok(await sb.from('ss_participants').select('status, wishlist, avoid, needs_backup_gift, joined_by_person_id').eq('exchange_id', exchangeId).eq('person_id', pid).maybeSingle()) as
@@ -715,6 +719,58 @@ describe('after the reveal', () => {
     expect([await participant(solo3), (await participant(solo1))?.status]).toEqual([null, 'active']);
   });
 
+  it('PastSeason_IsRefused_WhileTheExchangeIsNotClosed', async () => {
+    await fresh('revealed', everyone());
+    const l = await lib();
+    await expect(l.loadPastSeason(sb, await exchange(), { personId: leader, label: 'Test Leader' })).rejects.toThrow(/not closed/);
+  });
+
+  it('PastSeason_ShowsEveryMatch_WithWhatTheRecipientAskedFor', async () => {
+    await fresh('revealed', everyone());
+    const pairs = await assignments();
+    await closeForTest();
+    const season = await (await lib()).loadPastSeason(sb, await exchange(), { personId: leader, label: 'Test Leader' });
+    const solo1Gave = pairs.find((p) => p.giver_person_id === solo1)!.recipient_person_id;
+    const row = season.matches.find((m) => m.giver.personId === solo1)!;
+    expect([season.matches.length, row.recipient.personId, row.wishlist]).toEqual([6, solo1Gave, `wish of ${solo1Gave}`]);
+  });
+
+  it('PastSeason_MarksAScoutWhoDroppedOut', async () => {
+    await fresh('revealed', everyone());
+    await (await admin()).dropScoutAction(solo1);
+    await closeForTest();
+    const season = await (await lib()).loadPastSeason(sb, await exchange(), { personId: leader, label: 'Test Leader' });
+    expect(season.matches.find((m) => m.giver.personId === solo1)?.giverDropped).toBe(true);
+  });
+
+  it('PastSeason_LeavesAnAuditRow', async () => {
+    await fresh('revealed', everyone());
+    await closeForTest();
+    await sb.from('audit_log').delete().eq('entity_type', 'ss_exchange').eq('entity_id', String(exchangeId)).eq('action', 'show_matches');
+    await (await lib()).loadPastSeason(sb, await exchange(), { personId: leader, label: 'Test Leader' });
+    const rows = ok(await sb.from('audit_log').select('actor_person_id').eq('entity_type', 'ss_exchange').eq('entity_id', String(exchangeId)).eq('action', 'show_matches'));
+    expect(rows).toEqual([{ actor_person_id: leader }]);
+  });
+
+  it('ClosedExchanges_ListsOnlyClosedOnes', async () => {
+    await fresh('revealed', everyone());
+    const l = await lib();
+    const before = (await l.loadClosedExchanges(sb)).map((e) => e.id);
+    await closeForTest();
+    const after = (await l.loadClosedExchanges(sb)).map((e) => e.id);
+    expect([before.includes(exchangeId), after.includes(exchangeId)]).toEqual([false, true]);
+  });
+
+  it('PastSeasonView_ListsWhoGaveToWhom', async () => {
+    await fresh('revealed', everyone());
+    await closeForTest();
+    const season = await (await lib()).loadPastSeason(sb, await exchange(), { personId: leader, label: 'Test Leader' });
+    const { PastSeasonView } = await import('../src/app/admin/(workspace)/secret-santa/past-season-view');
+    const html = renderToStaticMarkup(PastSeasonView({ seasons: [season.exchange], season }));
+    const m = season.matches[0];
+    expect(html).toContain(`${m.giver.name}</td><td>${m.recipient.name}`);
+  });
+
   it('DroppedScout_CannotRejoin', async () => {
     await fresh('revealed', everyone());
     await (await admin()).dropScoutAction(solo1);
@@ -727,10 +783,18 @@ describe('after the reveal', () => {
 
 describe('the emails', () => {
   /** /admin/secret-santa as HTML. */
-  async function renderLeaderScreen(): Promise<string> {
+  async function renderLeaderScreen(params: { tab?: string; season?: string } = {}): Promise<string> {
     const { default: Page } = await import('../src/app/admin/(workspace)/secret-santa/page');
-    return renderToStaticMarkup(await Page());
+    return renderToStaticMarkup(await Page({ searchParams: Promise.resolve(params) }));
   }
+
+  it('LeaderScreen_PastSeasonsTab_ShowsAClosedSeasonsMatches', async () => {
+    await fresh('revealed', [sib1, kidB, solo1, solo2]);
+    await closeForTest();
+    asLeader();
+    const html = await renderLeaderScreen({ tab: 'past', season: String(exchangeId) });
+    expect(html).toContain('Gave to');
+  });
 
   it('LeaderScreen_ShowsTheTextOfBothEmails_BeforeEitherCanBeSent', async () => {
     await fresh('draft');

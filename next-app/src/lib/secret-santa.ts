@@ -6,6 +6,7 @@
  * The one rule this file keeps for them: who has whom (ss_assignments) reaches the app in exactly two places.
  *   loadMatch()        one giver's own match, and only once matches are revealed
  *   showMatches()      the audited break-glass list (through ss_show_matches)
+ *   loadPastSeason()   a CLOSED exchange's list, also through ss_show_matches, so it is audited too
  * runDraw() writes it (through ss_draw) and reads nothing back; ss_reveal only counts it. Counts, admin lists
  * and the View-as (proxy) card never touch it.
  *
@@ -487,6 +488,60 @@ export async function showMatches(sb: SupabaseClient, e: Exchange, actor: { pers
   return rows
     .map((x) => ({ giver: names.get(x.giver_person_id) ?? `person ${x.giver_person_id}`, recipient: names.get(x.recipient_person_id) ?? `person ${x.recipient_person_id}` }))
     .sort((a, b) => a.giver.localeCompare(b.giver));
+}
+
+// ── a past season ─────────────────────────────────────────────────────────────────────────────────────────
+
+/** Closed exchanges, newest first: the Past seasons tab. Settings only, never a match. */
+export async function loadClosedExchanges(sb: SupabaseClient): Promise<Exchange[]> {
+  const rows = must(await sb.from('ss_exchanges').select(EXCHANGE_COLS).eq('status', 'closed').order('id', { ascending: false })) as ExchangeRow[];
+  return rows.map(toExchange);
+}
+
+/** The reason the audit row carries when a leader opens a closed season. */
+export const PAST_SEASON_REASON = 'Looked back at a closed season';
+
+export interface PastMatch {
+  giver: NamedPerson;
+  recipient: NamedPerson;
+  /** What the recipient asked for, as it stood at close. */
+  wishlist: string;
+  avoid: string;
+  /** The giver dropped out after the reveal: their recipient got a backup gift. */
+  giverDropped: boolean;
+}
+
+export interface PastSeason {
+  exchange: Exchange;
+  party: Party | null;
+  matches: PastMatch[];
+}
+
+/**
+ * Who gave to whom in a closed exchange (Patrick, 2026-12-06: matches are kept at close and are not confidential
+ * after the party). Still read through ss_show_matches, so every look leaves an audit row; the reason is fixed
+ * because the season is over. Refused for an exchange that is not closed: the current one keeps break-glass.
+ */
+export async function loadPastSeason(sb: SupabaseClient, e: Exchange, actor: { personId: number | null; label: string }): Promise<PastSeason> {
+  if (e.status !== 'closed') refuse('This exchange is not closed: its matches stay behind Show matches.');
+  const r = await sb.rpc('ss_show_matches', { p_exchange_id: e.id, p_actor_person_id: actor.personId, p_actor_label: actor.label, p_reason: PAST_SEASON_REASON });
+  if (r.error) throw new Error(r.error.message);
+  const pairs = (r.data ?? []) as { giver_person_id: number; recipient_person_id: number }[];
+  const ids = pairs.flatMap((p) => [p.giver_person_id, p.recipient_person_id]);
+  const [names, participants, party] = await Promise.all([loadNames(sb, ids), loadParticipants(sb, e.id, ids), loadParty(sb, e.postId)]);
+  const byName = new Map(names.map((n) => [n.personId, n]));
+  const byPart = new Map(participants.map((p) => [p.personId, p]));
+  const named = (id: number): NamedPerson => byName.get(id) ?? { personId: id, name: `person ${id}`, shortName: `person ${id}` };
+  const matches = pairs
+    .map((p) => ({
+      giver: named(p.giver_person_id),
+      recipient: named(p.recipient_person_id),
+      wishlist: byPart.get(p.recipient_person_id)?.wishlist ?? '',
+      avoid: byPart.get(p.recipient_person_id)?.avoid ?? '',
+      giverDropped: byPart.get(p.giver_person_id)?.status === 'dropped'
+    }))
+    .sort((a, b) => a.giver.name.localeCompare(b.giver.name));
+  return { exchange: e, party, matches };
 }
 
 // ── the leader's screen ───────────────────────────────────────────────────────────────────────────────────

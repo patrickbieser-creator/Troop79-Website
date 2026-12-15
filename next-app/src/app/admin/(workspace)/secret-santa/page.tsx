@@ -2,18 +2,21 @@
  * /admin/secret-santa: the leader's side of the scouts' gift exchange (Plans/Secret-Santa.md). Set it up, open
  * joining, see who is in and what they wrote, draw, reveal, send the two emails.
  *
- * Needs secret_santa.manage. Nothing loaded here reads who has whom (loadAdminView never touches the matches);
- * the only way to that list is "Show matches", which takes a reason and is logged.
+ * Needs secret_santa.manage. Two tabs (?tab=): This season, which never reads who has whom (loadAdminView never
+ * touches the matches; the only way to that list is "Show matches", which takes a reason and is logged), and Past
+ * seasons, a closed exchange view only, whose matches are read through the same audited function.
  */
 import { requireCapability } from '@/lib/require-capability';
 import { createAdminClient } from '@/lib/supabase/server';
-import { loadAdminView, loadCurrentExchange } from '@/lib/secret-santa';
+import { loadAdminView, loadClosedExchanges, loadCurrentExchange, loadPastSeason } from '@/lib/secret-santa';
 import { lastSantaSends, santaPageUrl } from '@/lib/secret-santa-email';
 import { defaultWording } from '@/lib/secret-santa-wording';
 import { centralToday, instantToCentral } from '@/lib/dates';
 import { datedEntries } from '@/lib/dated-entries';
 import { fmtDate, fmtDateTime } from '@/lib/format-date';
 import { PageTitle } from '../_components/page-title';
+import { TabStrip } from '../_components/tab-strip';
+import { PastSeasonView } from './past-season-view';
 import { SantaWorkspace, type LastSent, type PostOption, type SetupDraft } from './santa-workspace';
 
 export const dynamic = 'force-dynamic';
@@ -22,9 +25,24 @@ export const metadata = {
   title: 'Secret Santa — Troop 79 Admin'
 };
 
-export default async function SecretSantaAdminPage() {
-  await requireCapability('secret_santa.manage');
+export default async function SecretSantaAdminPage({ searchParams }: { searchParams: Promise<{ tab?: string; season?: string }> }) {
+  const who = await requireCapability('secret_santa.manage');
   const sb = createAdminClient();
+  const params = await searchParams;
+  const closed = await loadClosedExchanges(sb);
+
+  if (params.tab === 'past') {
+    const chosen = closed.find((e) => String(e.id) === params.season) ?? closed[0] ?? null;
+    const season = chosen ? await loadPastSeason(sb, chosen, { personId: who.personId, label: who.label }) : null;
+    return (
+      <>
+        <PageTitle back={null} title="Secret Santa" sub="Closed seasons, view only: who gave to whom. Opening one is logged." />
+        <SantaTabs active="past" pastCount={closed.length} />
+        <PastSeasonView seasons={closed} season={season} />
+      </>
+    );
+  }
+
   const exchange = await loadCurrentExchange(sb);
   const view = exchange ? await loadAdminView(sb, exchange) : null;
 
@@ -59,8 +77,22 @@ export default async function SecretSantaAdminPage() {
 
   return (
     <>
-      <PageTitle back={null} title="Secret Santa" sub="The scouts’ gift exchange. This screen never shows who has whom: that takes Show matches, with a reason, and is logged." />
+      <PageTitle back={null} title="Secret Santa" sub="The scouts’ gift exchange. This tab never shows who has whom: that takes Show matches, with a reason, and is logged." />
+      <SantaTabs active="current" pastCount={closed.length} />
       <SantaWorkspace key={exchange?.id ?? 'new'} view={view} posts={posts} setup={setup} lastSent={lastSent} pageUrl={santaPageUrl()} />
     </>
+  );
+}
+
+function SantaTabs({ active, pastCount }: { active: 'current' | 'past'; pastCount: number }) {
+  return (
+    <TabStrip
+      ariaLabel="Secret Santa"
+      activeKey={active}
+      items={[
+        { key: 'current', label: 'This season', href: '/admin/secret-santa' },
+        { key: 'past', label: 'Past seasons', count: pastCount, href: '/admin/secret-santa?tab=past' }
+      ]}
+    />
   );
 }
