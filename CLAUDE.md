@@ -9,6 +9,12 @@
 
 @~/.claude/agents/disciplines/development.md
 
+# Shared patterns (opt-in, from D:\Projects\Global\patterns — see its README)
+@D:/Projects/Global/patterns/node-version-floor.md
+@D:/Projects/Global/patterns/local-secrets.md
+@D:/Projects/Global/patterns/supabase-local-stack.md
+@D:/Projects/Global/patterns/vercel-deploy.md
+
 @PROJECT.user.md
 
 ---
