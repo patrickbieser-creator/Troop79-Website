@@ -20,7 +20,9 @@
 
 .heroStory { padding: 24px 28px 24px 0; border-right: 1px solid var(--border-light); }
 .storyImg { display: block; width: 100%; aspect-ratio: 16/7; border-radius: 2px; margin-bottom: 16px; position: relative; overflow: hidden; background: var(--border-light); }
-.storyImg img { width: 100%; height: 100%; object-fit: cover; }
+/* contain, not cover (Patrick, 2026-12-20): the frame keeps its size and the whole picture shows,
+   with the frame's background filling the space beside a tall image or above and below a wide one. */
+.storyImg img { display: block; width: 100%; height: 100%; object-fit: contain; }
 
 .catTag {
   display: inline-block; font-family: var(--font-ui); font-size: var(--fs-xs); font-weight: 700;
