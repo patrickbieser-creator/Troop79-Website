@@ -192,7 +192,7 @@ const GROUP_CANDIDATES = 20;
  * as indexes, or null. Breadth-first over subset size so the first hit is
  * the fewest rows — the likeliest reading of a batch.
  */
-function exactSubset(amounts: readonly number[], target: number): number[] | null {
+export function exactSubset(amounts: readonly number[], target: number): number[] | null {
   const t = cents(target);
   const c = amounts.map(cents);
   // reachable[sum] = one subset (indexes, increasing) reaching it, per size level
@@ -269,7 +269,7 @@ function isTransposition(a: number, b: number): boolean {
   return [...x].sort().join('') === [...y].sort().join('');
 }
 
-function nearMissReason(b: BankRow, l: LedgerCashRow): NearMissReason | null {
+export function nearMissReason(b: Pick<BankRow, 'amount'>, l: Pick<LedgerCashRow, 'amount'>): NearMissReason | null {
   if (cents(b.amount) === -cents(l.amount)) return 'sign';
   if (isTransposition(b.amount, l.amount)) return 'transposed';
   const d = Math.abs(cents(b.amount) - cents(l.amount));

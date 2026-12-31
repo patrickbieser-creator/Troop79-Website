@@ -1,6 +1,5 @@
 # Bank Reconciliation
 
-**Status:** Draft for approval. No production code until Patrick approves a named version.
 **Status:** Version 6 approved by Patrick, 2026-12-31. Building.
 **Version:** 6 (rows sorted out one at a time; version 5 made it one menu entry; version 4 added the two Ally accounts, version 3 the site's own menu)
 **Drafted:** 2026-12-31
@@ -104,14 +103,19 @@ and opens these screens by direct link; that gap already exists and isn't change
 - **Each month explains only itself.** The month's difference is the running difference at its end minus the running
   difference at the end of the month before. An old gap shows once, as "Left over from earlier months", linked to its
   month, and never stops a later month from finishing.
-  Running difference on day T = bank + still to come from the old account − (ledger through T − waiting + early). Month = running difference at its end −
-  running difference at the previous month's end, both worked out live. Only this month's rows take a share.
+  Running difference on day T = bank + still to come from the old account − (ledger through T − waiting + early) − accepted
+  remainder. Month = running difference at its end − running difference at the previous month's end, both worked out live.
+  With no missing rows it equals open bank rows less open ledger entries, which the tests check against the formula.
+  Waiting and early are worked out per match, so a batch that straddles a month end counts only its uncleared part.
 - **Money from the old account:** the first deposits into Ally came from the troop's previous accounts, and the ledger rightly
-  has no entry for them. **Mark as from the old account** (first two months only, with Undo) explains them against the
-  ledger balance on the day before the first bank row. Until they have all arrived, the sum shows "Still to come from the
-  old account".
-- **Starting difference:** if the ledger and bank already disagreed before the first saved month, that amount is shown
-  on the first month and accepted once, with a reason. It adds nothing to the ledger.
+  has no entry for them. **Mark as from the old account** (deposits only, with Undo) explains them against the ledger balance
+  on the day before the first bank row, less any entry from before that day that was still on its way to the bank.
+  - Until they have all arrived, the sum shows "Still to come from the old account", and the month can still be finished.
+  - **That's all the money from the old account** (with Undo) ends it. A remainder then shows in that month as never arrived or
+    extra, and can be accepted with a reason. It adds nothing to the ledger. This replaces a separate starting difference.
+  - The second month can't be finished until the treasurer does this or says more is still coming.
+  - Entries from before the first bank row are never rows to sort out. One can be marked as an uncashed check or a deposit
+    still on its way. Card, Venmo and PayPal payouts match them without asking, because those can't be old-account money.
 - **Dates that cross a month end:** an entry dated in this month whose bank row comes later counts as waiting. An entry
   dated next month whose bank row is already here counts as early. An entry later backdated into a finished month
   flags that month.
@@ -188,7 +192,7 @@ and opens these screens by direct link; that gap already exists and isn't change
 Bank above ledger in one card per pair. Every action works at 375 px.
 
 ### Shown only in this spec, not in the prototype
-Saving, a failed save, a protected entry, the starting difference, the pending-row count, money from the old account, the account picker,
+Saving, a failed save, a protected entry, the pending-row count, money from the old account, the account picker,
 and files that run through different days.
 
 ## 3. Build plan
@@ -197,16 +201,11 @@ and files that run through different days.
 - **Bank accounts** are a short list in code (`lib/bank-accounts.ts`): key, name, bank, the ledger account it feeds, and first
   and last month. Ally checking and Ally savings both feed ledger checking. Account endings are never written in code; they're read from saved
   descriptions of paired moves. No screen to manage them: accounts change once in years.
-- **One table for months:** extend `account_reconciliations` with month, covered-through date, total starting balance,
-  reconciled at, closing reason, and at finish a snapshot of matched, waiting and unexplained entries and the
-  difference. Month rows are unique on (ledger account, month). `statement_balance` and `as_of` are
-  required today, so they become optional until both files are in; then they hold the combined balance and the covered date.
-  `computed_balance` holds the
-  ledger balance through the covered date. Hand-typed rows already there stay as history and are
-  never overwritten or removed by Reopen.
-- The finance page's drift figure and Ledger Checks (`lib/finance.ts`, `lib/finance-audit.ts`) skip these month rows and show the
-  new screen's own unexplained figure instead of working out a second one. "Changed after reconciling" compares with
-  `reconciled_at`, not `created_at`. Otherwise any uncashed check reads as an error.
+- **`bank_months`, a new table** (tech-lead, 2026-12-31): month, covered-through date, reconciled at and by, closing reason, note, and at finish a
+  snapshot: the difference, each match's entry amount, date, account and voided state, and the unexplained entries.
+  `account_reconciliations` is not touched: its hand-typed rows stay as history, and code that reads it never sees a
+  half-filled month. This also drops the second migration.
+- The finance page's drift figure and Ledger Checks show the new screen's own unexplained figure once a bank month exists.
 - `bank_month_balances`: one row per month and bank account, with starting balance, ending balance and covered-through date.
   A month is complete when every bank account active in it has a row. The month's totals add these up as of the common covered date.
 - `bank_rows`: month, bank account, posted date and time, description, type, signed amount, balance if given, fingerprint. Unique
@@ -218,7 +217,7 @@ and files that run through different days.
 - `audit_log` gains the area `finance` (its check lacks one today). Every fix writes old and new values there in the same
   transaction, and Undo reads them. No separate fixes table.
 - RLS on, no policies, service role only; `<col>_from_1900` checks on every date column; `merge_people` updated for any
-  new person column.
+  new person column through `people_merge_followups`; `merge_people` itself is not re-issued (D-488).
 - Import, each fix, finish, reopen and delete are one database function each, so nothing half-saves.
 
 ### Matching
@@ -248,8 +247,7 @@ and files that run through different days.
 2. Engine and tests, then the migration locally, then screens, all on a branch.
 3. qa-lead, jenna against the approved design, and a code review.
 4. With Patrick's yes: the additive migration to production, then the push. The old code keeps working in between,
-   because the old one-row-per-(account, date) rule stays until the new screen is live. A second small migration then drops
-   it, before the first upload.
+   because nothing it uses changes.
 5. Later, separately: remove Bank Match from Ledger Audit, and reword its menu description again.
 
 ### Tests
@@ -277,6 +275,10 @@ Automatic bank connection, PDF statements, scout-account balances, auto-creating
 2. Real exports from both accounts, described in section 1.
 
 ## 5. Reviews
+- **tech-lead, version 6 (final plan, and the old-account rule for the first time):** go, with six changes: the old-account formula
+  and how it ends, the formula as a tested rule, a new months table, what counts as changed after finishing, and the merge
+  follow-up. All six are in this plan. It also suggested building in stages: engine, then upload and matching with no ledger
+  writes, then a check against the real files, then fixes, then finishing. The branch follows that order.
 - **jenna, version 6 (layout B):** approve with changes; four to fix before approval (a false "every difference is explained", two
   primary buttons at once, Undo missing from Sorted out, a switch that did nothing) and three smaller. All seven are in; she
   hasn't re-read them.
@@ -284,7 +286,6 @@ Automatic bank connection, PDF statements, scout-account balances, auto-creating
   transfer, lost focus in the upload dialog, two identical balance labels) and three smaller. All six are in.
 - **tech-lead, version 4:** approve with changes; ten corrections. Seven are in as written. The two about moves crossing a month
   end fell away once the real files showed both halves post in the same second, and the Landmark one because it's closed.
-- Neither has re-read these last edits, or the rule for money from the old account, which came from the real files.
 - **jenna, version 3 (menu):** approve with changes; all four are in.
 - **jenna, version 2:** approve with changes; two to fix before approval (a stale Undo, and restoring voided or added
   entries) plus smaller ones. All are now in. Neither reviewer has re-read these last edits.
