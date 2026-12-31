@@ -29,7 +29,8 @@ const AREA_LABEL: Record<AuditArea, string> = {
   wreaths: 'Wreath sale',
   meeting: 'Meeting board',
   advancement: 'Advancement ledger',
-  secret_santa: 'Secret Santa'
+  secret_santa: 'Secret Santa',
+  finance: 'Bank reconciliation'
 };
 
 interface AuditRow {
@@ -50,9 +51,12 @@ export default async function AuditTrailPage({
 }: {
   searchParams: Promise<{ area?: string }>;
 }) {
-  await requireCapability('roster.manage');
+  const actor = await requireCapability('roster.manage');
+  // Bank reconciliation lines name ledger entries, so they show only to someone who can open the ledger.
+  const seesFinance = actor.capabilities.has('finance.manage') || actor.capabilities.has('finance.view');
+  const areas = AUDIT_AREAS.filter((a) => a !== 'finance' || seesFinance);
   const { area } = await searchParams;
-  const activeArea = (AUDIT_AREAS as readonly string[]).includes(area ?? '') ? (area as AuditArea) : null;
+  const activeArea = (areas as readonly string[]).includes(area ?? '') ? (area as AuditArea) : null;
 
   const supabase = createAdminClient();
   let q = supabase
@@ -61,6 +65,7 @@ export default async function AuditTrailPage({
     .order('occurred_at', { ascending: false })
     .limit(PAGE_SIZE);
   if (activeArea) q = q.eq('area', activeArea);
+  else if (!seesFinance) q = q.neq('area', 'finance');
   const { data } = await q;
   const rows = (data ?? []) as AuditRow[];
 
@@ -69,7 +74,7 @@ export default async function AuditTrailPage({
       <PageTitle back={null}
         title="Audit Trail"
         sub="Every content change — news, calendar, roster, and Resource Library —
-          with who made it and when. Advancement and finance aren't here: they
+          with who made it and when. Advancement and ledger entries aren't here: they
           have their own ledgers."
       />
 
@@ -79,7 +84,7 @@ export default async function AuditTrailPage({
           activeKey={activeArea ?? 'all'}
           items={[
             { key: 'all', label: 'All', href: '/admin/audit' },
-            ...AUDIT_AREAS.map((a) => ({
+            ...areas.map((a) => ({
               key: a,
               label: AREA_LABEL[a],
               href: `/admin/audit?area=${a}`

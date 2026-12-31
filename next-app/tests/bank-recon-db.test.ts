@@ -105,10 +105,16 @@ describe('matching', () => {
     const { b } = await pair();
     expect((await op({ op: 'link', how: 'hand', bank: [b], ledger: [await tx({ account: 'savings' })] })).error?.message).toMatch(/checking/);
   });
-  it('refuses a move whose two rows are in one account', async () => {
-    const [x, y] = [row('1950-01-05', -30), row('1950-01-05', 30)];
+  it('matches bank rows in one account that cancel out, such as test deposits and their withdrawal', async () => {
+    const rows = [row('1950-01-05', 0.12), row('1950-01-05', 0.28), row('1950-01-05', -0.4)];
+    await imp(rows);
+    const { error } = await op({ op: 'link', how: 'hand', bank: await Promise.all(rows.map((r) => bankId(r.fingerprint))), ledger: [] });
+    expect(error).toBeNull();
+  });
+  it('refuses bank rows with no ledger entry that don’t cancel out', async () => {
+    const [x, y] = [row('1950-01-05', -30), row('1950-01-05', 31)];
     await imp([x, y]);
-    expect((await op({ op: 'link', how: 'hand', bank: [await bankId(x.fingerprint), await bankId(y.fingerprint)], ledger: [] })).error?.message).toMatch(/one row from each account/);
+    expect((await op({ op: 'link', how: 'hand', bank: [await bankId(x.fingerprint), await bankId(y.fingerprint)], ledger: [] })).error?.message).toMatch(/don’t add up/);
   });
   it('skips an automatic match that no longer holds instead of failing the batch', async () => {
     const { b, t } = await pair();
@@ -186,6 +192,21 @@ describe('fixes and undo', () => {
     const t = await tx({ [col]: value });
     expect((await op({ op: 'void_entry', transaction_id: t, month: M1 })).error?.message).toMatch(/belongs to/);
   });
+  it('voids both halves of a checking-to-savings transfer, and undo restores both', async () => {
+    await imp([row('1950-01-05', 1)]);
+    const g = { transfer_group: '22222222-2222-4222-8222-222222222222', kind: 'transfer' };
+    const [a, b] = [await tx({ ...g, amount: -30 }), await tx({ ...g, amount: 30, account: 'savings' })];
+    const r = await op({ op: 'void_entry', transaction_id: a, month: M1 });
+    const gone = (await live(b)).voided_at !== null;
+    await undo(r);
+    expect([gone, (await live(a)).voided_at, (await live(b)).voided_at]).toEqual([true, null, null]);
+  });
+  it('refuses to undo “two different payments” once one of them is sorted out', async () => {
+    const { b, t } = await pair();
+    const r = await op({ op: 'reject', bank_row_id: b, transaction_id: t });
+    await op({ op: 'wait', transaction_id: t, month: M1 });
+    expect((await undo(r)).error?.message).toMatch(/sorted out since/);
+  });
   it('marks a deposit as money from the old account, but never a withdrawal', async () => {
     const out = row('1950-01-05', -10);
     await imp([out]);
@@ -212,6 +233,43 @@ describe('finishing', () => {
   it('refuses a month whose earlier month is open', async () => {
     await imp([row('1950-01-05', 10), row('1950-02-05', 10)], { months: [...months('checking'), { month: M2, account: 'checking', start: 100, end: 100, through: '1950-02-28' }] });
     expect((await op({ op: 'finish', month: M2, difference: 0, snapshot: {} })).error?.message).toMatch(/January 1950/);
+  });
+  const finished = async () => {
+    const { b, t } = await pair();
+    await op({ op: 'link', how: 'hand', bank: [b], ledger: [t] });
+    await op({ op: 'finish', month: M1, difference: 0, snapshot: { matches: [{ bank: [b], ledger: [{ id: t, amount: 40, date: '1950-01-10' }] }], open: [] } });
+    return t;
+  };
+  it('refuses to finish on figures someone else has since changed', async () => {
+    const { b, t } = await pair();
+    await op({ op: 'link', how: 'hand', bank: [b], ledger: [t] });
+    expect((await op({ op: 'finish', month: M1, difference: 0, snapshot: {}, after: 0 })).error?.message).toMatch(/Someone else/);
+  });
+  it('changes an amount back in a reconciled month', async () => {
+    const t = await finished();
+    await db.from('financial_transactions').update({ amount: 45 }).eq('id', t);
+    await op({ op: 'change_back', month: M1, transaction_id: t });
+    expect((await live(t)).amount).toBe(40);
+  });
+  it('restores a voided entry in a reconciled month', async () => {
+    const t = await finished();
+    await db.from('financial_transactions').update({ voided_at: new Date().toISOString() }).eq('id', t);
+    await op({ op: 'change_back', month: M1, transaction_id: t });
+    expect((await live(t)).voided_at).toBeNull();
+  });
+  it('voids an entry added after the month was reconciled', async () => {
+    await finished();
+    const late = await tx({ amount: 9 });
+    await op({ op: 'change_back', month: M1, transaction_id: late });
+    expect((await live(late)).voided_at).not.toBeNull();
+  });
+  it('puts the match back when an entry is changed back after reopening', async () => {
+    const t = await finished();
+    await db.from('financial_transactions').update({ amount: 45 }).eq('id', t);
+    await op({ op: 'reopen', month: M1 });
+    const ended = (await links()).length;
+    await op({ op: 'change_back', month: M1, transaction_id: t });
+    expect([ended, (await links()).length]).toEqual([0, 1]);
   });
   it('reopens newest first', async () => {
     await imp([row('1950-01-05', 10), row('1950-02-05', 10)], { months: [...months('checking'), { month: M2, account: 'checking', start: 100, end: 100, through: '1950-02-28' }] });

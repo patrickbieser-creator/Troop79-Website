@@ -179,15 +179,18 @@ const lastDay = (month: string) => {
  */
 export function monthBalances(
   rows: readonly AllyRow[],
-  { endBalance, runsThrough }: { endBalance: number; runsThrough: string }
+  { endBalance, runsThrough }: { endBalance: number; runsThrough: string },
+  /** Start here when that's earlier than the first row: a quiet account still has a balance in the other one's months. */
+  firstMonth?: string
 ): MonthBalance[] {
-  if (rows.length === 0) return [];
   const dates = rows.map((r) => r.date).sort();
-  if (dates[dates.length - 1] > runsThrough) {
+  if (dates.length === 0 && !firstMonth) return [];
+  if (dates.length && dates[dates.length - 1] > runsThrough) {
     throw new BankCsvError('The file has transactions after the date you gave. Check the "File runs through" date.');
   }
   const months: string[] = [];
-  for (let m = dates[0].slice(0, 7); m <= runsThrough.slice(0, 7); m = nextMonth(m)) months.push(m);
+  const from = [dates[0]?.slice(0, 7), firstMonth].filter((x): x is string => !!x).sort()[0];
+  for (let m = from; m <= runsThrough.slice(0, 7); m = nextMonth(m)) months.push(m);
   let end = cents(endBalance);
   return months
     .reverse()

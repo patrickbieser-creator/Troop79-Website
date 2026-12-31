@@ -5,7 +5,7 @@ import { recordAuditAs, type AuditEntry } from '../src/lib/audit';
 /**
  * Content audit trail (Patrick, 2026-08-30): CRUD on news/calendar/roster/
  * library content dumps one row into audit_log with a date and person tag
- * (advancement + finance excluded — they have ledgers). recordAuditAs is
+ * (ledger entries excluded — they have their own history). recordAuditAs is
  * the db-testable half; the recordAudit wrapper only adds actor resolution
  * from the request session, which needs cookies this suite can't mock.
  *
@@ -64,10 +64,10 @@ describe('recordAuditAs', () => {
   });
 
   it('NeverThrows_WhenTheInsertFails_AuditingMustNotBreakASave', async () => {
-    // 'finance' violates the area CHECK constraint — the insert fails at
+    // 'not-an-area' violates the area CHECK constraint — the insert fails at
     // the DB, and recordAuditAs must swallow it.
     await expect(
-      recordAuditAs(admin, null, entry({ area: 'finance' as AuditEntry['area'] }))
+      recordAuditAs(admin, null, entry({ area: 'not-an-area' as AuditEntry['area'] }))
     ).resolves.toBeUndefined();
     const { data } = await admin.from('audit_log').select('id').eq('entity_type', MARKER);
     expect(data).toHaveLength(0);

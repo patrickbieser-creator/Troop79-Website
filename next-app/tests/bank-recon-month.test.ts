@@ -1,0 +1,161 @@
+import { describe, expect, it } from 'vitest';
+import { buildList, buildMonth, reconState, snapshotOf, TO_SORT, type DataBank, type DataFix, type DataLedger, type DataMonth, type ReconData } from '../src/lib/bank-recon-month';
+import { openRows } from '../src/lib/bank-recon';
+
+const bank = (id: number, date: string, amount: number, over: Partial<DataBank> = {}): DataBank => ({ id, account: 'checking', date, time: '10:00:00', amount, description: `Bank ${id}`, type: 'Deposit', checkNumber: null, oldMoney: false, ...over });
+const led = (id: number, date: string, amount: number, over: Partial<DataLedger> = {}): DataLedger => ({ id, date, amount, memo: `Entry ${id}`, kind: 'expense', kindLabel: 'Expense', method: 'other', orderKey: null, account: 'checking', voided: false, owner: null, transferGroup: null, transferInBank: false, ...over });
+const month = (m: string, over: Partial<DataMonth> = {}): DataMonth => ({ month: m, note: null, finishedAt: null, closeReason: null, difference: null, snapshot: null, oldMoneyClosed: false, oldMoneyAccepted: 0, oldMoneyReason: null, oldMoneyMore: false, ...over });
+const bal = (m: string, end: number, start = 0, savings = 0) => [
+  { month: m, account: 'checking' as const, start, end, through: `${m}-30` },
+  { month: m, account: 'savings' as const, start: savings, end: savings, through: `${m}-30` }
+];
+const data = (over: Partial<ReconData> = {}): ReconData => ({ months: [month('2026-11')], balances: bal('2026-11', 0), bank: [], ledger: [], links: [], waiting: [], rejected: [], fixes: [], ...over });
+const fix = (over: Partial<DataFix>): DataFix => ({ id: 1, month: '2026-11', action: 'bank.link', title: '', summary: '', bank: [], ledger: [], transaction: null, link: null, ...over });
+const types = (d: ReconData, m = '2026-11') => buildMonth(d, m)!.rows.map((r) => r.type);
+const only = (d: ReconData) => buildMonth(d, '2026-11')!.rows[0];
+
+describe('row types', () => {
+  it('calls swapped digits one row, not two', () => {
+    const d = data({ bank: [bank(1, '2026-11-10', -52.4)], ledger: [led(1, '2026-11-10', -25.4)], balances: bal('2026-11', -52.4) });
+    expect([types(d), only(d).lead, only(d).share]).toEqual([['amount'], 'Amounts differ by $27.00.', -27]);
+  });
+  it('keeps a rejected pair as two rows', () => {
+    const d = data({ bank: [bank(1, '2026-11-10', -52.4)], ledger: [led(1, '2026-11-10', -25.4)], rejected: ['1:1'] });
+    expect(types(d).sort()).toEqual(['bank', 'ledger']);
+  });
+  it('won’t offer a Venmo payout against a card entry that is only close', () => {
+    const d = data({ bank: [bank(1, '2026-11-10', 45, { description: 'VENMO CASHOUT' })], ledger: [led(1, '2026-11-10', 45.5, { method: 'card' })] });
+    expect(types(d).sort()).toEqual(['bank', 'ledger']);
+  });
+  it('recognises an entry that looks entered twice', () => {
+    const d = data({ bank: [bank(1, '2026-11-10', -38)], ledger: [led(1, '2026-11-09', -38, { memo: 'Notebooks' }), led(2, '2026-11-10', -38, { memo: 'Notebooks' })], links: [{ id: 1, how: 'auto', bank: [1], ledger: [1], move: false }] });
+    expect(buildMonth(d, '2026-11')!.rows.find((r) => r.type === 'ledger')?.duplicate).toBe(true);
+  });
+  it('names what a protected entry belongs to', () => {
+    expect(only(data({ bank: [bank(9, '2026-11-01', 1, { oldMoney: true })], ledger: [led(1, '2026-11-10', 64, { owner: 'wreath order W-1023' })] })).owner).toBeNull();
+    const d = data({ bank: [bank(9, '2026-11-01', 1)], ledger: [led(1, '2026-11-10', 64, { owner: 'wreath order W-1023' })] });
+    expect(buildMonth(d, '2026-11')!.rows.find((r) => r.type === 'ledger')?.owner).toBe('wreath order W-1023');
+  });
+  it('folds a ledger transfer that cancels inside checking', () => {
+    const g = { transferGroup: 'g', owner: 'a transfer' };
+    const d = data({ bank: [bank(9, '2026-11-01', 1, { oldMoney: true })], ledger: [led(1, '2026-11-10', 30, g), led(2, '2026-11-10', -30, g)] });
+    expect(types(d)).toEqual(['old', 'match']);
+  });
+  it('offers the open other half of a transfer', () => {
+    const t = (id: number, a: 'checking' | 'savings', n: number, day: string) => bank(id, day, n, { account: a, description: 'Internet transfer to Savings account XXXXXX1111' });
+    const d = data({ bank: [t(1, 'checking', -300, '2026-11-10'), t(2, 'savings', 300, '2026-11-11')] });
+    expect(buildMonth(d, '2026-11')!.rows.map((r) => r.pairWith)).toEqual([2, 1]);
+  });
+  it('holds a known transfer half for the missing file', () => {
+    const t = (id: number, day: string, n: number, a: 'checking' | 'savings', no: string) => bank(id, day, n, { account: a, description: `Internet transfer to ${a} account XXXXXX${no}` });
+    const d = data({
+      months: [month('2026-11'), month('2026-12')],
+      balances: [...bal('2026-11', 0), { month: '2026-12', account: 'checking', start: 0, end: -50, through: '2026-12-30' }],
+      bank: [t(1, '2026-11-10', -300, 'checking', '1111'), t(2, '2026-11-10', 300, 'savings', '2222'), t(3, '2026-12-05', -50, 'checking', '1111')],
+      links: [{ id: 1, how: 'auto', bank: [1, 2], ledger: [], move: true }]
+    });
+    expect([types(d, '2026-12'), buildMonth(d, '2026-12')!.unexplained]).toEqual([['half'], null]);
+  });
+});
+
+describe('the sum', () => {
+  it('adds up: every open row’s share is the month’s unexplained amount', () => {
+    const d = data({
+      bank: [bank(1, '2026-11-05', 100), bank(2, '2026-11-10', -52.4), bank(3, '2026-11-12', 0.41)],
+      ledger: [led(1, '2026-11-05', 100), led(2, '2026-11-10', -25.4), led(3, '2026-11-20', -125)],
+      links: [{ id: 1, how: 'auto', bank: [1], ledger: [1], move: false }],
+      balances: bal('2026-11', 48.01)
+    });
+    const v = buildMonth(d, '2026-11')!;
+    const share = v.rows.filter((r) => TO_SORT.includes(r.type)).reduce((n, r) => n + Math.round(r.share * 100), 0) / 100;
+    expect([share, v.unexplained]).toEqual([98.41, 98.41]);
+    expect(openRows(reconState(d), '2026-11-30').bank).toHaveLength(2);
+  });
+  it('keeps an old gap in its own month', () => {
+    const d = data({
+      months: [month('2026-11'), month('2026-12')], balances: [...bal('2026-11', 10), ...bal('2026-12', 30, 10)],
+      bank: [bank(1, '2026-11-05', 10), bank(2, '2026-12-05', 20)], ledger: [led(2, '2026-12-05', 20)], links: [{ id: 1, how: 'auto', bank: [2], ledger: [2], move: false }]
+    });
+    const v = buildMonth(d, '2026-12')!;
+    expect([v.unexplained, v.sum!.previous, v.sum!.previousMonths]).toEqual([0, 10, ['2026-11']]);
+  });
+  it('shows an entry the bank only cleared next month as waiting', () => {
+    const d = data({
+      months: [month('2026-11'), month('2026-12')], balances: [...bal('2026-11', 5), ...bal('2026-12', -120, 5)],
+      bank: [bank(1, '2026-11-02', 5), bank(2, '2026-12-01', -125)], ledger: [led(1, '2026-11-02', 5), led(2, '2026-11-28', -125)],
+      links: [{ id: 1, how: 'auto', bank: [1], ledger: [1], move: false }, { id: 2, how: 'auto', bank: [2], ledger: [2], move: false }]
+    });
+    const v = buildMonth(d, '2026-11')!;
+    expect([v.rows.map((r) => r.type), v.unexplained]).toEqual([['match', 'waiting'], 0]);
+  });
+  it('uses the earlier day when the two files run through different days', () => {
+    const d = data({ bank: [bank(1, '2026-11-05', 10), bank(2, '2026-11-28', 7)], balances: [{ month: '2026-11', account: 'checking', start: 0, end: 17, through: '2026-11-30' }, { month: '2026-11', account: 'savings', start: 0, end: 0, through: '2026-11-20' }] });
+    const v = buildMonth(d, '2026-11')!;
+    expect([v.through, v.sum!.bank, v.heldBack, v.rows.length]).toEqual(['2026-11-20', 10, 1, 1]);
+  });
+  it('names the account whose rows don’t add up', () => {
+    expect(buildMonth(data({ bank: [bank(1, '2026-11-05', 10)], balances: bal('2026-11', 15) }), '2026-11')!.short).toEqual(['checking']);
+  });
+});
+
+describe('what blocks finishing', () => {
+  const clean = { bank: [bank(1, '2026-11-05', 10)], ledger: [led(1, '2026-11-05', 10)], links: [{ id: 1, how: 'auto' as const, bank: [1], ledger: [1], move: false }], balances: bal('2026-11', 10) };
+  it('nothing, once everything is explained', () => {
+    expect(buildMonth(data(clean), '2026-11')!.problem).toBeNull();
+  });
+  it('open rows, pointing at the first', () => {
+    expect(buildMonth(data({ ...clean, links: [], rejected: ['1:1'] }), '2026-11')!.problem).toEqual({ text: '2 rows to sort out, $0.00 unexplained.', row: 'b1', canClose: true });
+  });
+  it('the old account, from the second month on', () => {
+    const d = data({
+      ...clean, months: [month('2026-11', { finishedAt: 'x', snapshot: { matches: [], waiting: [], open: [] } }), month('2026-12')], balances: [...bal('2026-11', 10), ...bal('2026-12', 10, 10)],
+      ledger: [...clean.ledger, led(5, '2026-10-01', 500)]
+    });
+    expect(buildMonth(d, '2026-12')!.problem?.old).toBe(true);
+    expect(buildMonth({ ...d, months: [d.months[0], month('2026-12', { oldMoneyMore: true })] }, '2026-12')!.problem).toBeNull();
+  });
+});
+
+describe('after a month is reconciled', () => {
+  const base = data({
+    bank: [bank(1, '2026-11-05', -40)], ledger: [led(1, '2026-11-05', -40), led(2, '2026-11-28', -9)], waiting: [2],
+    links: [{ id: 1, how: 'auto', bank: [1], ledger: [1], move: false }], balances: bal('2026-11', -40)
+  });
+  const done = (over: Partial<ReconData> = {}): ReconData => ({ ...base, months: [month('2026-11', { finishedAt: '2026-12-01T12:00:00Z', difference: 0, snapshot: snapshotOf(base, '2026-11') })], ...over });
+  it('stays quiet when nothing changed', () => {
+    expect(buildMonth(done(), '2026-11')!.changed).toBe(false);
+  });
+  it('flags a changed amount and offers the old one', () => {
+    const v = buildMonth(done({ ledger: [led(1, '2026-11-05', -44), base.ledger[1]] }), '2026-11')!;
+    expect([v.changed, v.rows.find((r) => r.type === 'changed')?.back, v.rows.find((r) => r.type === 'changed')?.backTo]).toEqual([true, 'amount', -40]);
+  });
+  it('flags a voided entry', () => {
+    const v = buildMonth(done({ ledger: [led(1, '2026-11-05', -40, { voided: true }), base.ledger[1]] }), '2026-11')!;
+    expect(v.rows.find((r) => r.type === 'changed')?.back).toBe('restore');
+  });
+  it('flags an entry added later', () => {
+    const v = buildMonth(done({ ledger: [...base.ledger, led(3, '2026-11-20', -5)] }), '2026-11')!;
+    expect(v.rows.find((r) => r.type === 'changed')?.back).toBe('void');
+  });
+  it('doesn’t flag a waiting entry that clears or is voided', () => {
+    const cleared = done({ bank: [...base.bank, bank(2, '2026-12-03', -9)], waiting: [], links: [...base.links, { id: 2, how: 'auto', bank: [2], ledger: [2], move: false }] });
+    const voided = done({ ledger: [base.ledger[0], led(2, '2026-11-28', -9, { voided: true })] });
+    expect([buildMonth(cleared, '2026-11')!.changed, buildMonth(voided, '2026-11')!.changed]).toEqual([false, false]);
+  });
+  it('turns the change into a row to sort out once reopened', () => {
+    const d = done({ ledger: [led(1, '2026-11-05', -44), base.ledger[1]], links: [] });
+    const v = buildMonth({ ...d, months: [{ ...d.months[0], finishedAt: null }] }, '2026-11')!;
+    expect(v.rows.filter((r) => TO_SORT.includes(r.type)).map((r) => [r.type, r.share])).toEqual([['changed', 4]]);
+  });
+});
+
+describe('undo and the list', () => {
+  it('drops Undo for “two different payments” once a row is sorted out', () => {
+    const d = data({ bank: [bank(1, '2026-11-10', -52.4)], ledger: [led(1, '2026-11-10', -25.4)], rejected: ['1:1'], fixes: [fix({ action: 'bank.reject', bank: [1], ledger: [1] })] });
+    expect([buildMonth(d, '2026-11')!.fixes.length, buildMonth({ ...d, waiting: [1] }, '2026-11')!.fixes.length]).toEqual([1, 0]);
+  });
+  it('lists a skipped month', () => {
+    const d = data({ months: [month('2026-10'), month('2026-12')], balances: [...bal('2026-10', 0), ...bal('2026-12', 0)] });
+    expect(buildList(d).map((r) => [r.month, r.label])).toEqual([['2026-12', 'Ready to finish'], ['2026-11', 'No statement uploaded'], ['2026-10', 'Ready to finish']]);
+  });
+});

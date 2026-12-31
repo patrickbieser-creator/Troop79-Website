@@ -128,8 +128,8 @@ and opens these screens by direct link; that gap already exists and isn't change
   - A ledger entry changed after the month was reconciled is a row to sort out once the month is reopened.
   - Finished fixes are listed below under **Sorted out**, each with Undo,
     including Unmatch and "two different payments". Undo brings that row back as the current one.
-- **All rows** shows the whole month side by side, bank on the left and ledger on the right, with runs of matching rows folded.
-  A reconciled month opens in this side-by-side view, showing only its differences. Unmatch is here.
+- **All rows** shows the whole month side by side, bank on the left and ledger on the right.
+  A reconciled month opens in this side-by-side view on its differences, with runs of matching rows folded. Unmatch is here.
 - **Find a match** opens the side-by-side view for ticking, and Cancel or Match these returns to the row list.
   The To sort out / All rows switch is hidden meanwhile.
 
@@ -145,8 +145,8 @@ and opens these screens by direct link; that gap already exists and isn't change
 | Waiting for the bank | `…`, amber | Undo. Carries into later months until the bank shows it |
 
 - **Find a match:** tick rows on both sides; the bar shows both totals and the difference. Match these works only when
-  the totals are equal, and otherwise says why. A checking row and a savings row that cancel out can also be matched, with
-  no ledger entry.
+  the totals are equal, and otherwise says why. Bank rows that cancel out (a move between the accounts, or a
+  bank's test deposits and their withdrawal) can also be matched, with no ledger entry.
 - **Add to ledger:** date and amount are fixed to the bank's; kind is required; memo and bucket are editable.
 - **Undo:** each fix has Undo on its row until the month is reconciled. Undoing an add voids the entry; undoing a void
   or an amount change restores the earlier value, unless the entry changed again meanwhile, which is refused.

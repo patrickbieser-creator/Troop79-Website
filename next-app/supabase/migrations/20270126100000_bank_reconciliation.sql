@@ -59,7 +59,8 @@ create table public.bank_rows (
 );
 create index bank_rows_month on public.bank_rows (month);
 
--- One match: bank rows and the ledger entries they are, or (is_move) two bank rows that cancel. A row or an entry can be
+-- One match: bank rows and the ledger entries they are, or (is_move) bank rows that cancel out: a move between
+-- the accounts, or a verification deposit and its withdrawal. A row or an entry can be
 -- in only one, which the two primary keys below guarantee.
 create table public.bank_match_links (
   id         bigint generated always as identity primary key,
@@ -168,9 +169,7 @@ begin
   end if;
   if exists (select 1 from bank_rows where id = any (p_bank) and is_old_money) then raise exception 'That deposit is marked as money from the old account.'; end if;
   if v_move then
-    if cardinality(p_bank) <> 2 or (select count(distinct account) from bank_rows where id = any (p_bank)) <> 2 then
-      raise exception 'A transfer needs one row from each account.';
-    end if;
+    if cardinality(p_bank) < 2 then raise exception 'Choose a ledger entry, or bank rows that cancel out.'; end if;
     if (select sum(amount) from bank_rows where id = any (p_bank)) <> 0 then raise exception 'Those rows don’t add up to the same amount.'; end if;
   else
     perform 1 from financial_transactions where id = any (p_ledger) order by id for update;
@@ -281,6 +280,7 @@ declare
   v_added integer := 0;
   v_fix bigint;
   v_now timestamptz := now();
+  v_snap jsonb;
 begin
   perform pg_advisory_xact_lock(hashtext('bank_recon'));
   perform public._bank_sweep();
@@ -291,7 +291,7 @@ begin
     v_month := b.month;
     perform public._bank_month_open(v_month);
   end if;
-  if v_tx is not null then
+  if v_tx is not null and v_op <> 'change_back' then
     select * into t from financial_transactions where id = v_tx for update;
     if not found or t.voided_at is not null or t.account <> 'checking' then raise exception 'That ledger entry has changed. Reload the page.'; end if;
   end if;
@@ -316,7 +316,10 @@ begin
     v_link := public._bank_link('hand', v_ids, v_entries);
     delete from bank_match_rejects where bank_row_id = any (v_ids) and transaction_id = any (v_entries);
     select * into b from bank_rows where id = any (v_ids) order by posted_on, id limit 1;
-    v_fix := public._bank_log(p_actor, b.month, 'link', case when cardinality(v_entries) = 0 then 'Matched as a transfer' else 'Matched by hand' end,
+    v_fix := public._bank_log(p_actor, b.month, 'link', case
+                                when cardinality(v_entries) > 0 then 'Matched by hand'
+                                when (select count(distinct account) from bank_rows where id = any (v_ids)) > 1 then 'Matched as a transfer'
+                                else 'Matched as rows that cancel out' end,
                               jsonb_build_object('link', v_link, 'bank', v_ids, 'ledger', v_entries, 'title', b.description));
 
   elsif v_op = 'unlink' then
@@ -364,17 +367,66 @@ begin
     if exists (select 1 from bank_match_entries where transaction_id = t.id) then raise exception 'That entry is already matched. Reload the page.'; end if;
     update financial_transactions set amount = b.amount, updated_at = v_now where id = t.id;
     v_link := public._bank_link('hand', array[b.id], array[t.id]);
-    v_fix := public._bank_log(p_actor, v_month, 'use_bank_amount', format('Ledger changed from %s to %s', t.amount, b.amount),
+    v_fix := public._bank_log(p_actor, v_month, 'use_bank_amount', 'Ledger changed to the bank’s amount',
                               jsonb_build_object('transaction', t.id, 'link', v_link, 'old', t.amount, 'new', b.amount, 'title', b.description));
 
   elsif v_op = 'void_entry' then
     if t.id is null then raise exception 'Choose a ledger entry.'; end if;
     perform public._bank_month_open(v_month);
+    v_entries := array[t.id];
+    v_owner := public._bank_entry_owner(t);
+    if v_owner = 'a transfer' then
+      -- A move between checking and savings doesn't belong in the ledger, so both halves go together.
+      select array_agg(id order by id) into v_entries from financial_transactions where transfer_group = t.transfer_group and voided_at is null;
+      perform 1 from financial_transactions where id = any (v_entries) order by id for update;
+      if exists (select 1 from financial_transactions where id = any (v_entries) and account = 'savings')
+         and not exists (select 1 from financial_transactions where id = any (v_entries) and account not in ('checking', 'savings')) then
+        v_owner := null;
+      end if;
+    end if;
+    if v_owner is not null then raise exception 'This entry belongs to %. Change it there.', v_owner; end if;
+    if exists (select 1 from bank_match_entries where transaction_id = any (v_entries)) then raise exception 'That entry is matched to the bank. Unmatch it first.'; end if;
+    update financial_transactions set voided_at = v_now, voided_by_person_id = p_actor, void_reason = 'Not at the bank (bank reconciliation)' where id = any (v_entries);
+    v_fix := public._bank_log(p_actor, v_month, 'void_entry', case when cardinality(v_entries) > 1 then 'Transfer voided' else 'Entry voided' end,
+                              jsonb_build_object('transaction', t.id, 'voided', v_entries, 'at', v_now, 'title', coalesce(t.memo, 'Ledger entry')));
+
+  elsif v_op = 'change_back' then
+    -- One entry back to what it was when the month was reconciled. Allowed while the month is finished: it is what clears the flag.
+    select snapshot into v_snap from bank_months where month = v_month for update;
+    if v_snap is null then raise exception 'That month hasn’t been reconciled.'; end if;
+    select * into t from financial_transactions where id = v_tx for update;
+    if not found then raise exception 'That ledger entry is gone. Reload the page.'; end if;
     v_owner := public._bank_entry_owner(t);
     if v_owner is not null then raise exception 'This entry belongs to %. Change it there.', v_owner; end if;
-    if exists (select 1 from bank_match_entries where transaction_id = t.id) then raise exception 'That entry is matched to the bank. Unmatch it first.'; end if;
-    update financial_transactions set voided_at = v_now, voided_by_person_id = p_actor, void_reason = 'Not at the bank (bank reconciliation)' where id = t.id;
-    v_fix := public._bank_log(p_actor, v_month, 'void_entry', 'Entry voided', jsonb_build_object('transaction', t.id, 'at', v_now, 'title', coalesce(t.memo, 'Ledger entry')));
+    select e into d from jsonb_array_elements(coalesce(v_snap -> 'matches', '[]'::jsonb)) m, jsonb_array_elements(m -> 'ledger') e where (e ->> 'id')::bigint = v_tx limit 1;
+    if d is null then
+      select e into d from jsonb_array_elements(coalesce(v_snap -> 'open', '[]'::jsonb)) e where (e ->> 'id')::bigint = v_tx limit 1;
+    end if;
+    if d is null then
+      -- Added after the month was reconciled.
+      if t.voided_at is not null or exists (select 1 from bank_match_entries where transaction_id = t.id) or to_char(t.occurred_on, 'YYYY-MM') <> v_month then
+        raise exception 'That ledger entry has changed. Reload the page.';
+      end if;
+      update financial_transactions set voided_at = v_now, voided_by_person_id = p_actor, void_reason = 'Added after the month was reconciled' where id = t.id;
+    else
+      update financial_transactions set amount = (d ->> 'amount')::numeric, account = 'checking', occurred_on = (d ->> 'date')::date,
+             voided_at = null, voided_by_person_id = null, void_reason = null, updated_at = v_now
+       where id = t.id;
+      -- In a reopened month the match ended with the change. Put it back when everything in it is still free.
+      select m into k from jsonb_array_elements(coalesce(v_snap -> 'matches', '[]'::jsonb)) m
+       where exists (select 1 from jsonb_array_elements(m -> 'ledger') e where (e ->> 'id')::bigint = v_tx) limit 1;
+      if k is not null and not exists (select 1 from bank_match_entries where transaction_id = t.id) then
+        select coalesce(array_agg(x::bigint), '{}') into v_ids from jsonb_array_elements_text(k -> 'bank') x;
+        select coalesce(array_agg((e ->> 'id')::bigint), '{}') into v_entries from jsonb_array_elements(k -> 'ledger') e;
+        begin
+          perform public._bank_link('hand', v_ids, v_entries);
+        exception when raise_exception then null;
+        end;
+      end if;
+    end if;
+    v_fix := public._bank_log(p_actor, v_month, 'change_back', case when d is null then 'Entry added later was voided' else 'Changed back to what was reconciled' end,
+                              jsonb_build_object('transaction', t.id, 'from', jsonb_build_object('amount', t.amount, 'date', t.occurred_on, 'account', t.account, 'voided_at', t.voided_at),
+                                                 'to', d, 'title', coalesce(t.memo, 'Ledger entry')));
 
   elsif v_op = 'undo' then
     select * into a from audit_log where id = (p_op ->> 'fix_id')::bigint and area = 'finance' and action like 'bank.%';
@@ -393,6 +445,11 @@ begin
       delete from bank_match_rejects where bank_row_id = any (v_ids) and transaction_id = any (v_entries);
       perform public._bank_link('hand', v_ids, v_entries);
     elsif a.action = 'bank.reject' then
+      if exists (select 1 from bank_match_rows where bank_row_id = any (v_ids)) or exists (select 1 from bank_match_entries where transaction_id = any (v_entries))
+         or exists (select 1 from bank_waiting where transaction_id = any (v_entries))
+         or exists (select 1 from financial_transactions where id = any (v_entries) and voided_at is not null) then
+        raise exception 'One of those rows has been sorted out since, so that can’t be undone here.';
+      end if;
       delete from bank_match_rejects where bank_row_id = any (v_ids) and transaction_id = any (v_entries);
     elsif a.action = 'bank.wait' then
       delete from bank_waiting where transaction_id = t.id;
@@ -410,7 +467,8 @@ begin
       update financial_transactions set amount = (d ->> 'old')::numeric, updated_at = v_now where id = t.id;
     elsif a.action = 'bank.void_entry' then
       if t.id is null or t.voided_at is distinct from (d ->> 'at')::timestamptz then raise exception 'That entry has changed since, so it can’t be undone here.'; end if;
-      update financial_transactions set voided_at = null, voided_by_person_id = null, void_reason = null where id = t.id;
+      update financial_transactions set voided_at = null, voided_by_person_id = null, void_reason = null
+       where id in (select x::bigint from jsonb_array_elements_text(d -> 'voided') x) and voided_at = t.voided_at;
     else
       raise exception 'That can’t be undone.';
     end if;
@@ -448,6 +506,10 @@ begin
     perform public._bank_month_open(v_month);
     select min(month) into v_other from bank_months where month < v_month and finished_at is null;
     if v_other is not null then raise exception 'Finish % first.', public._bank_month_name(v_other); end if;
+    -- The figures were worked out from what the app read; anything done here since makes them stale.
+    if p_op ? 'after' and exists (select 1 from audit_log where area = 'finance' and action like 'bank.%' and id > (p_op ->> 'after')::bigint) then
+      raise exception 'Someone else changed this month. Reload the page.';
+    end if;
     if (p_op ->> 'difference')::numeric <> 0 and coalesce(btrim(p_op ->> 'reason'), '') = '' then raise exception 'Say why it’s closing with a difference.'; end if;
     update bank_months set finished_at = v_now, finished_by_person_id = p_actor, difference = (p_op ->> 'difference')::numeric,
            close_reason = nullif(btrim(p_op ->> 'reason'), ''), snapshot = coalesce(p_op -> 'snapshot', '{}'::jsonb) where month = v_month;
