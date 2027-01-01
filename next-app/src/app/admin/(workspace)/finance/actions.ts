@@ -1306,10 +1306,11 @@ export async function getReconciliationSummaryAction(): Promise<ReconciliationSu
     typed('savings'),
     supabase.from('bank_months').select('month').not('finished_at', 'is', null).order('month', { ascending: false }).limit(1).maybeSingle()
   ]);
-  const days = [checking.data?.as_of as string | undefined, bank.data ? lastDayOf(bank.data.month) : undefined].filter((d) => d !== undefined).sort();
+  // A reconciled bank month covers both accounts.
+  const last = (asOf: string | undefined) => [asOf, bank.data ? lastDayOf(bank.data.month) : undefined].filter((d) => d !== undefined).sort().at(-1) ?? null;
   return [
-    { account: 'checking', lastReconciledAt: days.at(-1) ?? null },
-    { account: 'savings', lastReconciledAt: savings.data?.as_of ?? null }
+    { account: 'checking', lastReconciledAt: last(checking.data?.as_of) },
+    { account: 'savings', lastReconciledAt: last(savings.data?.as_of) }
   ];
 }
 

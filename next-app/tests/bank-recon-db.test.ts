@@ -1,5 +1,6 @@
 import { describe, it, expect, afterAll, beforeEach } from 'vitest';
 import { adminClient } from './helpers/admin-client';
+import { loadRecon } from '../src/lib/bank-recon-data';
 
 /**
  * bank_import + bank_recon_apply (Plans/Bank-Reconciliation.md). Everything here lives in 1950 and 2999, which no real bank
@@ -110,6 +111,37 @@ describe('matching', () => {
     await op({ op: 'link', how: 'hand', bank: [b], ledger: [await tx({ account: 'savings' })] });
     await op({ op: 'auto', links: [] });
     expect(await links()).toHaveLength(1);
+  });
+  it('reads entries under the ledger’s savings account', async () => {
+    const t = await tx({ account: 'savings' });
+    expect((await loadRecon(db)).ledger.find((l) => l.id === t)?.account).toBe('savings');
+  });
+  it('restores a voided savings entry to savings', async () => {
+    const { b } = await pair();
+    const t = await tx({ account: 'savings' });
+    await op({ op: 'link', how: 'hand', bank: [b], ledger: [t] });
+    await op({ op: 'finish', month: M1, difference: 0, snapshot: { matches: [{ bank: [b], ledger: [{ id: t, amount: 40, date: '1950-01-10' }] }] } });
+    await db.from('financial_transactions').update({ voided_at: new Date().toISOString(), void_reason: MEMO }).eq('id', t);
+    await op({ op: 'change_back', month: M1, transaction_id: t });
+    expect((await db.from('financial_transactions').select('voided_at, account').eq('id', t).single()).data).toEqual({ voided_at: null, account: 'savings' });
+  });
+  it('puts an entry moved to another account back where it was reconciled', async () => {
+    const { b } = await pair();
+    const t = await tx({ account: 'savings' });
+    await op({ op: 'link', how: 'hand', bank: [b], ledger: [t] });
+    await op({ op: 'finish', month: M1, difference: 0, snapshot: { matches: [{ bank: [b], ledger: [{ id: t, amount: 40, date: '1950-01-10', account: 'savings' }] }] } });
+    await db.from('financial_transactions').update({ account: 'sofi' }).eq('id', t);
+    await op({ op: 'change_back', month: M1, transaction_id: t });
+    expect((await db.from('financial_transactions').select('account').eq('id', t).single()).data).toEqual({ account: 'savings' });
+  });
+  it('sends an unmatched savings entry from a reconciled month back to waiting', async () => {
+    const r = row('1950-02-02', 40);
+    await imp([r], { months: [...months('checking'), { ...months('checking')[0], month: M2, through: '1950-02-28' }] });
+    const [b, t] = [await bankId(r.fingerprint), await tx({ account: 'savings' })];
+    await op({ op: 'finish', month: M1, difference: 0, snapshot: { waiting: [t] } });
+    await op({ op: 'link', how: 'hand', bank: [b], ledger: [t] });
+    await op({ op: 'unlink', bank_row_id: b });
+    expect((await db.from('bank_waiting').select('transaction_id').eq('transaction_id', t)).data).toHaveLength(1);
   });
   it('leaves a savings entry in savings when its amount is changed back', async () => {
     const { b } = await pair();

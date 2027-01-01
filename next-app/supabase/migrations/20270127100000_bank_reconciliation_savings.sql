@@ -225,7 +225,7 @@ begin
       end if;
       update financial_transactions set voided_at = v_now, voided_by_person_id = p_actor, void_reason = 'Added after the month was reconciled' where id = t.id;
     else
-      update financial_transactions set amount = (d ->> 'amount')::numeric, account = case when account in ('checking', 'savings') then account else 'checking' end, occurred_on = (d ->> 'date')::date,
+      update financial_transactions set amount = (d ->> 'amount')::numeric, account = coalesce(d ->> 'account', case when account in ('checking', 'savings') then account else 'checking' end), occurred_on = (d ->> 'date')::date,
              voided_at = null, voided_by_person_id = null, void_reason = null, updated_at = v_now
        where id = t.id;
       -- In a reopened month the match ended with the change. Put it back when everything in it is still free.

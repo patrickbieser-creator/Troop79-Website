@@ -117,12 +117,6 @@ describe('finance aggregates equal the full-read algorithm', () => {
   });
 
   it('LastReconciled_IsTheLaterOfATypedBalanceAndAFinishedBankMonth', async () => {
-    const last = async (account: string) =>
-      (await admin.from('account_reconciliations').select('as_of').eq('account', account).order('as_of', { ascending: false }).limit(1).maybeSingle()).data?.as_of ?? null;
-    const before = [
-      { account: 'checking', lastReconciledAt: await last('checking') },
-      { account: 'savings', lastReconciledAt: await last('savings') }
-    ];
     const month = '2999-02';
     const got: unknown[] = [];
     try {
@@ -132,6 +126,6 @@ describe('finance aggregates equal the full-read algorithm', () => {
     } finally {
       await admin.from('bank_months').delete().eq('month', month);
     }
-    expect(got).toEqual([{ account: 'checking', lastReconciledAt: '2999-02-28' }, before[1]]);
+    expect(got).toEqual([{ account: 'checking', lastReconciledAt: '2999-02-28' }, { account: 'savings', lastReconciledAt: '2999-02-28' }]);
   });
 });

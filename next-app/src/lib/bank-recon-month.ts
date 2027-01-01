@@ -38,6 +38,8 @@ export interface SnapshotEntry {
   id: number;
   amount: number;
   date: string;
+  /** Which of the ledger's bank accounts it was under. */
+  account?: string;
 }
 export interface Snapshot {
   matches: { bank: number[]; ledger: SnapshotEntry[] }[];
@@ -586,7 +588,7 @@ export function buildList(d: ReconData): ListRow[] {
 /** What a finished month is later compared with. */
 export function snapshotOf(d: ReconData, month: string): Snapshot {
   const v = buildMonth(d, month)!;
-  const entry = (l: DataLedger): SnapshotEntry => ({ id: l.id, amount: l.amount, date: l.date });
+  const entry = (l: DataLedger): SnapshotEntry => ({ id: l.id, amount: l.amount, date: l.date, account: l.account });
   const inMonth = new Set(d.bank.filter((b) => b.date.startsWith(month) && b.date <= v.through).map((b) => b.id));
   return {
     matches: d.links.filter((k) => !k.move && k.bank.some((b) => inMonth.has(b))).map((k) => ({ bank: [...k.bank], ledger: k.ledger.map((id) => entry(d.ledger.find((l) => l.id === id)!)) })),
