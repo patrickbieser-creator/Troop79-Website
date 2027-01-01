@@ -137,6 +137,16 @@ describe('what blocks finishing', () => {
     expect(buildMonth(d, '2026-12')!.problem?.old).toBe(true);
     expect(buildMonth({ ...d, months: [d.months[0], month('2026-12', { oldMoneyMore: true })] }, '2026-12')!.problem).toBeNull();
   });
+  it('not the old account, when a later month already has more of it', () => {
+    const d = data({
+      ...clean, bank: [...clean.bank, bank(2, '2027-01-04', 40, { oldMoney: true })],
+      months: [month('2026-11', { finishedAt: 'x', snapshot: { matches: [], waiting: [], open: [] } }), month('2026-12'), month('2027-01')],
+      balances: [...bal('2026-11', 10), ...bal('2026-12', 10, 10), ...bal('2027-01', 50, 10)],
+      ledger: [...clean.ledger, led(5, '2026-10-01', 41)]
+    });
+    const v = buildMonth(d, '2026-12')!;
+    expect([v.old.canClose, v.problem]).toEqual([false, null]);
+  });
 });
 
 describe('after a month is reconciled', () => {

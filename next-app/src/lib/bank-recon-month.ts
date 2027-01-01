@@ -552,6 +552,8 @@ export function buildMonth(d: ReconData, month: string): MonthView | null {
   const accepted = s.oldMoneyClosed && month >= s.oldMoneyClosed.month ? s.oldMoneyClosed.accepted : 0;
   const closer = d.months.find((x) => x.oldMoneyClosed) ?? null;
   const lastWithOld = d.bank.filter((b) => b.oldMoney).map((b) => b.date.slice(0, 7)).sort().at(-1) ?? null;
+  // A later month already has more of it, so "has it all arrived?" is answered: not by this month.
+  const oldMoneyLater = lastWithOld !== null && lastWithOld > month;
   const owes = cents(pos.stillToCome) !== 0;
   const previousMonths = d.months.filter((x) => x.month < month).map((x) => x.month).sort().filter((x) => cents(ownOf(d, s, x) ?? 0) !== 0);
   const todo = rows.filter((r) => TO_SORT.includes(r.type));
@@ -564,7 +566,7 @@ export function buildMonth(d: ReconData, month: string): MonthView | null {
     else if (short.length) problem = { text: `some ${short[0]} rows may be missing.`, row: null };
     else if (todo.length || cents(unexplained ?? 0) !== 0) {
       problem = { text: `${todo.length ? `${todo.length} ${todo.length === 1 ? 'row' : 'rows'} to sort out, ` : ''}${money(Math.abs(unexplained ?? 0))} unexplained.`, row: todo[0]?.key ?? null, canClose: true };
-    } else if (i > 0 && oldOpen && owes && !m.oldMoneyMore) problem = { text: 'say whether all the money from the old account has arrived.', row: null, old: true };
+    } else if (i > 0 && oldOpen && owes && !m.oldMoneyMore && !oldMoneyLater) problem = { text: 'say whether all the money from the old account has arrived.', row: null, old: true };
   }
 
   return {
@@ -593,7 +595,7 @@ export function buildMonth(d: ReconData, month: string): MonthView | null {
     fixes,
     old: {
       closed: closer?.month ?? null, more: m.oldMoneyMore, reason: closer?.oldMoneyReason ?? null, firstDay: d0,
-      canClose: !m.finishedAt && oldOpen && (lastWithOld !== null || owes) && (lastWithOld === null || lastWithOld <= month),
+      canClose: !m.finishedAt && oldOpen && (lastWithOld !== null || owes) && !oldMoneyLater,
       canReopen: closer?.month === month && !m.finishedAt
     },
     earlier: i === 0 ? (s.ledger as DataLedger[]).filter((l) => l.date < d0 && daysBetween(l.date, d0) <= 90 && !matchedIds.has(l.id) && !s.waiting.has(l.id)) : [],
