@@ -1100,8 +1100,9 @@ export default function StyleguidePage() {
             <p className={sg.specimenNote}>Live at <strong>/admin/finance/report</strong>.</p>
           </Specimen>
           <Specimen
+            wide
             label="Side by side — finance/reconcile (DiffRow, Folded)"
-            note="Not a <table>: two lists held against each other, bank on the left and ledger on the right, with a sign between (= matches, ≠ differs, + only on the left, − only on the right, … waiting). Digits that differ are marked; a missing side is hatched and says so in words. Runs of matching rows fold to one line. On a phone the two sides stack and each says which it is. Reuse the pieces in finance/reconcile/[month]/rows.tsx rather than drawing another."
+            note="Not a <table>: two lists held against each other, bank on the left and ledger on the right, with a sign between (= matches, ≠ differs, + only on the left, − only on the right, … waiting). Digits that differ are marked; a missing side is hatched and says so in words. Runs of matching rows fold to one line. Details opens everything the ledger has on an entry under its row. On a phone the two sides stack and each says which it is. Reuse the pieces in finance/reconcile/[month]/rows.tsx rather than drawing another."
           >
             <DiffSpecimen />
           </Specimen>

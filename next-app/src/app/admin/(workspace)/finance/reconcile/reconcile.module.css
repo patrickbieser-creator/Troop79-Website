@@ -191,6 +191,7 @@
   .hole .sideName { padding: 0; }
   .mid { display: flex; justify-content: flex-start; gap: var(--admin-space-3); padding: var(--admin-space-1) var(--admin-space-7); font-size: var(--admin-text-md); }
   .midOne { display: none; }
+  .lineActions { display: flex; flex-wrap: wrap; gap: var(--admin-space-6); }
   .buttons button, .act button, .bar button, .tray button, .sortHead button, .tap button, .paperNav button, .tableWrap button, .earlier button { min-height: 44px; }
   .bar label, .paperPick label, .monthCell a { display: inline-flex; align-items: center; min-height: 44px; }
   .linePick input { scroll-margin-block: 20px 230px; }
