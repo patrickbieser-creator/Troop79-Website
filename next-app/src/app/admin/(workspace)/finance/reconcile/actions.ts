@@ -158,7 +158,8 @@ export async function saveUploadAction(form: FormData): Promise<{ ok: true; mont
 /* ------------------------------------------------------------------- fixes */
 
 export type Fix =
-  | { op: 'link'; bank: number[]; ledger: number[] }
+  /** `replace`: the matches the page showed as ending, by number. */
+  | { op: 'link'; bank: number[]; ledger: number[]; replace?: number[] }
   | { op: 'unlink' | 'old_money'; bankRowId: number }
   | { op: 'reject' | 'use_bank_amount'; bankRowId: number; transactionId: number }
   | { op: 'wait' | 'void_entry' | 'change_back'; month: string; transactionId: number }
@@ -194,7 +195,7 @@ async function payload(f: Fix, sb: ReturnType<typeof createAdminClient>): Promis
   if ('transactionId' in f && !id(f.transactionId)) return null;
   switch (f.op) {
     case 'link':
-      return [...f.bank, ...f.ledger].every(id) ? { op: 'link', bank: [...new Set(f.bank)], ledger: [...new Set(f.ledger)] } : null;
+      return [...f.bank, ...f.ledger, ...(f.replace ?? [])].every(id) ? { op: 'link', bank: [...new Set(f.bank)], ledger: [...new Set(f.ledger)], ...(f.replace?.length && { replace: [...new Set(f.replace)] }) } : null;
     case 'unlink':
     case 'old_money':
       return { op: f.op, bank_row_id: f.bankRowId };

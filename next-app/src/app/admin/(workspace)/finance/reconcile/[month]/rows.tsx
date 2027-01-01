@@ -3,7 +3,7 @@
 /** The pieces a bank-against-ledger row is drawn from: the big card's two halves, the side-by-side row, a folded run. */
 import { Fragment, type ReactNode } from 'react';
 import Link from 'next/link';
-import { accountName, entryName, money, type DataBank, type DataLedger, type ViewRow } from '@/lib/bank-recon-month';
+import { accountName, entryName, itemNames, money, type DataBank, type DataLedger, type ViewRow } from '@/lib/bank-recon-month';
 import type { AllyAccount } from '@/lib/bank-ally';
 import { ACCOUNT_LABEL, TRANSACTION_METHOD_LABEL } from '@/lib/finance';
 import { fmtDate, fmtDateTime } from '@/lib/format-date';
@@ -89,7 +89,7 @@ interface Pick {
   disabled: boolean;
 }
 
-function Lines({ list, side, against, pick, details, extra, monthFrom }: { list: (DataBank | DataLedger)[]; side: 'bank' | 'ledger'; against?: number; pick?: Pick; details?: Details; extra?: ReactNode; monthFrom?: string }) {
+function Lines({ list, side, mates = [], against, pick, details, extra, monthFrom }: { list: (DataBank | DataLedger)[]; side: 'bank' | 'ledger'; mates?: (DataBank | DataLedger)[]; against?: number; pick?: Pick; details?: Details; extra?: ReactNode; monthFrom?: string }) {
   return (
     <div className={styles.lines}>
       <span className={styles.sideName}>{side === 'bank' ? 'Bank' : 'Ledger'}</span>
@@ -102,7 +102,7 @@ function Lines({ list, side, against, pick, details, extra, monthFrom }: { list:
         return (
           <Fragment key={x.id}>
           <Tag className={pick ? `${styles.line} ${styles.linePick}` : styles.line}>
-            {pick && <input id={`pick-${side === 'bank' ? 'b' : 'l'}${x.id}`} type="checkbox" checked={pick[side].has(x.id)} disabled={pick.disabled} aria-label={`Select ${text}, ${day(x.date)}, ${money(x.amount)}`} onChange={() => pick.toggle(side, x.id)} />}
+            {pick && <input id={`pick-${side === 'bank' ? 'b' : 'l'}${x.id}`} type="checkbox" checked={pick[side].has(x.id)} disabled={pick.disabled} aria-label={`Select ${text}, ${day(x.date)}, ${money(x.amount)}${mates.some((m) => m !== x) ? `, matched to ${itemNames(mates.filter((m) => m !== x))}` : ''}`} onChange={() => pick.toggle(side, x.id)} />}
             <span className={styles.lineDay}>{day(x.date)}</span>
             <span className={styles.lineText}>
               <span className={struck}>{text}</span>
@@ -120,23 +120,27 @@ function Lines({ list, side, against, pick, details, extra, monthFrom }: { list:
 }
 const Blank = ({ side, children }: { side: 'Bank' | 'Ledger'; children: ReactNode }) => <div className={styles.hole}><span className={styles.sideName}>{side}</span><span>{children}</span></div>;
 
-export function DiffRow({ row: r, pick, details, missing, finished = false, busy, onUnmatch, children }: {
-  row: ViewRow; pick?: Pick; details?: Details; missing?: AllyAccount | null; finished?: boolean; busy?: boolean; onUnmatch?: () => void; children?: ReactNode;
+export function DiffRow({ row: r, pick, details, missing, finished = false, busy, ends = false, onChange, children }: {
+  row: ViewRow; pick?: Pick; details?: Details; missing?: AllyAccount | null; finished?: boolean; busy?: boolean;
+  /** While ticking: matching the ticked rows would end this match. */
+  ends?: boolean; onChange?: () => void; children?: ReactNode;
 }) {
   const [sign, words] = SIGN[r.type];
   const pairOff = r.type === 'amount' || r.type === 'changed';
   const both = r.bank.length > 0 && r.ledger.length > 0;
-  const unmatch = onUnmatch && <>{' '}<span className={styles.tap}><Button variant="quiet" disabled={busy} aria-label={`Unmatch ${r.bank[0].description}, ${day(r.bank[0].date)}, ${money(r.bank[0].amount)}`} onClick={onUnmatch}>Unmatch</Button></span></>;
-  const tone = pick ? '' : ['amount', 'changed', 'bank', 'ledger'].includes(r.type) ? styles.toneBad : ['half', 'waiting'].includes(r.type) ? styles.toneWait : r.fix && !finished ? styles.toneFixed : '';
+  const change = onChange && <>{' '}<span className={styles.tap}><Button variant="quiet" disabled={busy} aria-label={`Change match of ${r.bank[0].description}, ${day(r.bank[0].date)}, ${money(r.bank[0].amount)}`} onClick={onChange}>Change match</Button></span></>;
+  const taken = !!pick && (r.type === 'match' || r.type === 'move');
+  const tone = ends ? styles.toneWait : pick ? '' : ['amount', 'changed', 'bank', 'ledger'].includes(r.type) ? styles.toneBad : ['half', 'waiting'].includes(r.type) ? styles.toneWait : r.fix && !finished ? styles.toneFixed : '';
   return (
     <section id={`row-${r.key}`} tabIndex={-1} className={`${styles.block} ${tone}`}>
       <div className={styles.pair}>
-        {r.bank.length ? <Lines list={r.bank} side="bank" pick={pick} against={pairOff && r.ledger.length === 1 ? r.ledger[0].amount : undefined} />
+        {r.bank.length ? <Lines list={r.bank} side="bank" mates={taken ? (r.type === 'move' ? r.bank : r.ledger) : undefined} pick={pick} against={pairOff && r.ledger.length === 1 ? r.ledger[0].amount : undefined} />
           : <Blank side="Bank">{r.type === 'void' ? 'Voided' : r.type === 'waiting' ? 'Waiting for the bank' : r.type === 'match' ? 'Cancels out in the ledger' : 'Not at the bank'}</Blank>}
         <div className={both ? styles.mid : `${styles.mid} ${styles.midOne}`}><span aria-hidden="true">{sign}</span><span className={styles.midWords}>{words}</span></div>
-        {r.ledger.length ? <Lines list={r.ledger} side="ledger" pick={pick} details={details} against={pairOff && r.bank.length ? sum(r.bank) : undefined} extra={r.type === 'match' ? unmatch : undefined} monthFrom={r.type === 'match' && r.bank.length ? `${r.bank[0].date.slice(0, 7)}-01` : undefined} />
-          : <Blank side="Ledger">{r.type === 'move' ? <>{new Set(r.bank.map((b) => b.account)).size > 1 ? 'Moved between your accounts.' : 'They cancel out at the bank.'} Nothing to enter.{unmatch}</> : r.type === 'old' ? 'Money from the old account. Nothing to enter.' : r.type === 'half' ? `Waiting for the ${missing} file` : 'Not in the ledger'}</Blank>}
+        {r.ledger.length ? <Lines list={r.ledger} side="ledger" mates={taken ? r.bank : undefined} pick={pick} details={details} against={pairOff && r.bank.length ? sum(r.bank) : undefined} extra={r.type === 'match' ? change : undefined} monthFrom={r.type === 'match' && r.bank.length ? `${r.bank[0].date.slice(0, 7)}-01` : undefined} />
+          : <Blank side="Ledger">{r.type === 'move' ? <>{new Set(r.bank.map((b) => b.account)).size > 1 ? 'Moved between your accounts.' : 'They cancel out at the bank.'} Nothing to enter.{change}</> : r.type === 'old' ? 'Money from the old account. Nothing to enter.' : r.type === 'half' ? `Waiting for the ${missing} file` : 'Not in the ledger'}</Blank>}
       </div>
+      {ends && <p className={styles.endNote}>This match will end.</p>}
       {children}
     </section>
   );

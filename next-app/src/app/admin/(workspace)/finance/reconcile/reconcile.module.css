@@ -125,7 +125,7 @@
 .line { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: var(--admin-space-4); align-items: baseline; padding: var(--admin-space-5) var(--admin-space-7); }
 .linePick { grid-template-columns: 20px 52px minmax(0, 1fr) auto; cursor: pointer; }
 .linePick:hover { background: var(--admin-gray-50); }
-.linePick input { scroll-margin-block: 64px 90px; width: 18px; height: 18px; margin: 0; align-self: start; }
+.linePick input { scroll-margin-block: 96px 140px; width: 18px; height: 18px; margin: 0; align-self: start; }
 .line + .line { padding-top: 0; }
 .lineDay { font-size: var(--admin-text-md); color: var(--admin-gray-500); white-space: nowrap; }
 .lineText { overflow-wrap: anywhere; }
@@ -149,8 +149,10 @@
 .fold { display: block; width: 100%; min-height: 38px; padding: 9px var(--admin-space-7); border: 0; border-bottom: 1px solid var(--admin-gray-200); background: var(--admin-gray-100); font: inherit; font-size: var(--admin-text-md); font-weight: var(--admin-weight-semibold); color: var(--admin-gray-700); text-align: left; cursor: pointer; }
 .fold:hover { color: var(--admin-navy); }
 .fold:focus-visible { outline: 2px solid var(--admin-navy); outline-offset: -2px; }
-.otherMonths { margin: 0; padding: var(--admin-space-6) var(--admin-space-7) var(--admin-space-3); background: var(--admin-gray-100); font-size: var(--admin-text-md); color: var(--admin-navy); }
-.pickHint { margin: 0 0 var(--admin-space-4); font-size: var(--admin-text-lg); }
+.otherMonths { margin: 0; padding: var(--admin-space-6) var(--admin-space-7) var(--admin-space-3); background: var(--admin-gray-100); font-size: var(--admin-text-md); font-weight: var(--admin-weight-bold); color: var(--admin-navy); }
+.endNote { margin: 0; padding: var(--admin-space-3) var(--admin-space-7); background: var(--admin-status-warning-bg); font-size: var(--admin-text-md); font-weight: var(--admin-weight-semibold); color: var(--admin-accent-gold); }
+.noHits { margin: 0; padding: var(--admin-space-7); color: var(--admin-gray-600); }
+.tray p { flex-basis: 100%; margin: 0; overflow-wrap: anywhere; }
 .tray { position: sticky; bottom: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: var(--admin-space-4) var(--admin-space-9); padding: var(--admin-space-6) var(--admin-space-8); border-top: 1px solid var(--admin-navy); background: var(--admin-white); box-shadow: var(--admin-shadow-lg); font-size: var(--admin-text-lg); }
 
 /* ── dialogs ─────────────────────────────────────────────────────────────── */
@@ -195,6 +197,10 @@
   .buttons button, .act button, .bar button, .tray button, .sortHead button, .tap button, .paperNav button, .tableWrap button, .earlier button { min-height: 44px; }
   .bar label, .paperPick label, .monthCell a { display: inline-flex; align-items: center; min-height: 44px; }
   .linePick input { scroll-margin-block: 20px 230px; }
+  .bar input[type='search'] { min-height: 44px; }
+  /* Totals on one line, buttons on the next. */
+  .tray { gap: var(--admin-space-3) var(--admin-space-6); padding: var(--admin-space-5) var(--admin-space-6); font-size: var(--admin-text-md); }
+  .tray .spacer { flex-basis: 100%; }
   .tableWrap thead { display: none; }
   .tableWrap tr { display: grid; grid-template-columns: minmax(0, 1fr); padding: var(--admin-space-5) var(--admin-space-7); border-bottom: 1px solid var(--admin-gray-200); }
   .tableWrap .table.table td { padding: 3px 0; border: 0; text-align: left; }

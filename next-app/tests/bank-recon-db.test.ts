@@ -311,6 +311,174 @@ describe('fixes and undo', () => {
   });
 });
 
+describe('changing a match', () => {
+  const undo = async (r: { data: unknown }) => op({ op: 'undo', fix_id: (r.data as { fix_id: number }).fix_id });
+  const link = async (b: number[], l: number[], replace: number[] = []) => op({ op: 'link', bank: b, ledger: l, replace });
+  const idOf = async (b: number) => (await db.from('bank_match_rows').select('link_id').eq('bank_row_id', b).maybeSingle()).data?.link_id as number;
+  /** Every match of these tests' bank rows, as "bank:entry,entry", with its number and how it was made. */
+  const state = async () => {
+    const rows = await links();
+    const ids = [...new Set(rows.map((r) => r.link_id))];
+    const [{ data: e }, { data: k }] = await Promise.all([db.from('bank_match_entries').select('transaction_id, link_id').in('link_id', ids), db.from('bank_match_links').select('id, how').in('id', ids)]);
+    return ids.sort((a, b) => a - b).map((id) => ({ id, how: k!.find((x) => x.id === id)!.how, bank: rows.filter((r) => r.link_id === id).map((r) => r.bank_row_id).sort(), ledger: e!.filter((x) => x.link_id === id).map((x) => x.transaction_id).sort() }));
+  };
+  const rejects = async (b: number[]) => (await db.from('bank_match_rejects').select('bank_row_id, transaction_id').in('bank_row_id', b).order('bank_row_id').order('transaction_id')).data;
+  /** Patrick's case: a 45 that is a 25 and a 20, with the 20 already given to another 20. */
+  async function taken() {
+    const [x, y] = [row('1950-01-11', 45), row('1950-01-12', 20)];
+    await imp([x, y]);
+    const [b45, b20] = [await bankId(x.fingerprint), await bankId(y.fingerprint)];
+    const [l25, l20] = [await tx({ amount: 25 }), await tx({ amount: 20 })];
+    await op({ op: 'auto', links: [{ bank: [b20], ledger: [l20] }] });
+    return { b45, b20, l25, l20, old: await idOf(b20) };
+  }
+
+  it('ends the old match and makes the new one in one step', async () => {
+    const { b45, b20, l25, l20, old } = await taken();
+    expect((await link([b45], [l25, l20], [old])).error).toBeNull();
+    expect([await state(), await idOf(b20)]).toMatchObject([[{ how: 'hand', bank: [b45], ledger: [l25, l20] }], undefined]);
+  });
+  it('changes nothing when the new match doesn’t add up', async () => {
+    const { b45, l20, old } = await taken();
+    const before = await state();
+    const { error } = await link([b45], [l20], [old]);
+    expect([error?.message, await state()]).toEqual([expect.stringMatching(/don’t add up/), before]);
+  });
+  it.each([['says nothing about', []], ['names another match than', [999999999]]])('refuses a page that %s the match that would end', async (_, replace) => {
+    const { b45, l25, l20 } = await taken();
+    expect((await link([b45], [l25, l20], replace as number[])).error?.message).toMatch(/Reload the page/);
+  });
+  it('puts the old match back on undo, as it was', async () => {
+    const { b45, l25, l20, old } = await taken();
+    const before = await state();
+    await undo(await link([b45], [l25, l20], [old]));
+    expect(await state()).toEqual(before);
+  });
+  it('keeps the wrong pair apart when the new match is later unmatched', async () => {
+    const { b45, b20, l25, l20, old } = await taken();
+    await link([b45], [l25, l20], [old]);
+    await op({ op: 'unlink', bank_row_id: b45 });
+    expect((await op({ op: 'auto', links: [{ bank: [b20], ledger: [l20] }] })).data).toMatchObject({ added: 0 });
+  });
+  it('leaves rejects as they were after undo, older ones included', async () => {
+    const { b45, b20, l25, l20, old } = await taken();
+    await op({ op: 'reject', bank_row_id: b45, transaction_id: l25 });
+    const before = await rejects([b45, b20]);
+    await undo(await link([b45], [l25, l20], [old]));
+    expect([before!.length, await rejects([b45, b20])]).toEqual([1, before]);
+  });
+  it('undoes a swap of two equal payments after the matcher paired what was left', async () => {
+    const [x, y] = [row('1950-01-11', 20), row('1950-01-12', 20)];
+    await imp([x, y]);
+    const [b1, b2, l1, l2] = [await bankId(x.fingerprint), await bankId(y.fingerprint), await tx({ amount: 20 }), await tx({ amount: 20 })];
+    await op({ op: 'auto', links: [{ bank: [b1], ledger: [l1] }, { bank: [b2], ledger: [l2] }] });
+    const before = await state();
+    const swap = await link([b1], [l2], [await idOf(b1), await idOf(b2)]);
+    await op({ op: 'auto', links: [{ bank: [b2], ledger: [l1] }] });
+    const crossed = (await state()).length;
+    expect([(await undo(swap)).error, crossed, await state()]).toEqual([null, 2, before]);
+  });
+  it('refuses undo once a freed row has been matched by hand', async () => {
+    const { b45, b20, l25, l20, old } = await taken();
+    const r = await link([b45], [l25, l20], [old]);
+    await link([b20], [await tx({ amount: 20 })]);
+    const before = await state();
+    expect([(await undo(r)).error?.message, await state()]).toEqual([expect.stringMatching(/sorted out since/), before]);
+  });
+  it('undoes three changes in a row, newest first', async () => {
+    const [x] = [row('1950-01-11', 20)];
+    await imp([x]);
+    const b = await bankId(x.fingerprint);
+    const [l1, l2, l3] = [await tx({ amount: 20 }), await tx({ amount: 20 }), await tx({ amount: 20 })];
+    const r1 = await link([b], [l1]);
+    const s1 = await state();
+    const r2 = await link([b], [l2], [await idOf(b)]);
+    const s2 = await state();
+    const r3 = await link([b], [l3], [await idOf(b)]);
+    await undo(r3);
+    const back2 = await state();
+    await undo(r2);
+    const back1 = await state();
+    expect([back2, back1, (await undo(r1)).error, await state()]).toEqual([s2, s1, null, []]);
+  });
+  it.each(['add_entry', 'use_bank_amount'])('can still undo %s after the change that replaced its match is undone', async (name) => {
+    const { b, t } = await pair();
+    const off = await tx({ amount: 41 });
+    const first = await op(name === 'add_entry' ? { op: name, bank_row_id: b, kind: 'fundraiser', method: 'bank', memo: MEMO, bucket_id: null } : { op: name, bank_row_id: b, transaction_id: off });
+    const change = await link([b], [t], [await idOf(b)]);
+    expect([(await undo(change)).error, (await undo(first)).error, await state()]).toEqual([null, null, []]);
+  });
+  it('refuses to end a match that has a bank row in a reconciled month', async () => {
+    const [x, y] = [row('1950-01-11', 20), row('1950-02-03', 20)];
+    await imp([x, y], { months: [...months('checking'), { ...months('checking')[0], month: M2, through: '1950-02-28' }] });
+    const [b1, b2, l] = [await bankId(x.fingerprint), await bankId(y.fingerprint), await tx({ amount: 20 })];
+    await link([b1], [l]);
+    await op({ op: 'finish', month: M1, difference: 0, snapshot: {} });
+    const before = await state();
+    expect([(await link([b2], [l], [before[0].id])).error?.message, await state()]).toEqual([expect.stringMatching(/January 1950/), before]);
+  });
+  it('logs a change across two months under the earlier one, and won’t undo it once either is reconciled', async () => {
+    const [x, y] = [row('1950-01-11', 20), row('1950-02-03', 20)];
+    await imp([x, y], { months: [...months('checking'), { ...months('checking')[0], month: M2, through: '1950-02-28' }] });
+    const [b1, b2, l] = [await bankId(x.fingerprint), await bankId(y.fingerprint), await tx({ amount: 20 })];
+    await link([b1], [l]);
+    const r = await link([b2], [l], [await idOf(b1)]);
+    const { data } = await db.from('audit_log').select('entity_id, details').eq('id', r.data.fix_id).single();
+    await op({ op: 'finish', month: M1, difference: 0, snapshot: {} });
+    expect([data!.entity_id, data!.details.months, (await undo(r)).error?.message]).toEqual([M1, [M1, M2], expect.stringMatching(/January 1950/)]);
+  });
+  it('undoes a change across two open months', async () => {
+    const [x, y] = [row('1950-01-11', 20), row('1950-02-03', 20)];
+    await imp([x, y], { months: [...months('checking'), { ...months('checking')[0], month: M2, through: '1950-02-28' }] });
+    const [b1, b2, l] = [await bankId(x.fingerprint), await bankId(y.fingerprint), await tx({ amount: 20 })];
+    await link([b1], [l]);
+    const before = await state();
+    const r = await link([b2], [l], [before[0].id]);
+    expect([(await undo(r)).error, await state()]).toEqual([null, before]);
+  });
+  it('refuses undo once a freed deposit is marked as old-account money', async () => {
+    const { b45, b20, l25, l20, old } = await taken();
+    const r = await link([b45], [l25, l20], [old]);
+    await op({ op: 'old_money', bank_row_id: b20 });
+    const before = await state();
+    expect([(await undo(r)).error?.message, await state()]).toEqual([expect.stringMatching(/old account/), before]);
+  });
+  it('logs every month an unmatched pair touched', async () => {
+    const [x, y] = [row('1950-01-31', -30), row('1950-02-01', 30)];
+    await imp([x, y], { months: [...months('checking'), { ...months('checking')[0], month: M2, through: '1950-02-28' }] });
+    const b1 = await bankId(x.fingerprint);
+    await link([b1, await bankId(y.fingerprint)], []);
+    const r = await op({ op: 'unlink', bank_row_id: b1 });
+    expect((await db.from('audit_log').select('details').eq('id', r.data.fix_id).single()).data!.details.months).toEqual([M1, M2]);
+  });
+  it('sends an entry from a reconciled month back to waiting when its match ends', async () => {
+    const r = row('1950-02-02', 40);
+    await imp([r], { months: [...months('checking'), { ...months('checking')[0], month: M2, through: '1950-02-28' }] });
+    const [b, t, other] = [await bankId(r.fingerprint), await tx(), await tx({ occurred_on: '1950-02-01' })];
+    await op({ op: 'finish', month: M1, difference: 0, snapshot: { waiting: [t] } });
+    await link([b], [t]);
+    await link([b], [other], [await idOf(b)]);
+    expect((await db.from('bank_waiting').select('transaction_id').eq('transaction_id', t)).data).toHaveLength(1);
+  });
+  it('takes a bank row out of a move between the accounts, and undo makes the move again', async () => {
+    const [x, y] = [row('1950-01-11', -30), row('1950-01-11', 30)];
+    await imp([x, y]);
+    const [b1, b2, l] = [await bankId(x.fingerprint), await bankId(y.fingerprint), await tx({ amount: 30 })];
+    await link([b1, b2], []);
+    const before = await state();
+    const r = await link([b2], [l], [before[0].id]);
+    const during = await state();
+    await undo(r);
+    expect([during.length, during[0].bank, await state()]).toEqual([1, [b2], before]);
+  });
+  it('unmatching keeps how the match was made, for undo', async () => {
+    const { b20 } = await taken();
+    const before = await state();
+    await undo(await op({ op: 'unlink', bank_row_id: b20 }));
+    expect(await state()).toEqual(before);
+  });
+});
+
 describe('finishing', () => {
   it('refuses changes in a reconciled month', async () => {
     const { b, t } = await pair();

@@ -19,6 +19,10 @@ export function DiffSpecimen() {
   const [open, setOpen] = useState(false);
   const [shown, setShown] = useState<ReadonlySet<number>>(new Set([2]));
   const details = { open: shown, toggle: (id: number) => setShown((s) => { const n = new Set(s); if (!n.delete(id)) n.add(id); return n; }) };
+  // Ticking rows in Find a match: taking one side of a match says that the match will end.
+  const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set(['ledger']));
+  const has = (side: string) => new Set(ticked.has(side) ? [5] : []);
+  const ticks = { bank: has('bank'), ledger: has('ledger'), disabled: false, toggle: (side: string) => setTicked((s) => { const n = new Set(s); if (!n.delete(side)) n.add(side); return n; }) };
   const match = row('sg-1', 'match', [bank(1, 40, 'Venmo cashout')], [ledger(1, 40, 'Campout fee')]);
   return (
     <div className={recon.diff}>
@@ -26,6 +30,7 @@ export function DiffSpecimen() {
       <DiffRow row={row('sg-2', 'amount', [bank(2, -62.48, 'Check 1042')], [ledger(2, -64.28, 'Camp groceries')])} details={details} />
       <DiffRow row={row('sg-3', 'bank', [bank(3, 1.18, 'Interest paid')], [])} />
       <DiffRow row={row('sg-4', 'ledger', [], [ledger(4, -25, 'Patches')])} details={details} />
+      <DiffRow row={row('sg-5', 'match', [bank(5, 20, 'PayPal transfer')], [ledger(5, 20, 'Climbing fee')])} details={details} pick={ticks} ends={ticked.size === 1} />
     </div>
   );
 }

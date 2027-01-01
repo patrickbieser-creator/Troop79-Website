@@ -192,6 +192,83 @@ describe('Find a match', () => {
   });
 });
 
+describe('Changing a match', () => {
+  /** A 45 that is a 25 and a 20, with the 20 already given to another 20. */
+  const taken = (over: Partial<ReconData> = {}) => data({
+    end: 66, bank: [bank(9, '2026-11-02', 1), bank(1, '2026-11-16', 45), bank(2, '2026-11-17', 20)], ledger: [led(9, '2026-11-02', 1), led(1, '2026-11-16', 25), led(2, '2026-11-15', 20)],
+    links: [{ id: 6, how: 'auto', move: false, bank: [9], ledger: [9] }, { id: 7, how: 'auto', move: false, bank: [2], ledger: [2] }], ...over
+  });
+  const tick = async (id: string) => press(document.getElementById(id)!);
+  const tray = () => screen.getByRole('group', { name: 'Rows you ticked' });
+  const fromOpenRow = async () => { render(element(taken())); await press(button('Find a match')); };
+  const fromMatch = async (over?: Partial<ReconData>) => { render(element(taken(over))); fireEvent.click(screen.getByRole('radio', { name: 'All rows' })); await press(button(/^Change match of Bank 2/)); };
+
+  it('lists a taken entry beside what it’s matched to, and says so to a screen reader', async () => {
+    await fromOpenRow();
+    expect([screen.getByRole('heading', { name: 'Already matched' }), screen.getByLabelText('Select Entry 2, Nov 15, $20.00, matched to Nov 17 Bank 2 $20.00')]).toHaveLength(2);
+  });
+  it('names the match that will end and the row that loses it, before anything is saved', async () => {
+    await fromOpenRow();
+    await tick('pick-l1');
+    await tick('pick-l2');
+    expect([within(document.getElementById('row-b2')!).getByText('This match will end.').tagName, within(tray()).getByText('Nov 17 Bank 2 $20.00 goes back to be sorted out.').tagName, screen.getAllByRole('status')[0].textContent, h.fix.mock.calls.length]).toEqual(['P', 'P', 'Nov 17 Bank 2 $20.00 goes back to be sorted out.', 0]);
+  });
+  it('sends the new match with the one it ends', async () => {
+    await fromOpenRow();
+    await tick('pick-l1');
+    await tick('pick-l2');
+    await press(button('Match these'));
+    expect(h.fix).toHaveBeenCalledWith({ op: 'link', bank: [1], ledger: [1, 2], replace: [7] });
+  });
+  it('starts from a wrong match with its rows ticked, and offers Unmatch', async () => {
+    await fromMatch();
+    expect([screen.getByRole('heading', { name: 'The match you’re changing' }).tagName, button('Unmatch').tagName, screen.queryByRole('button', { name: 'Match these' })]).toEqual(['H2', 'BUTTON', null]);
+  });
+  it('unmatches', async () => {
+    await fromMatch();
+    await press(button('Unmatch'));
+    expect(h.fix).toHaveBeenCalledWith({ op: 'unlink', bankRowId: 2 });
+  });
+  it('offers Change match on a match made by hand, beside its Undo', async () => {
+    await fromMatch({ links: [{ id: 7, how: 'hand', move: false, bank: [2], ledger: [2] }], fixes: [{ id: 4, month: '2026-11', action: 'bank.link', title: 'Bank 2', summary: 'Matched by hand', bank: [2], ledger: [2], transaction: null, link: 7 }] });
+    expect(button('Unmatch')).toBeTruthy();
+  });
+  it('searches, keeping ticked rows in the list', async () => {
+    await fromOpenRow();
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search rows' }), { target: { value: 'entry 2' } });
+    expect(['pick-b1', 'pick-l1', 'pick-l2'].map((id) => !!document.getElementById(id))).toEqual([true, false, true]);
+  });
+  it('says when a search finds nothing more', async () => {
+    await fromOpenRow();
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search rows' }), { target: { value: 'zebra' } });
+    expect(screen.getByText('No other rows match that search. Reconciled months aren’t listed.')).toBeTruthy();
+  });
+  it('keeps the ticks when saving is refused', async () => {
+    h.fix.mockResolvedValue({ ok: false, error: 'One of those rows has been matched differently since. Reload the page.' });
+    await fromOpenRow();
+    await tick('pick-l1');
+    await tick('pick-l2');
+    await press(button('Match these'));
+    expect([within(tray()).getByRole('alert').textContent, (document.getElementById('pick-l2') as HTMLInputElement).checked]).toEqual(['One of those rows has been matched differently since. Reload the page.', true]);
+  });
+  it('counts a bank row once when a changed entry from a reopened month still points at it', async () => {
+    const snapshot = { matches: [{ bank: [1], ledger: [{ id: 1, amount: 20, date: '2026-11-05' }] }], waiting: [], open: [] };
+    render(element(data({
+      end: 25, months: [month({ snapshot })], bank: [bank(9, '2026-11-02', 5), bank(1, '2026-11-05', 20)],
+      ledger: [led(1, '2026-11-05', 25), led(2, '2026-11-05', 20), led(3, '2026-11-06', 20)], links: [{ id: 7, how: 'hand', move: false, bank: [1], ledger: [2] }]
+    })));
+    await press(button('Find a match'));
+    await tick('pick-b9');
+    await tick('pick-b1');
+    expect([document.querySelectorAll('#pick-b1').length, tray().textContent?.match(/Bank \$[\d.]+/)?.[0]]).toEqual([1, 'Bank $20.00']);
+  });
+  it('shows none of it to people who can only look', () => {
+    render(element(taken(), false));
+    fireEvent.click(screen.getByRole('radio', { name: 'All rows' }));
+    expect(screen.queryByRole('button', { name: /Change match/ })).toBeNull();
+  });
+});
+
 describe('View-only', () => {
   it('sees the month with nothing that changes it', () => {
     render(element(open(), false));

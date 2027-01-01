@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildList, buildMonth, reconState, snapshotOf, TO_SORT, type DataBank, type DataFix, type DataLedger, type DataMonth, type ReconData } from '../src/lib/bank-recon-month';
+import { buildList, buildMonth, effectOf, itemNames, reconState, searchText, snapshotOf, TO_SORT, type DataBank, type DataFix, type DataLedger, type DataMonth, type ReconData } from '../src/lib/bank-recon-month';
 import { autoMatch, openRows } from '../src/lib/bank-recon';
 
 const bank = (id: number, date: string, amount: number, over: Partial<DataBank> = {}): DataBank => ({ id, account: 'checking', date, time: '10:00:00', amount, description: `Bank ${id}`, type: 'Deposit', checkNumber: null, oldMoney: false, ...over });
@@ -199,6 +199,58 @@ describe('after a month is reconciled', () => {
     const finished = (ledger: DataLedger[]): ReconData => ({ ...settled, ledger, months: [{ ...settled.months[0], finishedAt: 'x', difference: buildMonth(settled, '2026-11')!.unexplained, snapshot: snapshotOf(settled, '2026-11') }] });
     const moved = buildMonth(finished([...base.ledger, led(7, '2026-10-01', 450)]), '2026-11')!;
     expect([buildMonth(finished(settled.ledger), '2026-11')!.changed, moved.changed, moved.drifted]).toEqual([false, true, { from: 0, to: 50 }]);
+  });
+});
+
+describe('matches that can be changed', () => {
+  const nov = { bank: [bank(1, '2026-11-16', 45), bank(2, '2026-11-17', 20)], ledger: [led(1, '2026-11-15', 25), led(2, '2026-11-15', 20)], links: [{ id: 7, how: 'auto' as const, move: false, bank: [2], ledger: [2] }] };
+  const matched = (d: ReconData, m = '2026-11') => buildMonth(d, m)!.matched;
+  it('lists an existing match with its number', () => {
+    expect(matched(data(nov)).map((m) => [m.link, m.row.bank[0].id, m.row.ledger[0].id])).toEqual([[7, 2, 2]]);
+  });
+  it('leaves out a match with a bank row in a reconciled month', () => {
+    const d = data({ ...nov, months: [month('2026-11', { finishedAt: '2026-12-02' }), month('2026-12')], balances: [...bal('2026-11', 65), ...bal('2026-12', 65, 65)] });
+    expect(matched(d, '2026-12')).toEqual([]);
+  });
+  it('lists an old check from a reconciled month that an open month’s bank row cleared', () => {
+    const d = data({ months: [month('2026-11', { finishedAt: '2026-12-02' }), month('2026-12')], balances: [...bal('2026-11', 0), ...bal('2026-12', 20)], bank: [bank(2, '2026-12-03', 20)], ledger: [led(2, '2026-11-15', 20)], links: nov.links });
+    expect(matched(d, '2026-12')).toHaveLength(1);
+  });
+  it('says which rows lose their match', () => {
+    expect(effectOf(matched(data(nov)), new Set([1]), new Set([1, 2]))).toMatchObject({ whole: false, says: 'Nov 17 Bank 2 $20.00 goes back to be sorted out.' });
+  });
+  it('knows when the ticks are one whole match', () => {
+    expect(effectOf(matched(data(nov)), new Set([2]), new Set([2]))).toMatchObject({ whole: true, says: '' });
+  });
+  it('counts the entries of a big payout instead of naming them', () => {
+    expect(itemNames([bank(1, '2026-11-16', 45), ...[1, 2, 3].map((i) => led(i, '2026-11-15', 15))])).toBe('Nov 16 Bank 1 $45.00 and 3 ledger entries');
+  });
+  const changed = (over: Partial<ReconData> = {}) => data({
+    ...nov, links: [{ id: 9, how: 'hand', move: false, bank: [1], ledger: [1, 2] }],
+    fixes: [fix({ link: 9, bank: [1], ledger: [1, 2], replaced: [{ id: 7, bank: [2], ledger: [2] }], months: ['2026-11'] })], ...over
+  });
+  it('offers Undo for a changed match, naming what it put together', () => {
+    expect(buildMonth(changed(), '2026-11')!.fixes.map((f) => f.what)).toEqual(['Nov 16 Bank 1 $45.00 with Nov 15 Entry 1 $25.00 and Nov 15 Entry 2 $20.00, instead of Nov 17 Bank 2 $20.00']);
+  });
+  it.each([['auto', 1], ['hand', 0]] as const)('with a freed row matched again (%s), offers Undo %i times', (how, n) => {
+    const d = changed();
+    expect(buildMonth({ ...d, ledger: [...d.ledger, led(3, '2026-11-17', 20)], links: [...d.links, { id: 10, how, move: false, bank: [2], ledger: [3] }] }, '2026-11')!.fixes).toHaveLength(n);
+  });
+  it('doesn’t offer Undo once the old match would no longer add up', () => {
+    const d = changed();
+    const edited = d.ledger.map((l) => (l.id === 2 ? { ...l, amount: 21 } : l));
+    expect(buildMonth({ ...d, ledger: edited }, '2026-11')!.fixes).toEqual([]);
+  });
+  it('finds an entry by who entered it and how it was paid', () => {
+    const text = searchText(buildMonth(data({ bank: [bank(1, '2026-11-01', 1)], ledger: [led(1, '2026-11-10', 5, { method: 'check', detail: { who: null, event: null, bucket: null, enteredBy: 'Pat Leader', enteredAt: '2026-11-12T18:00:00Z', voidedAt: null, voidReason: null } })] }), '2026-11')!.rows.find((r) => r.type === 'ledger')!);
+    expect(['pat leader', 'check', 'nov 12, 2026'].filter((t) => !text.includes(t))).toEqual([]);
+  });
+  it('offers Undo in every month a change touched, until one is reconciled', () => {
+    const at = (finishedAt: string | null) => {
+      const d = changed({ months: [month('2026-10', { finishedAt }), month('2026-11')], balances: [...bal('2026-10', 0), ...bal('2026-11', 65)] });
+      return buildMonth({ ...d, fixes: d.fixes.map((f) => ({ ...f, month: '2026-10', months: ['2026-10', '2026-11'] })) }, '2026-11')!.fixes.length;
+    };
+    expect([at(null), at('2026-11-02')]).toEqual([1, 0]);
   });
 });
 

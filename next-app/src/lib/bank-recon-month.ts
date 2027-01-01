@@ -9,6 +9,7 @@
 import { daysBetween, nearMissReason } from './bank-statement';
 import type { AllyAccount } from './bank-ally';
 import { channelOf, firstBankDate, openRows, position, type Position, type ReconBank, type ReconLedger, type ReconLink, type ReconState } from './bank-recon';
+import { TRANSACTION_METHOD_LABEL } from './finance';
 import { fmtDate, fmtMonthYear } from './format-date';
 
 export const BANK_ACCOUNTS: readonly { key: AllyAccount; name: string }[] = [
@@ -88,6 +89,12 @@ export interface DataFix {
   ledger: number[];
   transaction: number | null;
   link: number | null;
+  /** The matches this one ended, which Undo puts back. */
+  replaced?: { id: number; bank: number[]; ledger: number[] }[];
+  /** Every month it touched, when that can be more than `month`. */
+  months?: string[];
+  /** For a changed match, the rows it put together. */
+  what?: string;
 }
 export interface ReconData {
   months: readonly DataMonth[];
@@ -311,23 +318,70 @@ export interface MonthView {
   earlier: DataLedger[];
   /** Unmatched rows from other months, for Find a match: a late check, or one from before the first bank row. */
   elsewhere: { bank: DataBank[]; ledger: DataLedger[] };
+  /** Matches with a row in this month or near it, which Find a match can take rows from. None that touch a reconciled month. */
+  matched: Matched[];
   /** Why the month can't be finished, or null. `row` is the first row to look at; `canClose`: a written reason gets past it. */
   problem: { text: string; row: string | null; old?: boolean; canClose?: boolean } | null;
   previousMonth: string | null;
   nextMonth: string | null;
 }
 
+/** One existing match, by its number. */
+export interface Matched {
+  link: number;
+  row: ViewRow;
+}
+type Item = DataBank | DataLedger;
+const isEntry = (x: Item): x is DataLedger => 'kind' in x;
+const andList = (a: readonly string[]) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`);
+export const itemName = (x: Item) => `${fmtDate(x.date, { year: false })} ${isEntry(x) ? entryName(x) : x.description} ${money(x.amount)}`;
+/** Names them all, or past three counts the entries: a card payout can hold dozens. */
+export const itemNames = (items: readonly Item[]) => {
+  const entries = items.filter(isEntry);
+  return andList(items.length > 3 && entries.length > 1 ? [...items.filter((x) => !isEntry(x)).map(itemName), `${entries.length} ledger entries`] : items.map(itemName));
+};
+
+/** What matching the ticked rows would do to the matches they're in now. */
+export function effectOf(matched: readonly Matched[], bank: ReadonlySet<number>, ledger: ReadonlySet<number>) {
+  const ticked = (x: Item) => (isEntry(x) ? ledger : bank).has(x.id);
+  const ended = matched.filter((m) => [...m.row.bank, ...m.row.ledger].some(ticked));
+  const items = ended.flatMap((m): Item[] => [...m.row.bank, ...m.row.ledger]);
+  const left = items.filter((x) => !ticked(x));
+  return {
+    ended,
+    /** The ticks are exactly one match, so there's nothing to change yet. */
+    whole: ended.length === 1 && left.length === 0 && items.length === bank.size + ledger.size,
+    says: left.length ? `${itemNames(left)} ${left.length > 1 ? 'go' : 'goes'} back to be sorted out.` : ''
+  };
+}
+
+/** Everything a search in Find a match looks through. */
+export const searchText = (r: ViewRow) => [...r.bank, ...r.ledger].flatMap((x) => [
+  itemName(x), fmtDate(x.date), Math.abs(x.amount).toFixed(2),
+  ...(isEntry(x) ? [`#${x.id}`, x.memo, x.kindLabel, x.owner, x.detail?.who, x.detail?.event, x.detail?.bucket, x.detail?.enteredBy,
+    x.detail && fmtDate(x.detail.enteredAt), x.method && (TRANSACTION_METHOD_LABEL[x.method as keyof typeof TRANSACTION_METHOD_LABEL] ?? x.method), accountName(x.account as AllyAccount)] : [accountName(x.account)])
+]).filter(Boolean).join(' ').toLowerCase();
+
 /** Whether the server would still accept Undo for this fix. */
 function canUndo(d: ReconData, f: DataFix): boolean {
   const linkedB = new Set(d.links.flatMap((l) => l.bank));
   const linkedL = new Set(d.links.flatMap((l) => l.ledger));
   const free = () => f.bank.every((id) => !linkedB.has(id) && d.bank.some((b) => b.id === id && !b.oldMoney)) && !f.ledger.some((l) => linkedL.has(l) || (f.action === 'bank.reject' && d.waiting.includes(l)) || d.ledger.find((x) => x.id === l)?.voided !== false);
+  const done = new Set(d.months.filter((m) => m.finishedAt).map((m) => m.month));
+  // Ended matches go back over anything the matcher did since, but not over a match made by hand.
+  const canPutBack = () => !(f.months ?? []).some((m) => done.has(m)) && (f.replaced ?? []).every((old) =>
+    old.bank.every((id) => d.bank.some((b) => b.id === id && !b.oldMoney))
+    && old.ledger.every((id) => { const l = d.ledger.find((x) => x.id === id); return !!l && !l.voided && inBank(l.account); })
+    && total(d.bank.filter((b) => old.bank.includes(b.id))) === total(d.ledger.filter((l) => old.ledger.includes(l.id)))
+    && !d.links.some((k) => k.id !== f.link && (k.how === 'hand' || k.bank.some((id) => done.has(d.bank.find((b) => b.id === id)?.date.slice(0, 7) ?? ''))) && (k.bank.some((id) => old.bank.includes(id)) || k.ledger.some((id) => old.ledger.includes(id)))));
   switch (f.action) {
     case 'bank.link':
+      return d.links.some((l) => l.id === f.link) && canPutBack();
     case 'bank.add_entry':
     case 'bank.use_bank_amount':
       return d.links.some((l) => l.id === f.link);
     case 'bank.unlink':
+      return f.replaced ? canPutBack() : free();
     case 'bank.reject':
       return free();
     case 'bank.wait':
@@ -340,6 +394,12 @@ function canUndo(d: ReconData, f: DataFix): boolean {
       return false;
   }
 }
+
+const viewRow = (type: RowType, bank: DataBank[], ledger: DataLedger[], over: Partial<ViewRow> = {}): ViewRow => ({
+  key: bank[0] ? `b${bank[0].id}` : `l${ledger[0].id}`,
+  type, bank, ledger, lead: '', rest: '', share: 0, fix: null, pairWith: null, duplicate: false,
+  owner: ledger.find((l) => l.owner)?.owner ?? null, canBeOldMoney: false, back: null, backTo: null, ...over
+});
 
 export function buildMonth(d: ReconData, month: string): MonthView | null {
   const m = d.months.find((x) => x.month === month);
@@ -364,16 +424,17 @@ export function buildMonth(d: ReconData, month: string): MonthView | null {
   const inner = innerTransfers(d);
   const innerIds = new Set(inner.flat().map((l) => l.id));
 
-  const fixes = d.fixes.filter((f) => f.month === month && canUndo(d, f));
+  const fixes = d.fixes.filter((f) => (f.months ?? [f.month]).includes(month) && canUndo(d, f)).map((f): DataFix => {
+    if (f.action !== 'bank.link' || !f.replaced?.length) return f;
+    const [b, l] = [f.bank.map((id) => bankBy.get(id)!), f.ledger.map((id) => ledgerBy.get(id)!)];
+    const left: Item[] = f.replaced.flatMap((k) => [...k.bank.filter((id) => !f.bank.includes(id)).map((id) => bankBy.get(id)!), ...k.ledger.filter((id) => !f.ledger.includes(id)).map((id) => ledgerBy.get(id)!)]);
+    return { ...f, what: `${itemNames(b)}${l.length ? ` with ${itemNames(l)}` : ''}${left.length ? `, instead of ${itemNames(left)}` : ''}` };
+  });
   const fixFor = (r: { bank: DataBank[]; ledger: DataLedger[] }) =>
     fixes.find((f) => (f.link !== null && d.links.some((k) => k.id === f.link && k.bank.includes(r.bank[0]?.id))) || (f.action === 'bank.wait' && r.ledger.some((l) => l.id === f.transaction)) || (f.action === 'bank.void_entry' && r.ledger.some((l) => l.id === f.transaction)) || (f.action === 'bank.old_money' && r.bank.some((b) => f.bank.includes(b.id)))) ?? null;
   const rows: ViewRow[] = [];
   const add = (type: RowType, bank: DataBank[], ledger: DataLedger[], over: Partial<ViewRow> = {}) => {
-    const row: ViewRow = {
-      key: bank[0] ? `b${bank[0].id}` : `l${ledger[0].id}`,
-      type, bank, ledger, lead: '', rest: '', share: 0, fix: null, pairWith: null, duplicate: false,
-      owner: ledger.find((l) => l.owner)?.owner ?? null, canBeOldMoney: false, back: null, backTo: null, ...over
-    };
+    const row = viewRow(type, bank, ledger, over);
     row.fix = fixFor(row);
     rows.push(row);
   };
@@ -537,6 +598,7 @@ export function buildMonth(d: ReconData, month: string): MonthView | null {
     },
     earlier: i === 0 ? (s.ledger as DataLedger[]).filter((l) => l.date < d0 && daysBetween(l.date, d0) <= 90 && !matchedIds.has(l.id) && !s.waiting.has(l.id)) : [],
     elsewhere: elsewhereOf(d, s, month, d0),
+    matched: matchedNear(d, month),
     problem,
     previousMonth: prev,
     nextMonth: all[i + 1] ?? null
@@ -545,8 +607,20 @@ export function buildMonth(d: ReconData, month: string): MonthView | null {
 
 /** Two months either way is as far as a check or a deposit is likely to wander. */
 const NEARBY_DAYS = 62;
+const isNear = (date: string, month: string) => daysBetween(date, `${month}-01`) <= NEARBY_DAYS && daysBetween(lastDayOf(month), date) <= NEARBY_DAYS;
+function matchedNear(d: ReconData, month: string): Matched[] {
+  const done = new Set(d.months.filter((m) => m.finishedAt).map((m) => m.month));
+  const bankBy = new Map(d.bank.map((b) => [b.id, b]));
+  const ledgerBy = new Map(d.ledger.map((l) => [l.id, l]));
+  return d.links.flatMap((k): Matched[] => {
+    const bank = k.bank.flatMap((id) => bankBy.get(id) ?? []);
+    const ledger = k.ledger.flatMap((id) => ledgerBy.get(id) ?? []);
+    if (!bank.length || bank.some((b) => done.has(b.date.slice(0, 7))) || ![...bank, ...ledger].some((x) => isNear(x.date, month))) return [];
+    return [{ link: k.id, row: viewRow(k.move ? 'move' : 'match', bank, ledger) }];
+  }).sort((a, b) => (a.row.bank[0].date < b.row.bank[0].date ? -1 : a.row.bank[0].date > b.row.bank[0].date ? 1 : a.link - b.link));
+}
 function elsewhereOf(d: ReconData, s: ReconState, month: string, d0: string): MonthView['elsewhere'] {
-  const near = (date: string) => !date.startsWith(month) && daysBetween(date, `${month}-01`) <= NEARBY_DAYS && daysBetween(lastDayOf(month), date) <= NEARBY_DAYS;
+  const near = (date: string) => !date.startsWith(month) && isNear(date, month);
   const open = openRows(s, '9999-12-31');
   const done = new Set(d.months.filter((m) => m.finishedAt).map((m) => m.month));
   const linked = new Set(d.links.flatMap((k) => k.ledger));

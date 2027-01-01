@@ -50,6 +50,16 @@ describe('finishing a month the files don’t reach the end of', () => {
   });
 });
 
+describe('matching', () => {
+  it('passes on the matches the page showed as ending', async () => {
+    await applyFixAction({ op: 'link', bank: [1], ledger: [2, 3], replace: [7] });
+    expect(h.rpc.mock.calls[0][1].p_op).toEqual({ op: 'link', bank: [1], ledger: [2, 3], replace: [7] });
+  });
+  it('refuses a match number that isn’t one', async () => {
+    expect([await applyFixAction({ op: 'link', bank: [1], ledger: [2], replace: [-1] }), h.rpc.mock.calls.length]).toEqual([{ ok: false, error: 'That didn’t save. Try again.' }, 0]);
+  });
+});
+
 describe('a change that saved', () => {
   it('doesn’t read as failed when the matching after it does', async () => {
     h.settle.mockRejectedValue(new Error('down'));

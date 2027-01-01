@@ -100,7 +100,9 @@ export async function loadRecon(sb: SupabaseClient): Promise<LoadedRecon> {
     .map((a) => ({
       id: a.id, month: a.entity_id!, action: a.action, summary: summaryOf(a), title: String(a.details?.title ?? ''),
       bank: ids(a.details?.bank), ledger: ids(a.details?.ledger),
-      transaction: a.details?.transaction == null ? null : Number(a.details.transaction), link: a.details?.link == null ? null : Number(a.details.link)
+      transaction: a.details?.transaction == null ? null : Number(a.details.transaction), link: a.details?.link == null ? null : Number(a.details.link),
+      ...(Array.isArray(a.details?.replaced) && { replaced: (a.details.replaced as { id: number; bank: number[]; ledger: number[] }[]).map((k) => ({ id: Number(k.id), bank: ids(k.bank), ledger: ids(k.ledger) })) }),
+      ...(Array.isArray(a.details?.months) && { months: a.details.months.map(String) })
     }));
 
   return {
