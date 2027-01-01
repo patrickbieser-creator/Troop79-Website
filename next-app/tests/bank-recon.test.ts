@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { autoMatch, position, openRows, monthOwn, type ReconBank, type ReconLedger, type ReconState } from '../src/lib/bank-recon';
+import { autoMatch, movePair, position, openRows, monthOwn, type ReconBank, type ReconLedger, type ReconState } from '../src/lib/bank-recon';
 
 /** Bank reconciliation arithmetic and matching (Plans/Bank-Reconciliation.md). Made-up rows. */
 let seq = 0;
@@ -91,6 +91,17 @@ describe('position', () => {
   });
 });
 
+describe('position, when a matched entry changes afterwards', () => {
+  const at = (ledger: ReconLedger[]) => position(state({ bank: [bank(1, '2026-11-05', -40)], ledger, links: [{ bank: [1], ledger: [1], move: false }] }), '2026-11-30');
+  it('leaves the change unexplained', () => {
+    const p = at([led(1, '2026-11-05', -44)]);
+    expect([p.unexplained, p.early]).toEqual([4, 0]);
+  });
+  it('leaves a voided one unexplained', () => {
+    expect(at([]).unexplained).toBe(-40);
+  });
+});
+
 describe('monthOwn', () => {
   it('counts an old difference once, in its own month', () => {
     const s = state({ bank: [bank(1, '2026-10-05', 6), bank(2, '2026-11-05', 40), bank(3, '2026-12-05', 1)], ledger: [led(1, '2026-11-05', 40), led(2, '2026-12-05', 1)], links: [{ bank: [2], ledger: [1], move: false }, { bank: [3], ledger: [2], move: false }] });
@@ -113,6 +124,22 @@ describe('autoMatch', () => {
         ledger: [led(1, '2026-11-20', 300), led(2, '2026-11-20', -300)]
       })
     ).toEqual([{ bank: [1, 2], ledger: [], move: true }]);
+  });
+  it('keeps an unmatched move apart', () => {
+    const at = { time: '14:02:11' };
+    expect(run({
+      rejected: new Set([movePair(2, 1)]),
+      bank: [
+        bank(1, '2026-11-20', -300, { ...at, description: 'Internet transfer to Savings account XXXXXX1111' }),
+        bank(2, '2026-11-20', 300, { ...at, account: 'savings', description: 'Internet transfer from Spending account XXXXXX2222' })
+      ]
+    })).toEqual([]);
+  });
+  it('leaves a reconciled month’s bank rows out, so an open month’s can match', () => {
+    expect(run({ finished: new Set(['2026-11']), bank: [bank(1, '2026-11-30', -40), bank(2, '2026-12-03', -40)], ledger: [led(1, '2026-12-01', -40)] })).toEqual([{ bank: [2], ledger: [1], move: false }]);
+  });
+  it('doesn’t match a waiting entry to a bank row from weeks before it', () => {
+    expect(run({ bank: [bank(1, '2026-11-05', -50)], ledger: [led(1, '2026-11-28', -50)], waiting: new Set([1]) })).toEqual([]);
   });
   it('matches a transfer to an outside Ally account to its ledger entry', () => {
     expect(

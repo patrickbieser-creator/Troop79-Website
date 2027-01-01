@@ -206,6 +206,9 @@ function UploadDialog({ onClose }: { onClose: () => void }) {
           {absent && (
             <Notice variant="warning"><strong>No {absent} file.</strong> You can save this now, but its months can’t be finished until the {absent} file is in.</Notice>
           )}
+          {preview.files.every((f) => f.months.every((m) => m.added === 0)) && (
+            <Notice variant="info"><strong>No new transactions.</strong> Save only to record that nothing else happened through the day above.</Notice>
+          )}
           <p>Ally’s files don’t include balances, so enter what Ally shows for each account.</p>
         </div>
       </DialogBody>

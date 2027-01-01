@@ -52,13 +52,18 @@ export interface ReconState {
   links: readonly ReconLink[];
   /** Ledger entries the treasurer marked as waiting for the bank. */
   waiting: ReadonlySet<number>;
-  /** "bankId:ledgerId" pairs the treasurer said don't belong together. */
+  /** Pairs the treasurer said don't belong together: "bankId:ledgerId", or movePair() for two bank rows. */
   rejected: ReadonlySet<string>;
+  /** Reconciled months (YYYY-MM). Their bank rows can't be matched until the month is reopened. */
+  finished?: ReadonlySet<string>;
   /** Both accounts' balance before the first bank row. */
   startBalance: number;
   /** Set once the treasurer says all the old money has arrived. `accepted` is the part of the remainder they accepted. */
   oldMoneyClosed: { month: string; accepted: number } | null;
 }
+
+/** How an unmatched pair of bank rows is remembered in `rejected`. */
+export const movePair = (a: number, b: number) => `${Math.min(a, b)}|${Math.max(a, b)}`;
 
 const cents = (n: number) => Math.round(n * 100);
 const sum = (rows: readonly { amount: number }[]) => rows.reduce((n, r) => n + cents(r.amount), 0);
@@ -125,9 +130,9 @@ export function position(s: ReconState, through: string, bankBalance?: number): 
     const b = link.bank.map((id) => bankById.get(id)).filter((r): r is ReconBank => !!r);
     const l = link.ledger.map((id) => ledgerById.get(id)).filter((r): r is ReconLedger => !!r);
     // Worked out per match, so a batch that straddles a month end counts only its uncleared part.
-    const ahead = sum(l.filter((r) => r.date <= through)) - sum(b.filter((r) => r.date <= through));
-    if (b.some((r) => r.date > through)) waiting += ahead;
-    else early -= ahead;
+    if (b.some((r) => r.date > through)) waiting += sum(l.filter((r) => r.date <= through)) - sum(b.filter((r) => r.date <= through));
+    // All of it is at the bank. An entry changed or voided since then no longer agrees, and that difference stays unexplained.
+    else early += sum(l.filter((r) => r.date > through));
   }
 
   const before = s.ledger.filter((l) => d0 !== null && l.date < d0);
@@ -224,9 +229,9 @@ export function autoMatch(s: ReconState): ReconLink[] {
   const usedB = new Set<number>();
   const usedL = new Set<number>();
 
-  const free = s.bank.filter((b) => !b.oldMoney && !linked.bank.has(b.id));
+  const free = s.bank.filter((b) => !b.oldMoney && !linked.bank.has(b.id) && !s.finished?.has(b.date.slice(0, 7)));
   const side = (account: AllyAccount) => free.filter((b) => b.account === account) as unknown as (AllyRow & ReconBank)[];
-  for (const { a, b } of pairMoves(side('checking'), side('savings'))) {
+  for (const { a, b } of pairMoves(side('checking'), side('savings'), (x, y) => !s.rejected.has(movePair(x.id, y.id)))) {
     usedB.add(a.id).add(b.id);
     out.push({ bank: [a.id, b.id], ledger: [], move: true });
   }
@@ -235,11 +240,12 @@ export function autoMatch(s: ReconState): ReconLink[] {
   const distance = (b: ReconBank, u: Unit) => Math.abs(daysBetween(u.date, b.date));
   const fits = (b: ReconBank, u: Unit) => {
     if (u.rows.some((l) => usedL.has(l.id) || s.rejected.has(`${b.id}:${l.id}`))) return false;
-    if (u.rows.every((l) => s.waiting.has(l.id))) return b.date >= d0;
+    const lag = daysBetween(u.date, b.date);
+    // Waiting lifts the late limit only: the bank can't have shown it long before it was written down.
+    if (u.rows.every((l) => s.waiting.has(l.id))) return lag >= -EARLY;
     const channel = channelOf(b.description);
     // Before the first bank row, only a processor's payout can be ours to match: any other deposit may be old money.
     if (u.date < d0 && channel === null) return false;
-    const lag = daysBetween(u.date, b.date);
     const late = b.checkNumber ? LATE.check : channel === 'card' ? LATE.card : LATE.usual;
     return lag >= -EARLY && lag <= late;
   };

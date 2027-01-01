@@ -116,6 +116,7 @@ export function reconState(d: ReconData): ReconState {
     links: d.links,
     waiting: new Set(d.waiting),
     rejected: new Set(d.rejected),
+    finished: new Set(d.months.filter((m) => m.finishedAt).map((m) => m.month)),
     startBalance: start,
     oldMoneyClosed: closed ? { month: closed.month, accepted: closed.oldMoneyAccepted } : null
   };
@@ -179,7 +180,7 @@ export interface ViewRow {
   /** Offer "Mark as from the old account". */
   canBeOldMoney: boolean;
   /** The button that puts an entry back as it was reconciled. */
-  back: 'amount' | 'restore' | 'void' | 'entry' | null;
+  back: 'amount' | 'restore' | 'void' | 'entry' | 'wait' | null;
   backTo: number | null;
 }
 
@@ -233,6 +234,8 @@ function changes(d: ReconData, m: DataMonth, open: readonly DataLedger[]): Chang
   for (const e of snap.open) compare(e, [], false);
   const known = new Set([...snap.matches.flatMap((x) => x.ledger.map((e) => e.id)), ...snap.waiting, ...snap.open.map((e) => e.id)]);
   if (m.finishedAt) {
+    const waited = new Set(snap.waiting);
+    for (const l of open) if (waited.has(l.id)) out.push({ id: l.id, back: 'wait', backTo: null, text: 'It was waiting for the bank when this month was reconciled.', bank: [] });
     for (const l of open) if (!known.has(l.id)) out.push({ id: l.id, back: 'void', backTo: null, text: 'It was added after this month was reconciled.', bank: [] });
   }
   return out;
@@ -258,6 +261,8 @@ export interface MonthView {
   finishedAt: string | null;
   closeReason: string | null;
   changed: boolean;
+  /** Reconciled at one figure and at another now, with no changed entry of its own to point at. */
+  drifted: { from: number; to: number } | null;
   sum: {
     ledger: number;
     waiting: number;
@@ -291,7 +296,7 @@ export interface MonthView {
 function canUndo(d: ReconData, f: DataFix): boolean {
   const linkedB = new Set(d.links.flatMap((l) => l.bank));
   const linkedL = new Set(d.links.flatMap((l) => l.ledger));
-  const free = () => !f.bank.some((b) => linkedB.has(b)) && !f.ledger.some((l) => linkedL.has(l) || d.waiting.includes(l) || d.ledger.find((x) => x.id === l)?.voided !== false);
+  const free = () => f.bank.every((id) => !linkedB.has(id) && d.bank.some((b) => b.id === id && !b.oldMoney)) && !f.ledger.some((l) => linkedL.has(l) || (f.action === 'bank.reject' && d.waiting.includes(l)) || d.ledger.find((x) => x.id === l)?.voided !== false);
   switch (f.action) {
     case 'bank.link':
     case 'bank.add_entry':
@@ -364,14 +369,19 @@ export function buildMonth(d: ReconData, month: string): MonthView | null {
     const bank = x.bank.map((id) => bankBy.get(id)).filter((b): b is DataBank => !!b);
     const link = d.links.find((k) => k.ledger.includes(x.id));
     if (!m.finishedAt && link) continue; // Sorted out again since.
+    if (!m.finishedAt && !bank.length) continue; // It wasn't matched, so once reopened it's an ordinary row again.
+    if (bank.some((b) => usedB.has(b.id))) continue; // One row per match; the next change in it shows once this one is settled.
+    if (!m.finishedAt && bank.some((b) => s.rejected.has(`${b.id}:${l.id}`))) continue; // Said to be two different payments.
     if (!m.finishedAt && x.back === 'restore' && !bank.some((b) => openBank.includes(b))) continue;
-    const mates = link ? link.ledger.map((id) => ledgerBy.get(id)!) : [l];
+    const mates = link ? link.ledger.map((id) => ledgerBy.get(id)).filter((r): r is DataLedger => !!r) : [l];
     const reads = [...new Set([l, ...mates])];
     bank.forEach((b) => usedB.add(b.id));
     reads.forEach((r) => usedL.add(r.id));
-    const live = reads.filter((r) => !r.voided && r.account === 'checking' && r.date <= c.through);
+    // Once the bank has shown a match in full, a later ledger date is only timing.
+    const settled = !!link && bank.every((b) => b.date <= c.through);
+    const live = reads.filter((r) => !r.voided && r.account === 'checking' && (settled || r.date <= c.through));
     add('changed', bank, reads, {
-      lead: 'Changed since reconciled.', rest: x.text, back: x.back, backTo: x.backTo,
+      lead: 'Changed since reconciled.', rest: reads.length > 1 ? x.text.replace(/^It /, `“${l.memo ?? l.kindLabel}” `) : x.text, back: x.back, backTo: x.backTo,
       share: (total(bank.filter((b) => b.date <= c.through)) - total(live)) / 100
     });
   }
@@ -456,6 +466,7 @@ export function buildMonth(d: ReconData, month: string): MonthView | null {
   const dateOf = (r: ViewRow) => (r.bank[0] ?? r.ledger[0]).date;
   rows.sort((a, b) => (dateOf(a) < dateOf(b) ? -1 : dateOf(a) > dateOf(b) ? 1 : a.key < b.key ? -1 : 1));
 
+  const drifted = m.finishedAt && m.difference !== null && unexplained !== null && !changed.length && cents(unexplained) !== cents(m.difference) ? { from: m.difference, to: unexplained } : null;
   const short = c.accounts.filter((a) => cents(a.addsUpTo) !== cents(a.end)).map((a) => a.account);
   const waitingCount = rows.filter((r) => r.type === 'waiting').length;
   const accepted = s.oldMoneyClosed && month >= s.oldMoneyClosed.month ? s.oldMoneyClosed.accepted : 0;
@@ -489,7 +500,8 @@ export function buildMonth(d: ReconData, month: string): MonthView | null {
     note: m.note,
     finishedAt: m.finishedAt,
     closeReason: m.closeReason,
-    changed: !!m.finishedAt && changed.length > 0,
+    changed: !!m.finishedAt && (changed.length > 0 || drifted !== null),
+    drifted,
     sum: c.missing ? null : {
       ledger: pos.ledger, waiting: pos.waiting, waitingCount, early: pos.early,
       previous: before / 100, previousMonths,

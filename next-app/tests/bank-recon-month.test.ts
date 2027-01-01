@@ -147,12 +147,46 @@ describe('after a month is reconciled', () => {
     const v = buildMonth({ ...d, months: [{ ...d.months[0], finishedAt: null }] }, '2026-11')!;
     expect(v.rows.filter((r) => TO_SORT.includes(r.type)).map((r) => [r.type, r.share])).toEqual([['changed', 4]]);
   });
+  it('counts a changed amount in the month’s difference', () => {
+    const v = buildMonth(done({ ledger: [led(1, '2026-11-05', -44), base.ledger[1]] }), '2026-11')!;
+    expect([v.unexplained, v.rows.find((r) => r.type === 'changed')?.share]).toEqual([4, 4]);
+  });
+  it('shows two changes in one match as one row, about the first', () => {
+    const batch = data({ bank: [bank(1, '2026-11-05', 50)], ledger: [led(1, '2026-11-04', 20), led(2, '2026-11-04', 30)], links: [{ id: 1, how: 'auto', bank: [1], ledger: [1, 2], move: false }], balances: bal('2026-11', 50) });
+    const v = buildMonth({ ...batch, ledger: [led(1, '2026-11-04', 25), led(2, '2026-11-04', 30, { voided: true })], months: [month('2026-11', { finishedAt: 'x', difference: 0, snapshot: snapshotOf(batch, '2026-11') })] }, '2026-11')!;
+    const rows = v.rows.filter((r) => r.type === 'changed');
+    expect([rows.length, rows[0].ledger[0].id, rows[0].backTo, rows[0].share, v.unexplained]).toEqual([1, 1, 20, 25, 25]);
+  });
+  it('flags a waiting entry that lost its match, and offers to wait again', () => {
+    const v = buildMonth(done({ waiting: [] }), '2026-11')!;
+    expect([v.changed, v.rows.find((r) => r.type === 'changed')?.back, v.unexplained]).toEqual([true, 'wait', 9]);
+  });
+  it('treats an entry that was open at finish as an ordinary row once reopened', () => {
+    const before = data({ ledger: [led(1, '2026-11-05', -125)], balances: bal('2026-11', 0), bank: [bank(9, '2026-11-01', 1), bank(8, '2026-11-01', -1)] });
+    const v = buildMonth({ ...before, ledger: [led(1, '2026-11-05', -152)], months: [month('2026-11', { snapshot: snapshotOf(before, '2026-11') })] }, '2026-11')!;
+    expect(v.rows.find((r) => r.ledger[0]?.id === 1)?.type).toBe('ledger');
+  });
+  it('lets a change be kept as two different payments once reopened', () => {
+    const d = done({ ledger: [led(1, '2026-11-05', -44), base.ledger[1]], links: [], rejected: ['1:1'] });
+    const v = buildMonth({ ...d, months: [{ ...d.months[0], finishedAt: null }] }, '2026-11')!;
+    expect(v.rows.filter((r) => TO_SORT.includes(r.type)).map((r) => r.type)).toEqual(['bank', 'ledger']);
+  });
+  it('flags a month whose figure moved with no change of its own', () => {
+    const settled = { ...base, months: [month('2026-11', { oldMoneyClosed: true, oldMoneyAccepted: -500 })], ledger: [...base.ledger, led(7, '2026-10-01', 500)] };
+    const finished = (ledger: DataLedger[]): ReconData => ({ ...settled, ledger, months: [{ ...settled.months[0], finishedAt: 'x', difference: buildMonth(settled, '2026-11')!.unexplained, snapshot: snapshotOf(settled, '2026-11') }] });
+    const moved = buildMonth(finished([...base.ledger, led(7, '2026-10-01', 450)]), '2026-11')!;
+    expect([buildMonth(finished(settled.ledger), '2026-11')!.changed, moved.changed, moved.drifted]).toEqual([false, true, { from: 0, to: 50 }]);
+  });
 });
 
 describe('undo and the list', () => {
   it('drops Undo for “two different payments” once a row is sorted out', () => {
     const d = data({ bank: [bank(1, '2026-11-10', -52.4)], ledger: [led(1, '2026-11-10', -25.4)], rejected: ['1:1'], fixes: [fix({ action: 'bank.reject', bank: [1], ledger: [1] })] });
     expect([buildMonth(d, '2026-11')!.fixes.length, buildMonth({ ...d, waiting: [1] }, '2026-11')!.fixes.length]).toEqual([1, 0]);
+  });
+  it('drops Undo when the bank row was deleted and uploaded again', () => {
+    const d = data({ bank: [bank(2, '2026-11-10', -40)], ledger: [led(1, '2026-11-10', -40)], fixes: [fix({ action: 'bank.unlink', bank: [1], ledger: [1] })] });
+    expect(buildMonth(d, '2026-11')!.fixes).toEqual([]);
   });
   it('lists a skipped month', () => {
     const d = data({ months: [month('2026-10'), month('2026-12')], balances: [...bal('2026-10', 0), ...bal('2026-12', 0)] });

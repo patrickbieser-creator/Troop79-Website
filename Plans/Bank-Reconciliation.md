@@ -93,7 +93,7 @@ and opens these screens by direct link; that gap already exists and isn't change
   over 2 MB; too few rows match the ledger (moves and interest left out of that count,
   and only checked when 10 or more other rows remain).
 - New rows that fall in a reconciled month are refused by name: reopen that month first.
-- Pending rows are ignored and counted.
+- Ally's export has no status column, so it can't mark a row as pending; every row in the file counts as posted. Rows for $0.00 are skipped.
 - **Saving:** button reads "Saving…"; the whole file saves or none of it.
 
 ### One month

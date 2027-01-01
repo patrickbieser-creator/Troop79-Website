@@ -7,7 +7,7 @@
 import { BankCsvError } from './bank-statement';
 import { monthBalances, type AllyAccount, type AllyRow } from './bank-ally';
 import { autoMatch, type ReconBank } from './bank-recon';
-import { reconState, type ReconData } from './bank-recon-month';
+import { lastDayOf, nextMonth, reconState, type ReconData } from './bank-recon-month';
 import { fmtDate } from './format-date';
 
 const cents = (n: number) => Math.round(n * 100);
@@ -38,14 +38,21 @@ export function planImport(d: ReconData, files: readonly ImportFile[], saved: Re
       throw new BankCsvError(`The ${f.account} file has transactions after ${fmtDate(f.runsThrough)}. Check the "File runs through" date.`);
     }
     const old = d.balances.filter((b) => b.account === f.account);
-    const kept = (month: string, through: string) => old.find((b) => b.month === month && (b.through >= through || !!d.months.find((m) => m.month === month)?.finishedAt));
+    const finished = (month: string) => !!d.months.find((m) => m.month === month)?.finishedAt;
+    const fresh = new Set(f.rows.filter((r) => !have.has(r.fingerprint)).map((r) => r.date.slice(0, 7)));
+    const kept = (month: string, through: string) => old.find((b) => b.month === month && (finished(month) || b.through > through || (b.through === through && !fresh.has(month))));
+    /** A month already saved keeps its ending balance, but starts where the one before it now ends. */
+    const restart = (b: (typeof old)[number], start: number) => (finished(b.month) || cents(b.start) === cents(start) ? [] : [{ ...b, start }]);
     let previous: number | null = null;
-    const months = monthBalances(upTo, { endBalance: f.endBalance, runsThrough: f.runsThrough }, firsts[0]).flatMap((m) => {
+    const months: ImportPayload['months'] = monthBalances(upTo, { endBalance: f.endBalance, runsThrough: f.runsThrough }, firsts[0]).flatMap((m) => {
       const keep = kept(m.month, m.through);
-      const start = previous ?? f.startBalance ?? 0;
+      const start = previous ?? old.find((b) => b.month === m.month)?.start ?? f.startBalance ?? 0;
       previous = keep ? keep.end : m.end;
-      return keep ? [] : [{ month: m.month, account: f.account, start, end: m.end, through: m.through }];
+      return keep ? restart(keep, start) : [{ month: m.month, account: f.account, start, end: m.end, through: m.through }];
     });
+    const last = f.runsThrough.slice(0, 7);
+    const after = f.runsThrough === lastDayOf(last) ? old.find((b) => b.month === nextMonth(last)) : undefined;
+    if (after && previous !== null) months.push(...restart(after, previous));
     return {
       account: f.account,
       months,

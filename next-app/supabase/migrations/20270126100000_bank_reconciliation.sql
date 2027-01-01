@@ -88,6 +88,15 @@ create table public.bank_match_rejects (
 );
 create index bank_match_rejects_entry on public.bank_match_rejects (transaction_id);
 
+-- The same for two bank rows that were matched as a move between the accounts.
+create table public.bank_row_rejects (
+  bank_row_id  bigint not null references public.bank_rows (id) on delete cascade,
+  other_row_id bigint not null references public.bank_rows (id) on delete cascade,
+  primary key (bank_row_id, other_row_id),
+  check (bank_row_id < other_row_id)
+);
+create index bank_row_rejects_other on public.bank_row_rejects (other_row_id);
+
 create table public.bank_waiting (
   transaction_id bigint primary key references public.financial_transactions (id) on delete cascade
 );
@@ -99,9 +108,12 @@ alter table public.bank_match_links    enable row level security;
 alter table public.bank_match_rows     enable row level security;
 alter table public.bank_match_entries  enable row level security;
 alter table public.bank_match_rejects  enable row level security;
+alter table public.bank_row_rejects    enable row level security;
 alter table public.bank_waiting        enable row level security;
 revoke all on public.bank_months, public.bank_month_balances, public.bank_rows, public.bank_match_links, public.bank_match_rows,
-  public.bank_match_entries, public.bank_match_rejects, public.bank_waiting from anon, authenticated;
+  public.bank_match_entries, public.bank_match_rejects, public.bank_row_rejects, public.bank_waiting from anon, authenticated;
+grant all on public.bank_months, public.bank_month_balances, public.bank_rows, public.bank_match_links, public.bank_match_rows,
+  public.bank_match_entries, public.bank_match_rejects, public.bank_row_rejects, public.bank_waiting to service_role;
 
 -- ── the audit area ──────────────────────────────────────────────────────────────────────────────────────────
 
@@ -199,6 +211,16 @@ language sql set search_path to 'public', 'pg_temp' as $$
          or not exists (select 1 from bank_match_entries e where e.link_id = k.id)
          or (select sum(b.amount) from bank_match_rows r join bank_rows b on b.id = r.bank_row_id where r.link_id = k.id)
             <> (select sum(t.amount) from bank_match_entries e join financial_transactions t on t.id = e.transaction_id where e.link_id = k.id))
+$$;
+
+-- An entry from a reconciled month that loses its match goes back to waiting for the bank, as that month left it.
+create or replace function public._bank_rewait(p_ledger bigint[]) returns void
+language sql set search_path to 'public', 'pg_temp' as $$
+  insert into bank_waiting (transaction_id)
+  select t.id from financial_transactions t join bank_months m on m.month = to_char(t.occurred_on, 'YYYY-MM') and m.finished_at is not null
+   where t.id = any (p_ledger) and t.voided_at is null and t.account = 'checking'
+     and not exists (select 1 from bank_match_entries e where e.transaction_id = t.id)
+  on conflict do nothing
 $$;
 
 -- ── import ──────────────────────────────────────────────────────────────────────────────────────────────────
@@ -301,7 +323,8 @@ begin
     for k in select * from jsonb_array_elements(coalesce(p_op -> 'links', '[]'::jsonb)) loop
       select coalesce(array_agg(x::bigint), '{}') into v_ids from jsonb_array_elements_text(k -> 'bank') x;
       select coalesce(array_agg(x::bigint), '{}') into v_entries from jsonb_array_elements_text(coalesce(k -> 'ledger', '[]'::jsonb)) x;
-      continue when exists (select 1 from bank_match_rejects where bank_row_id = any (v_ids) and transaction_id = any (v_entries));
+      continue when exists (select 1 from bank_match_rejects where bank_row_id = any (v_ids) and transaction_id = any (v_entries))
+                 or (cardinality(v_entries) = 0 and exists (select 1 from bank_row_rejects where bank_row_id = any (v_ids) and other_row_id = any (v_ids)));
       begin
         perform public._bank_link('auto', v_ids, v_entries);
         v_added := v_added + 1;
@@ -314,13 +337,17 @@ begin
     select coalesce(array_agg(x::bigint), '{}') into v_ids from jsonb_array_elements_text(p_op -> 'bank') x;
     select coalesce(array_agg(x::bigint), '{}') into v_entries from jsonb_array_elements_text(coalesce(p_op -> 'ledger', '[]'::jsonb)) x;
     v_link := public._bank_link('hand', v_ids, v_entries);
-    delete from bank_match_rejects where bank_row_id = any (v_ids) and transaction_id = any (v_entries);
+    -- Undo puts these back, or the pair would be matched again at once.
+    with gone as (delete from bank_match_rejects where bank_row_id = any (v_ids) and transaction_id = any (v_entries) returning *)
+      select coalesce(jsonb_agg(jsonb_build_array(bank_row_id, transaction_id)), '[]'::jsonb) into d from gone;
+    with gone as (delete from bank_row_rejects where bank_row_id = any (v_ids) and other_row_id = any (v_ids) returning *)
+      select coalesce(jsonb_agg(jsonb_build_array(bank_row_id, other_row_id)), '[]'::jsonb) into k from gone;
     select * into b from bank_rows where id = any (v_ids) order by posted_on, id limit 1;
     v_fix := public._bank_log(p_actor, b.month, 'link', case
                                 when cardinality(v_entries) > 0 then 'Matched by hand'
                                 when (select count(distinct account) from bank_rows where id = any (v_ids)) > 1 then 'Matched as a transfer'
                                 else 'Matched as rows that cancel out' end,
-                              jsonb_build_object('link', v_link, 'bank', v_ids, 'ledger', v_entries, 'title', b.description));
+                              jsonb_build_object('link', v_link, 'bank', v_ids, 'ledger', v_entries, 'title', b.description, 'rejects', d, 'row_rejects', k));
 
   elsif v_op = 'unlink' then
     select link_id into v_link from bank_match_rows where bank_row_id = v_bank;
@@ -330,6 +357,10 @@ begin
     for v_other in select distinct month from bank_rows where id = any (v_ids) loop perform public._bank_month_open(v_other); end loop;
     delete from bank_match_links where id = v_link;
     insert into bank_match_rejects (bank_row_id, transaction_id) select x, y from unnest(v_ids) x cross join unnest(v_entries) y on conflict do nothing;
+    if cardinality(v_entries) = 0 then
+      insert into bank_row_rejects (bank_row_id, other_row_id) select x, y from unnest(v_ids) x cross join unnest(v_ids) y where x < y on conflict do nothing;
+    end if;
+    perform public._bank_rewait(v_entries);
     v_fix := public._bank_log(p_actor, v_month, 'unlink', 'Unmatched', jsonb_build_object('bank', v_ids, 'ledger', v_entries, 'title', b.description));
 
   elsif v_op = 'reject' then
@@ -396,6 +427,15 @@ begin
     if v_snap is null then raise exception 'That month hasn’t been reconciled.'; end if;
     select * into t from financial_transactions where id = v_tx for update;
     if not found then raise exception 'That ledger entry is gone. Reload the page.'; end if;
+    if coalesce(v_snap -> 'waiting', '[]'::jsonb) @> to_jsonb(v_tx) then
+      -- It was waiting for the bank, and lost its match since. The ledger itself doesn't change.
+      if t.voided_at is not null or t.account <> 'checking' or exists (select 1 from bank_match_entries where transaction_id = t.id) then
+        raise exception 'That ledger entry has changed. Reload the page.';
+      end if;
+      insert into bank_waiting (transaction_id) values (t.id) on conflict do nothing;
+      v_fix := public._bank_log(p_actor, v_month, 'change_back', 'Waiting for the bank again', jsonb_build_object('transaction', t.id, 'title', coalesce(t.memo, 'Ledger entry')));
+      return jsonb_build_object('fix_id', v_fix, 'month', v_month, 'transaction_id', t.id);
+    end if;
     v_owner := public._bank_entry_owner(t);
     if v_owner is not null then raise exception 'This entry belongs to %. Change it there.', v_owner; end if;
     select e into d from jsonb_array_elements(coalesce(v_snap -> 'matches', '[]'::jsonb)) m, jsonb_array_elements(m -> 'ledger') e where (e ->> 'id')::bigint = v_tx limit 1;
@@ -441,8 +481,15 @@ begin
 
     if a.action = 'bank.link' then
       delete from bank_match_links where id = (d ->> 'link')::bigint;
+      if not found then raise exception 'That match has changed since, so it can’t be undone here.'; end if;
+      insert into bank_match_rejects (bank_row_id, transaction_id)
+        select (x ->> 0)::bigint, (x ->> 1)::bigint from jsonb_array_elements(coalesce(d -> 'rejects', '[]'::jsonb)) x on conflict do nothing;
+      insert into bank_row_rejects (bank_row_id, other_row_id)
+        select (x ->> 0)::bigint, (x ->> 1)::bigint from jsonb_array_elements(coalesce(d -> 'row_rejects', '[]'::jsonb)) x on conflict do nothing;
+      perform public._bank_rewait(v_entries);
     elsif a.action = 'bank.unlink' then
       delete from bank_match_rejects where bank_row_id = any (v_ids) and transaction_id = any (v_entries);
+      delete from bank_row_rejects where bank_row_id = any (v_ids) and other_row_id = any (v_ids);
       perform public._bank_link('hand', v_ids, v_entries);
     elsif a.action = 'bank.reject' then
       if exists (select 1 from bank_match_rows where bank_row_id = any (v_ids)) or exists (select 1 from bank_match_entries where transaction_id = any (v_entries))
@@ -460,11 +507,14 @@ begin
         raise exception 'That entry has changed since, so it can’t be undone here.';
       end if;
       delete from bank_match_links where id = (d ->> 'link')::bigint;
+      if not found then raise exception 'That entry has been matched differently since, so it can’t be undone here.'; end if;
       update financial_transactions set voided_at = v_now, voided_by_person_id = p_actor, void_reason = 'Undone in bank reconciliation' where id = t.id;
     elsif a.action = 'bank.use_bank_amount' then
-      if t.id is null or t.voided_at is not null or t.amount <> (d ->> 'new')::numeric then raise exception 'That entry has changed since, so it can’t be undone here.'; end if;
+      if t.id is null or t.voided_at is not null or t.amount <> (d ->> 'new')::numeric or t.account <> 'checking' then raise exception 'That entry has changed since, so it can’t be undone here.'; end if;
       delete from bank_match_links where id = (d ->> 'link')::bigint;
+      if not found then raise exception 'That entry has been matched differently since, so it can’t be undone here.'; end if;
       update financial_transactions set amount = (d ->> 'old')::numeric, updated_at = v_now where id = t.id;
+      perform public._bank_rewait(array[t.id]);
     elsif a.action = 'bank.void_entry' then
       if t.id is null or t.voided_at is distinct from (d ->> 'at')::timestamptz then raise exception 'That entry has changed since, so it can’t be undone here.'; end if;
       update financial_transactions set voided_at = null, voided_by_person_id = null, void_reason = null
@@ -500,7 +550,14 @@ begin
       end loop;
     end if;
     update bank_months set note = nullif(btrim(p_op ->> 'note'), '') where month = v_month;
+    if not found then raise exception 'That month’s statement was deleted. Reload the page.'; end if;
     v_fix := public._bank_log(p_actor, v_month, 'edit_month', 'Edited ' || public._bank_month_name(v_month), p_op - 'op');
+
+  elsif v_op = 'cover_month' then
+    -- The treasurer says nothing else happened at the bank after the files end, so both balances hold to the last day.
+    perform public._bank_month_open(v_month);
+    update bank_month_balances set covered_through = (to_date(v_month || '-01', 'YYYY-MM-DD') + interval '1 month - 1 day')::date where month = v_month;
+    v_fix := public._bank_log(p_actor, v_month, 'cover_month', 'Files cover all of ' || public._bank_month_name(v_month), '{}'::jsonb);
 
   elsif v_op = 'finish' then
     perform public._bank_month_open(v_month);
@@ -528,7 +585,13 @@ begin
     perform public._bank_month_open(v_month);
     select max(month) into v_other from bank_months where month > v_month;
     if v_other is not null then raise exception 'Delete the newest month first: %.', public._bank_month_name(v_other); end if;
-    delete from bank_match_links k where exists (select 1 from bank_match_rows r join bank_rows x on x.id = r.bank_row_id where r.link_id = k.id and x.month = v_month);
+    select array_agg(distinct r.link_id) into v_ids from bank_match_rows r join bank_rows x on x.id = r.bank_row_id where x.month = v_month;
+    select min(x.month) into v_other from bank_match_rows r join bank_rows x on x.id = r.bank_row_id join bank_months m on m.month = x.month and m.finished_at is not null
+     where r.link_id = any (v_ids);
+    if v_other is not null then raise exception 'A match here includes bank rows from %, which is reconciled. Reopen that month first.', public._bank_month_name(v_other); end if;
+    select coalesce(array_agg(transaction_id), '{}') into v_entries from bank_match_entries where link_id = any (v_ids);
+    delete from bank_match_links where id = any (v_ids);
+    perform public._bank_rewait(v_entries);
     delete from bank_rows where month = v_month;
     delete from bank_months where month = v_month;
     v_fix := public._bank_log(p_actor, v_month, 'delete_month', public._bank_month_name(v_month) || ' bank rows deleted', '{}'::jsonb);
@@ -542,10 +605,10 @@ $$;
 
 revoke all on function public.bank_import(bigint, jsonb), public.bank_recon_apply(bigint, jsonb), public._bank_month_name(text),
   public._bank_month_open(text), public._bank_entry_owner(public.financial_transactions), public._bank_log(bigint, text, text, text, jsonb),
-  public._bank_link(text, bigint[], bigint[]), public._bank_sweep() from public, anon, authenticated;
+  public._bank_link(text, bigint[], bigint[]), public._bank_sweep(), public._bank_rewait(bigint[]) from public, anon, authenticated;
 grant execute on function public.bank_import(bigint, jsonb), public.bank_recon_apply(bigint, jsonb), public._bank_month_name(text),
   public._bank_month_open(text), public._bank_entry_owner(public.financial_transactions), public._bank_log(bigint, text, text, text, jsonb),
-  public._bank_link(text, bigint[], bigint[]), public._bank_sweep() to service_role;
+  public._bank_link(text, bigint[], bigint[]), public._bank_sweep(), public._bank_rewait(bigint[]) to service_role;
 
 -- ── merging two people ──────────────────────────────────────────────────────────────────────────────────────
 

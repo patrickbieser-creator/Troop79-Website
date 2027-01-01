@@ -111,12 +111,12 @@ function VoidDialog({ row, view, busy, error, onClose, onFix }: Props & { row: V
 }
 
 function BackDialog({ row, view, busy, error, onClose, onFix }: Props & { row: ViewRow }) {
-  const id = row.back === 'void' ? row.ledger[0].id : (row.ledger.find((l) => l.voided || l.account !== 'checking') ?? row.ledger[0]).id;
-  const l = row.ledger.find((x) => x.id === id)!;
+  const l = row.ledger[0]; // The entry that changed; any others in the same match follow it.
   const [title, words, button] =
     row.back === 'amount' ? ['Change the ledger back?', `goes from ${money(l.amount)} to ${money(row.backTo!)}.`, 'Change it back']
     : row.back === 'restore' ? ['Restore this entry?', `counts toward the balance again, at ${money(row.backTo ?? l.amount)}.`, 'Restore entry']
     : row.back === 'void' ? ['Void this entry?', 'stays in the ledger, crossed out, and stops counting toward the balance.', 'Void entry']
+    : row.back === 'wait' ? ['Wait for the bank again?', 'goes back to waiting for the bank, as it was when this month was reconciled.', 'Wait for the bank']
     : ['Change the ledger back?', 'goes back to the date and account it had when this month was reconciled.', 'Change it back'];
   return (
     <Modal title={title} danger={row.back === 'void'} busy={busy} onClose={onClose}>

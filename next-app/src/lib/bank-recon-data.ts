@@ -5,7 +5,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { fetchAllRows } from '@/lib/supabase/paginate';
 import type { AllyAccount } from '@/lib/bank-ally';
-import { autoMatch } from '@/lib/bank-recon';
+import { autoMatch, movePair } from '@/lib/bank-recon';
 import { buildList, money, reconState, type DataBank, type DataFix, type DataLedger, type DataLink, type ListRow, type ReconData, type Snapshot } from '@/lib/bank-recon-month';
 
 interface BankRowRecord { id: number; month: string; account: AllyAccount; posted_on: string; posted_time: string; description: string; type: string; amount: number; check_number: string | null; fingerprint: string; is_old_money: boolean }
@@ -44,7 +44,7 @@ export interface LoadedRecon extends ReconData {
 }
 
 export async function loadRecon(sb: SupabaseClient): Promise<LoadedRecon> {
-  const [months, balances, bankRows, linkRows, matchRows, matchEntries, rejects, waiting, ledgerRows, audit, kinds] = await Promise.all([
+  const [months, balances, bankRows, linkRows, matchRows, matchEntries, rejects, moveRejects, waiting, ledgerRows, audit, kinds] = await Promise.all([
     sb.from('bank_months').select('month, note, finished_at, close_reason, difference, snapshot, old_money_closed, old_money_accepted, old_money_reason, old_money_more').order('month'),
     sb.from('bank_month_balances').select('month, account, start_balance, end_balance, covered_through').order('month'),
     fetchAllRows<BankRowRecord>((from, to) => sb.from('bank_rows').select('id, month, account, posted_on, posted_time, description, type, amount, check_number, fingerprint, is_old_money').order('id').range(from, to)),
@@ -52,6 +52,7 @@ export async function loadRecon(sb: SupabaseClient): Promise<LoadedRecon> {
     fetchAllRows<{ bank_row_id: number; link_id: number }>((from, to) => sb.from('bank_match_rows').select('bank_row_id, link_id').order('bank_row_id').range(from, to)),
     fetchAllRows<{ transaction_id: number; link_id: number }>((from, to) => sb.from('bank_match_entries').select('transaction_id, link_id').order('transaction_id').range(from, to)),
     fetchAllRows<{ bank_row_id: number; transaction_id: number }>((from, to) => sb.from('bank_match_rejects').select('bank_row_id, transaction_id').order('bank_row_id').order('transaction_id').range(from, to)),
+    fetchAllRows<{ bank_row_id: number; other_row_id: number }>((from, to) => sb.from('bank_row_rejects').select('bank_row_id, other_row_id').order('bank_row_id').order('other_row_id').range(from, to)),
     fetchAllRows<{ transaction_id: number }>((from, to) => sb.from('bank_waiting').select('transaction_id').order('transaction_id').range(from, to)),
     fetchAllRows<LedgerRecord>((from, to) => sb.from('financial_transactions').select(LEDGER_COLUMNS).eq('account', 'checking').order('id').range(from, to)),
     fetchAllRows<AuditRecord>((from, to) => sb.from('audit_log').select('id, action, entity_id, summary, details').eq('area', 'finance').like('action', 'bank.%').order('id', { ascending: false }).range(from, to)),
@@ -118,7 +119,7 @@ export async function loadRecon(sb: SupabaseClient): Promise<LoadedRecon> {
     ledger,
     links: stillTrue([...links.values()].filter((l) => l.bank.length), savedRows, ledger, new Set(monthRecords.filter((m) => m.finished_at).map((m) => m.month))),
     waiting: waiting.map((w) => w.transaction_id),
-    rejected: rejects.map((r) => `${r.bank_row_id}:${r.transaction_id}`),
+    rejected: [...rejects.map((r) => `${r.bank_row_id}:${r.transaction_id}`), ...moveRejects.map((r) => movePair(r.bank_row_id, r.other_row_id))],
     fixes,
     latest: audit[0]?.id ?? 0
   };

@@ -53,7 +53,7 @@ export function parseAllyCsv(text: string): AllyStatement {
     throw new BankCsvError(`This doesn't look like an Ally transaction file. Missing: ${missing.join(', ')}.`);
   }
 
-  const parsed = lines.slice(1).map(({ value, no }) => {
+  const read = lines.slice(1).map(({ value, no }) => {
     const f = splitCsvLine(value).map((x) => x.trim());
     const [date, time, rawAmount] = [f[iDate] ?? '', f[iTime] ?? '', f[iAmount] ?? ''];
     if (!isRealDate(date) || !/^\d{2}:\d{2}:\d{2}$/.test(time) || !/^[+-]?\d+(\.\d{1,2})?$/.test(rawAmount)) {
@@ -71,7 +71,9 @@ export function parseAllyCsv(text: string): AllyStatement {
       memo: null
     };
   });
-  if (parsed.length === 0) throw new BankCsvError('The file has no transactions.');
+  // A $0.00 row moves no money, so there is nothing to compare.
+  const parsed = read.filter((r) => r.amount !== 0);
+  if (parsed.length === 0) throw new BankCsvError('The file has no transactions. Download a longer date range, back to one you’ve uploaded before.');
 
   // Ally lists newest first; reversing before a stable sort keeps ties in posting order.
   parsed.reverse().sort((a, b) => (a.date + a.time < b.date + b.time ? -1 : a.date + a.time > b.date + b.time ? 1 : 0));
@@ -110,13 +112,13 @@ export interface MovePair<T extends AllyRow = AllyRow> {
  * worded as transfers. A transfer to anyone else's Ally account reads the same
  * but has no partner here, so it stays an ordinary bank row.
  */
-export function pairMoves<T extends AllyRow>(a: readonly T[], b: readonly T[]): MovePair<T>[] {
+export function pairMoves<T extends AllyRow>(a: readonly T[], b: readonly T[], allowed: (x: T, y: T) => boolean = () => true): MovePair<T>[] {
   const used = new Set<number>();
   const out: MovePair<T>[] = [];
   for (const x of a) {
     if (!otherEnd(x)) continue;
     const i = b.findIndex(
-      (y, k) => !used.has(k) && otherEnd(y) && y.date === x.date && y.time === x.time && cents(y.amount) === -cents(x.amount)
+      (y, k) => !used.has(k) && otherEnd(y) && y.date === x.date && y.time === x.time && cents(y.amount) === -cents(x.amount) && allowed(x, y)
     );
     if (i === -1) continue;
     used.add(i);
@@ -129,8 +131,9 @@ const OTHER: Record<AllyAccount, AllyAccount> = { checking: 'savings', savings: 
 
 /**
  * Which account each uploaded file is, or null where nothing settles it (the
- * treasurer is then asked). Evidence, in order: rows already saved, then a
- * move the two files share, then elimination.
+ * treasurer is then asked). Evidence: rows already saved, or a move the two
+ * files share. One known file says nothing about the other on its own: both
+ * could be downloads of the same account.
  */
 export function identifyAccounts(
   files: readonly (readonly AllyRow[])[],
@@ -143,15 +146,15 @@ export function identifyAccounts(
     return c === s ? null : c > s ? 'checking' : 'savings';
   });
   if (files.length !== 2) return out;
+  const pair = pairMoves(files[0], files[1])[0];
   if (!out[0] && !out[1]) {
-    const pair = pairMoves(files[0], files[1])[0];
     // Each half names the other account, so the first file is the one the second names.
     const [first, second] = pair ? [otherEnd(pair.b), otherEnd(pair.a)] : [null, null];
     return first && second && first !== second ? [first, second] : out;
   }
-  if (!out[0]) out[0] = OTHER[out[1]!];
-  if (!out[1]) out[1] = OTHER[out[0]!];
-  return out[0] === out[1] ? [null, null] : out;
+  if (!out[0] && pair) out[0] = OTHER[out[1]!];
+  if (!out[1] && pair) out[1] = OTHER[out[0]!];
+  return out[0] && out[0] === out[1] ? [null, null] : out;
 }
 
 export interface MonthBalance {

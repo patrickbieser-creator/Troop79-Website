@@ -61,6 +61,9 @@ describe('parseAllyCsv', () => {
   it('refuses a file that is not an Ally export', () => {
     expect(() => parseAllyCsv('Name,Rank\nSam,Star')).toThrow(BankCsvError);
   });
+  it('skips a row for no money', () => {
+    expect(parseAllyCsv(`${HEADER}\n2026-12-10,23:41:02,0.00,Deposit,Adjustment\n2026-12-10,23:41:02,3.20,Deposit,Interest Paid`).rows).toHaveLength(1);
+  });
   it('refuses an empty file', () => {
     expect(() => parseAllyCsv('')).toThrow(/empty/);
   });
@@ -114,10 +117,14 @@ describe('identifyAccounts', () => {
     const saved = { checking: new Set([checking()[0].fingerprint]), savings: new Set<string>() };
     expect(identifyAccounts([checking()], saved)).toEqual(['checking']);
   });
-  it('names the other file by elimination', () => {
+  it('names the other file when the two share a move', () => {
+    const saved = { checking: new Set([checking()[0].fingerprint]), savings: new Set<string>() };
+    expect(identifyAccounts([savings(), checking()], saved)).toEqual(['savings', 'checking']);
+  });
+  it('asks about the other file when they share none: it may be the same account again', () => {
     const saved = { checking: new Set([checking()[0].fingerprint]), savings: new Set<string>() };
     const quiet = parseAllyCsv(`${HEADER}\n2026-12-10,23:41:02,3.20,Deposit,Interest Paid`).rows;
-    expect(identifyAccounts([quiet, checking()], saved)).toEqual(['savings', 'checking']);
+    expect(identifyAccounts([quiet, checking()], saved)).toEqual([null, 'checking']);
   });
   it('does not guess when two files share no move', () => {
     expect(identifyAccounts([checking(), savings().slice(1)])).toEqual([null, null]);

@@ -188,9 +188,11 @@ export function MonthScreen({ view: v, canManage, buckets, kinds }: Props) {
     const next = (say: string) => (queue ? `${say} Undo is under Sorted out.` : `${say} You can undo it on the row.`);
 
     if (r.type === 'changed') {
-      if (r.owner) return [];
-      const text = r.back === 'amount' ? `Change it back to ${money(r.backTo!)}…` : r.back === 'restore' ? 'Restore entry…' : r.back === 'void' ? 'Void it…' : 'Change it back…';
-      btn('back', text, () => setDialog({ kind: 'back', row: r }));
+      const text = r.back === 'wait' ? 'Wait for the bank again…' : r.back === 'amount' ? `Change it back to ${money(r.backTo!)}…` : r.back === 'restore' ? 'Restore entry…' : r.back === 'void' ? 'Void it…' : 'Change it back…';
+      if (!r.owner || r.back === 'wait') btn('back', text, () => setDialog({ kind: 'back', row: r }));
+      // Reopened: the change may be the right one, so the row can be sorted out the usual ways too.
+      if (!done && !l.voided && l.account === 'checking') btn('split', 'These are two different payments', () => fix(r.key, { op: 'reject', bankRowId: b.id, transactionId: l.id }, 'Now two separate rows. Undo is under Sorted out.'));
+      else if (!done && r.bank.length === 1) btn('add', 'Add to ledger…', () => setDialog({ kind: 'add', row: r }));
     } else if (r.type === 'amount') {
       if (!r.owner) btn('use', `Change ledger to ${money(b.amount)}`, () => fix(r.key, { op: 'use_bank_amount', bankRowId: b.id, transactionId: l.id }, next(`Ledger changed from ${money(l.amount)} to ${money(b.amount)}.`)));
       btn('split', 'These are two different payments', () => fix(r.key, { op: 'reject', bankRowId: b.id, transactionId: l.id }, 'Now two separate rows. Undo is under Sorted out.'));
@@ -218,7 +220,7 @@ export function MonthScreen({ view: v, canManage, buckets, kinds }: Props) {
     return out;
   }
   const errorFor = (key: string) => rowError?.key === key && !dialog && <p className={styles.rowError} role="alert">{rowError.text}</p>;
-  const say = (r: ViewRow) => <><strong>{r.lead}</strong> {r.rest}{r.owner && r.type !== 'waiting' ? ` This entry belongs to ${r.owner}. Change it there.` : ''}</>;
+  const say = (r: ViewRow) => <><strong>{r.lead}</strong> {r.rest}{r.owner && r.type !== 'waiting' && r.back !== 'wait' ? ` This entry belongs to ${r.owner}. Change it there.` : ''}</>;
 
   /* ----------------------------------------------------------------- rows */
   const isPlain = (r: ViewRow) => ['match', 'move', 'old'].includes(r.type) && !(r.fix && !done);
@@ -273,6 +275,9 @@ export function MonthScreen({ view: v, canManage, buckets, kinds }: Props) {
     );
   }
 
+  // Someone else sorted the row out first, so there's no row left to show the message on.
+  const orphan = rowError && !dialog && !['pick', 'old', 'dialog'].includes(rowError.key) && !v.rows.some((r) => r.key === rowError.key) && !v.fixes.some((f) => `f${f.id}` === rowError.key);
+
   const s = v.sum;
   const n = todo.length;
   const ready = !n && !v.missing && zero(v.unexplained);
@@ -305,7 +310,13 @@ export function MonthScreen({ view: v, canManage, buckets, kinds }: Props) {
       </PageTitle>
       <p className={styles.sr} role="status" aria-live="polite">{said}</p>
 
-      {v.changed && <Notice><strong>The ledger changed after this month was reconciled.</strong> The entry is marked below.</Notice>}
+      {orphan && <Notice>{rowError!.text}</Notice>}
+      {v.changed && (
+        <Notice>
+          <strong>The ledger changed after this month was reconciled.</strong>{' '}
+          {v.drifted ? `It came to ${money(Math.abs(v.drifted.from))} unexplained then, and ${money(Math.abs(v.drifted.to))} now. Nothing in this month changed, so look at entries from before ${fmtDate(v.old.firstDay)}.` : 'The entry is marked below.'}
+        </Notice>
+      )}
       {v.missing && (
         <Notice variant="warning">
           <strong>The {v.missing} file is missing.</strong> The balances can’t be compared until both accounts are in. You can sort out rows meanwhile.

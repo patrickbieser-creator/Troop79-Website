@@ -66,7 +66,7 @@ describe('One month, to sort out', () => {
   });
   it('turns every action off while one is saving, so nothing is sent twice', async () => {
     // Let it finish at the end: React holds back every later transition while one is still pending, in other tests too.
-    let finish = (_: unknown) => {};
+    let finish: (v: unknown) => void = () => {};
     h.fix.mockReturnValue(new Promise((res) => { finish = res; }));
     render(element(open()));
     await press(button('Next'));

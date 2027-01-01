@@ -11,10 +11,11 @@ import { createAdminClient } from '@/lib/supabase/server';
 import { BankCsvError } from '@/lib/bank-statement';
 import { identifyAccounts, parseAllyCsv, type AllyAccount, type AllyRow } from '@/lib/bank-ally';
 import { planImport, rowsTotal, wrongAccount, type ImportFile } from '@/lib/bank-recon-import';
-import { buildMonth, monthName, snapshotOf } from '@/lib/bank-recon-month';
+import { buildMonth, lastDayOf, monthName, snapshotOf, TO_SORT } from '@/lib/bank-recon-month';
 import { loadRecon, settleRecon, type LoadedRecon } from '@/lib/bank-recon-data';
 import { isValidISODate } from '@/lib/date-entry';
 import { centralToday } from '@/lib/dates';
+import { fmtDate } from '@/lib/format-date';
 
 export type ReconResult = { ok: true; fixId: number | null } | { ok: false; error: string };
 
@@ -34,6 +35,16 @@ const spoken = (e: { code?: string; message: string }) => {
   return FAILED;
 };
 
+/** The change is saved by now. If matching fails, the next visit does it, so it mustn't read as "didn't save". */
+async function settle(sb: ReturnType<typeof createAdminClient>, personId: number | null): Promise<LoadedRecon | null> {
+  try {
+    return await settleRecon(sb, personId);
+  } catch (e) {
+    console.error('bank reconciliation: saved, but matching failed:', e);
+    return null;
+  }
+}
+
 /* ------------------------------------------------------------------ upload */
 
 export interface FilePreview {
@@ -47,6 +58,7 @@ export interface FilePreview {
 }
 export type PreviewResult = { ok: true; today: string; files: FilePreview[]; hasBalance: Record<AllyAccount, boolean> } | { ok: false; error: string };
 
+const nothingNew = (n: number) => `Nothing new in ${n > 1 ? 'those files' : 'that file'}. All ${n > 1 ? 'their' : 'its'} transactions are already saved.`;
 const asAlly = (rows: LoadedRecon['savedRows'], account: AllyAccount): AllyRow[] => rows.filter((r) => r.account === account).map((r) => ({ ...r, balance: null, memo: null }));
 
 async function readFiles(form: FormData): Promise<{ name: string; rows: AllyRow[] }[]> {
@@ -75,9 +87,9 @@ export async function previewUploadAction(form: FormData): Promise<PreviewResult
     const prints = { checking: new Set(saved.checking.map((r) => r.fingerprint)), savings: new Set(saved.savings.map((r) => r.fingerprint)) };
     const accounts = identifyAccounts(files.map((f) => f.rows), prints);
     const known = new Set([...prints.checking, ...prints.savings]);
-    if (files.every((f) => f.rows.every((r) => known.has(r.fingerprint)))) {
-      return { ok: false, error: `Nothing new in ${files.length > 1 ? 'those files' : 'that file'}. All ${files.length > 1 ? 'their' : 'its'} transactions are already saved.` };
-    }
+    // No new rows can still be news: a quiet account is then known to be covered up to a later day.
+    const coveredToday = (a: AllyAccount | null) => d.balances.some((b) => b.account === a && b.through >= centralToday());
+    if (files.every((f, i) => f.rows.every((r) => known.has(r.fingerprint)) && coveredToday(accounts[i]))) return { ok: false, error: nothingNew(files.length) };
     const finished = new Set(d.months.filter((m) => m.finishedAt).map((m) => m.month));
     for (const f of files) {
       const late = f.rows.find((r) => finished.has(r.date.slice(0, 7)) && !known.has(r.fingerprint));
@@ -129,9 +141,11 @@ export async function saveUploadAction(form: FormData): Promise<{ ok: true; mont
     const wrong = wrongAccount(d, input);
     if (wrong) return { ok: false, error: wrong };
     const plan = planImport(d, input, { checking: asAlly(d.savedRows, 'checking'), savings: asAlly(d.savedRows, 'savings') });
+    const have = new Set(d.savedRows.map((r) => `${r.account}${r.fingerprint}`));
+    if (plan.every((p) => !p.months.length && p.rows.every((r) => have.has(`${p.account}${r.fingerprint}`)))) return { ok: false, error: nothingNew(files.length) };
     const { error } = await sb.rpc('bank_import', { p_actor: actor.personId, p_files: plan });
     if (error) return { ok: false, error: spoken(error) };
-    const after = await settleRecon(sb, actor.personId);
+    const after = (await settle(sb, actor.personId)) ?? (await loadRecon(sb));
     refresh();
     // Months are finished in order, so the first open one is where the work is.
     return { ok: true, month: (after.months.find((m) => !m.finishedAt) ?? after.months[after.months.length - 1]).month };
@@ -219,7 +233,7 @@ export async function applyFixAction(fix: Fix): Promise<ReconResult> {
   if (!op) return { ok: false, error: FAILED };
   const { data, error } = await sb.rpc('bank_recon_apply', { p_actor: actor.personId, p_op: op });
   if (error) return { ok: false, error: spoken(error) };
-  await settleRecon(sb, actor.personId);
+  await settle(sb, actor.personId);
   refresh();
   return { ok: true, fixId: (data as { fix_id?: number }).fix_id ?? null };
 }
@@ -229,13 +243,27 @@ export async function finishMonthAction(input: { month: string; reason: string |
   const actor = await requireCapability('finance.manage');
   if (!MONTH.test(input.month)) return { ok: false, error: FAILED };
   const sb = createAdminClient();
-  const d = await settleRecon(sb, actor.personId);
-  const v = buildMonth(d, input.month);
+  let d = await settleRecon(sb, actor.personId);
+  let v = buildMonth(d, input.month);
   if (!v || v.finishedAt) return { ok: false, error: 'Someone else changed this month. Reload the page.' };
   const reason = input.reason?.trim() || null;
   const forced = reason !== null;
   if (v.problem && !(forced && v.problem.canClose)) return { ok: false, error: `Can’t ${forced ? 'close' : 'finish'} yet: ${v.problem.text}` };
   if (v.partial && !input.coversMonth) return { ok: false, error: 'Confirm that the files cover the whole month, or upload later ones first.' };
+  if (v.partial) {
+    // Record it first: an entry or a bank row in those last days counts from here on, and may need sorting out.
+    if (lastDayOf(input.month) > centralToday()) return { ok: false, error: `${v.name} isn’t over yet.` };
+    const before = v;
+    const { error } = await sb.rpc('bank_recon_apply', { p_actor: actor.personId, p_op: { op: 'cover_month', month: input.month } });
+    if (error) return { ok: false, error: spoken(error) };
+    d = await loadRecon(sb);
+    v = buildMonth(d, input.month)!;
+    const open = (x: typeof before) => x.rows.filter((r) => TO_SORT.includes(r.type)).length;
+    if (v.problem && !(forced && v.problem.canClose && v.unexplained === before.unexplained && open(v) === open(before))) {
+      refresh();
+      return { ok: false, error: `Not finished. The days after ${fmtDate(before.through)} count now too: ${v.problem.text}` };
+    }
+  }
   const { data, error } = await sb.rpc('bank_recon_apply', {
     p_actor: actor.personId,
     p_op: { op: 'finish', month: input.month, difference: v.unexplained ?? 0, reason, snapshot: snapshotOf(d, input.month), after: d.latest }
