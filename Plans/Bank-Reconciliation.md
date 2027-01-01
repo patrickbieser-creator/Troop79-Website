@@ -1,6 +1,6 @@
 # Bank Reconciliation
 
-**Status:** Version 6 approved by Patrick, 2026-12-31. Building.
+**Status:** SHIPPED v1.283.0 (2026-12-31, 0dc643c6). Kept here, not in Completed, because the code points to this file.
 **Version:** 6 (rows sorted out one at a time; version 5 made it one menu entry; version 4 added the two Ally accounts, version 3 the site's own menu)
 **Drafted:** 2026-12-31
 **Design:** `prototypes/bank-reconciliation/index.html` (made-up data; layout B, chosen by Patrick 2026-12-31)
