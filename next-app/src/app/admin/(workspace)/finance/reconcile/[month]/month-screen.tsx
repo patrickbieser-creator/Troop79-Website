@@ -15,7 +15,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { Bucket } from '@/lib/buckets';
 import type { TransactionKindRow } from '@/lib/finance';
-import { accountName, inBank, money, monthName, signedMoney, TO_SORT, type DataFix, type MonthView, type ViewRow } from '@/lib/bank-recon-month';
+import { accountName, entryName, inBank, money, monthName, signedMoney, TO_SORT, type DataFix, type MonthView, type ViewRow } from '@/lib/bank-recon-month';
 import { fmtDate } from '@/lib/format-date';
 import { ActionsMenu } from '../../../_components/actions-menu';
 import { Badge } from '../../../_components/badge';
@@ -33,7 +33,7 @@ import styles from '../reconcile.module.css';
 const LOST = 'That didn’t save. Try again.';
 const zero = (n: number | null) => n === null || Math.round(n * 100) === 0;
 const cents = (rows: readonly { amount: number }[]) => rows.reduce((n, r) => n + Math.round(r.amount * 100), 0);
-const nameOf = (r: ViewRow) => r.bank[0]?.description ?? r.ledger[0]?.memo ?? r.ledger[0]?.kindLabel ?? 'Ledger entry';
+const nameOf = (r: ViewRow) => r.bank[0]?.description ?? (r.ledger[0] ? entryName(r.ledger[0]) : 'Ledger entry');
 const PROBLEM_TYPE: Partial<Record<ViewRow['type'], string>> = { amount: 'Amounts differ', bank: 'Not in the ledger', ledger: 'Not at the bank', changed: 'Changed since reconciled' };
 
 interface Props {
@@ -50,6 +50,8 @@ export function MonthScreen({ view: v, canManage, buckets, kinds }: Props) {
   const [mode, setMode] = useState<'todo' | 'all'>('todo');
   const [at, setAt] = useState(0);
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
+  // Ledger entries whose details are open beside their bank rows.
+  const [detailed, setDetailed] = useState<ReadonlySet<number>>(new Set());
   const [pick, setPick] = useState<{ from: string; bank: ReadonlySet<number>; ledger: ReadonlySet<number> } | null>(null);
   const [why, setWhy] = useState<string | null>(null);
   const [rowError, setRowError] = useState<{ key: string; text: string } | null>(null);
@@ -236,16 +238,22 @@ export function MonthScreen({ view: v, canManage, buckets, kinds }: Props) {
 
   /* ----------------------------------------------------------------- rows */
   const isPlain = (r: ViewRow) => ['match', 'move', 'old'].includes(r.type) && !(r.fix && !done);
+  const details = {
+    open: detailed,
+    toggle: (id: number) => setDetailed((s) => { const n = new Set(s); if (!n.delete(id)) n.add(id); return n; })
+  };
+  const everyEntry = [...v.rows.flatMap((r) => r.ledger), ...v.elsewhere.ledger].map((l) => l.id);
+  const allDetailed = everyEntry.every((id) => detailed.has(id));
   function diff() {
     if (pick) {
       const near = [...v.elsewhere.bank, ...v.elsewhere.ledger.filter((l) => !pickable.some((r) => r.ledger.some((x) => x.id === l.id)))];
       const ticks = { bank: pick.bank, ledger: pick.ledger, toggle, disabled: busy };
       return (
         <>
-          {pickable.map((r) => <DiffRow key={r.key} row={r} pick={ticks} />)}
+          {pickable.map((r) => <DiffRow key={r.key} row={r} pick={ticks} details={details} />)}
           {near.length > 0 && <h2 className={styles.otherMonths}>From other months</h2>}
-          {v.elsewhere.bank.map((b) => <DiffRow key={`b${b.id}`} row={loose({ bank: b })} pick={ticks} />)}
-          {near.filter((x) => 'kind' in x).map((l) => <DiffRow key={`l${l.id}`} row={loose({ ledger: l as ViewRow['ledger'][number] })} pick={ticks} />)}
+          {v.elsewhere.bank.map((b) => <DiffRow key={`b${b.id}`} row={loose({ bank: b })} pick={ticks} details={details} />)}
+          {near.filter((x) => 'kind' in x).map((l) => <DiffRow key={`l${l.id}`} row={loose({ ledger: l as ViewRow['ledger'][number] })} pick={ticks} details={details} />)}
         </>
       );
     }
@@ -271,7 +279,7 @@ export function MonthScreen({ view: v, canManage, buckets, kinds }: Props) {
     const unmatch = canManage && !done && !r.fix && (r.type === 'match' || r.type === 'move') && r.bank.length > 0;
     return (
       <DiffRow
-        key={r.key} row={r} missing={v.missing} finished={done}
+        key={r.key} row={r} missing={v.missing} finished={done} details={details}
         onUnmatch={unmatch ? () => fix(r.key, { op: 'unlink', bankRowId: r.bank[0].id }, 'Unmatched. Undo is under Sorted out.') : undefined}
         busy={busy}
       >
@@ -376,6 +384,7 @@ export function MonthScreen({ view: v, canManage, buckets, kinds }: Props) {
         {!done && <span id="month-status" tabIndex={-1}>{n ? <><strong>{n}</strong> to sort out</> : ready ? 'Everything is explained' : 'No rows to sort out'}</span>}
         {shown && <span className={styles.said} aria-hidden="true">{shown}</span>}
         <span className={styles.spacer} />
+        {!queue && everyEntry.length > 0 && <Button variant="quiet" onClick={() => setDetailed(new Set(allDetailed ? [] : everyEntry))}>{allDetailed ? 'Hide all ledger details' : 'Show all ledger details'}</Button>}
         {!pick && (
           <SegmentedControl name="rows-shown" label="Rows to show" value={mode} onChange={setMode}
             options={[{ value: 'todo', label: done ? 'Differences' : 'To sort out' }, { value: 'all', label: 'All rows' }]} />

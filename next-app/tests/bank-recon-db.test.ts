@@ -199,6 +199,15 @@ describe('matching', () => {
   });
 });
 
+describe('entry details', () => {
+  it('reads whose entry it is, its event, its bucket and who entered it', async () => {
+    const first = async (table: string, col: string) => (await db.from(table).select(`id, ${col}`).not(col, 'is', null).order('id').limit(1).single()).data as unknown as Record<string, string & number>;
+    const [who, event, bucket] = await Promise.all([first('people', 'display_name'), first('calendar_entries', 'title'), first('buckets', 'name')]);
+    const t = await tx({ person_id: who.id, entered_by_person_id: who.id, calendar_entry_id: event.id, bucket_id: bucket.id });
+    expect((await loadRecon(db)).ledger.find((l) => l.id === t)?.detail).toMatchObject({ who: who.display_name, event: event.title, bucket: bucket.name, enteredBy: who.display_name, voidedAt: null });
+  });
+});
+
 describe('fixes and undo', () => {
   const undo = async (r: { data: unknown }) => op({ op: 'undo', fix_id: (r.data as { fix_id: number }).fix_id });
   it('adds the missing entry and matches it', async () => {

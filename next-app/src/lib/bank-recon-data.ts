@@ -12,6 +12,7 @@ interface BankRowRecord { id: number; month: string; account: AllyAccount; poste
 interface LedgerRecord {
   id: number; occurred_on: string; account: string; amount: number; kind: string; method: string | null; memo: string | null; voided_at: string | null;
   transfer_group: string | null; signup_entry_id: number | null; reimbursement_id: number | null; wreath_order_id: number | null; wreath_sale_id: number | null; event_card_payment_id: number | null;
+  created_at: string; void_reason: string | null; who: { display_name: string } | null; entered_by: { display_name: string } | null; event: { title: string } | null; bucket: { name: string } | null;
 }
 interface MonthRecord {
   month: string; note: string | null; finished_at: string | null; close_reason: string | null; difference: number | null; snapshot: Snapshot | null;
@@ -19,7 +20,7 @@ interface MonthRecord {
 }
 interface AuditRecord { id: number; action: string; entity_id: string | null; summary: string; details: Record<string, unknown> | null }
 
-const LEDGER_COLUMNS = 'id, occurred_on, account, amount, kind, method, memo, voided_at, transfer_group, signup_entry_id, reimbursement_id, wreath_order_id, wreath_sale_id, event_card_payment_id';
+const LEDGER_COLUMNS = 'id, occurred_on, account, amount, kind, method, memo, voided_at, transfer_group, signup_entry_id, reimbursement_id, wreath_order_id, wreath_sale_id, event_card_payment_id, created_at, void_reason, who:people!financial_transactions_person_id_fkey(display_name), entered_by:people!financial_transactions_entered_by_person_id_fkey(display_name), event:calendar_entries(title), bucket:buckets(name)';
 
 function must<T>(res: { data: T | null; error: { message: string } | null }): T {
   if (res.error) throw new Error(`bank reconciliation: ${res.error.message}`);
@@ -54,7 +55,7 @@ export async function loadRecon(sb: SupabaseClient): Promise<LoadedRecon> {
     fetchAllRows<{ bank_row_id: number; transaction_id: number }>((from, to) => sb.from('bank_match_rejects').select('bank_row_id, transaction_id').order('bank_row_id').order('transaction_id').range(from, to)),
     fetchAllRows<{ bank_row_id: number; other_row_id: number }>((from, to) => sb.from('bank_row_rejects').select('bank_row_id, other_row_id').order('bank_row_id').order('other_row_id').range(from, to)),
     fetchAllRows<{ transaction_id: number }>((from, to) => sb.from('bank_waiting').select('transaction_id').order('transaction_id').range(from, to)),
-    fetchAllRows<LedgerRecord>((from, to) => sb.from('financial_transactions').select(LEDGER_COLUMNS).in('account', ['checking', 'savings']).order('id').range(from, to)),
+    fetchAllRows<LedgerRecord>((from, to) => sb.from('financial_transactions').select(LEDGER_COLUMNS).in('account', ['checking', 'savings']).order('id').range(from, to).overrideTypes<LedgerRecord[], { merge: false }>()),
     fetchAllRows<AuditRecord>((from, to) => sb.from('audit_log').select('id, action, entity_id, summary, details').eq('area', 'finance').like('action', 'bank.%').order('id', { ascending: false }).range(from, to)),
     sb.from('transaction_kinds').select('code, label')
   ]);
@@ -76,7 +77,11 @@ export async function loadRecon(sb: SupabaseClient): Promise<LoadedRecon> {
     return {
       id: l.id, date: l.occurred_on, amount: Number(l.amount), memo: l.memo, kind: l.kind, kindLabel: labels.get(l.kind) ?? l.kind, method: l.method,
       orderKey: l.wreath_order_id !== null ? `w${l.wreath_order_id}` : l.event_card_payment_id !== null ? `e${l.event_card_payment_id}` : null,
-      account: l.account, voided: l.voided_at !== null, owner: ownerOf(l, orderNo), transferGroup: l.transfer_group
+      account: l.account, voided: l.voided_at !== null, owner: ownerOf(l, orderNo), transferGroup: l.transfer_group,
+      detail: {
+        who: l.who?.display_name ?? null, event: l.event?.title ?? null, bucket: l.bucket?.name ?? null,
+        enteredBy: l.entered_by?.display_name ?? null, enteredAt: l.created_at, voidedAt: l.voided_at, voidReason: l.void_reason
+      }
     };
   });
   const savedRows = bankRows.map((b) => ({

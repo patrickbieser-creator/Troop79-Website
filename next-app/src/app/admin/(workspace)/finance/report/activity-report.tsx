@@ -14,14 +14,8 @@ import { ActivityDrilldownButton } from './activity-drilldown';
 import parentStyles from '../finance.module.css';
 import styles from './report.module.css';
 import { fmtRange } from '@/lib/format-date';
+import { ACCOUNT_LABEL } from '@/lib/finance';
 
-const ACCOUNT_LABEL: Record<string, string> = {
-  checking: 'Checking',
-  savings: 'Savings',
-  scout_account: 'Scout accounts',
-  scholarship: 'Scholarship fund',
-  sofi: 'SoFi (closed)'
-};
 
 function money(n: number): string {
   return n < 0 ? `-$${Math.abs(n).toFixed(2)}` : `$${n.toFixed(2)}`;

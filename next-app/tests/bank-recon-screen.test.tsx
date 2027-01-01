@@ -246,3 +246,41 @@ describe('Upload', () => {
     ]);
   });
 });
+
+describe('Ledger entry details', () => {
+  const detail = { who: 'Tim R', event: 'Climbing day', bucket: 'Merit badges', enteredBy: 'Pat L', enteredAt: '2026-11-15T16:17:00Z', voidedAt: null, voidReason: null };
+  const fee = (over: Partial<DataLedger> = {}) => led(7, '2026-11-15', 25, { memo: null, kind: 'event_fee', kindLabel: 'Event fee', method: 'paypal', detail, ...over });
+  const matched = () => data({ end: 25, bank: [bank(1, '2026-11-16', 25)], ledger: [fee()], links: [{ id: 1, how: 'auto', move: false, bank: [1], ledger: [7] }] });
+  const all = async () => { await act(async () => { fireEvent.click(screen.getByRole('radio', { name: 'All rows' })); }); };
+
+  it('says whose fee an entry with no memo is, and for what, without opening anything', async () => {
+    render(element(matched()));
+    await all();
+    expect(document.getElementById('row-b1')!.textContent).toMatch(/Tim R, Climbing day.*#7 · Event fee/);
+  });
+  it('opens everything the ledger has on the entry under its row', async () => {
+    render(element(matched()));
+    await all();
+    await press(button('Details of ledger entry 7'));
+    expect(document.getElementById('entry-7')!.textContent).toMatch(/PersonTim R.*EventClimbing day.*KindEvent fee.*MethodPayPal.*BucketMerit badges.*AccountChecking.*EnteredNov 15, 2026.*by Pat L/);
+  });
+  it('opens and closes the details of every entry at once', async () => {
+    render(element(matched()));
+    await all();
+    await press(button('Show all ledger details'));
+    const opened = !!document.getElementById('entry-7');
+    await press(button('Hide all ledger details'));
+    expect([opened, !!document.getElementById('entry-7')]).toEqual([true, false]);
+  });
+  it('shows the details on the one-at-a-time card without asking', () => {
+    render(element(data({ end: 5, bank: [bank(1, '2026-11-02', 5)], ledger: [led(1, '2026-11-02', 5), fee()], links: [{ id: 1, how: 'auto', move: false, bank: [1], ledger: [1] }] })));
+    expect(within(card()).getByText('Merit badges')).toBeTruthy();
+  });
+  it('opens details in Find a match without ticking the entry', async () => {
+    render(element(data({ end: 5, bank: [bank(1, '2026-11-02', 5)], ledger: [led(1, '2026-11-02', 5), fee()], links: [{ id: 1, how: 'auto', move: false, bank: [1], ledger: [1] }] })));
+    await press(button('Find a match'));
+    const before = (document.getElementById('pick-l7') as HTMLInputElement).checked;
+    await press(button('Details of ledger entry 7'));
+    expect([!!document.getElementById('entry-7'), (document.getElementById('pick-l7') as HTMLInputElement).checked]).toEqual([true, before]);
+  });
+});

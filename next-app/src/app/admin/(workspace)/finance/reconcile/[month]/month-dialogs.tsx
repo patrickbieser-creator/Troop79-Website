@@ -5,7 +5,7 @@ import { useId, useState } from 'react';
 import type { AllyAccount } from '@/lib/bank-ally';
 import type { Bucket } from '@/lib/buckets';
 import type { TransactionKindRow } from '@/lib/finance';
-import { accountName, money, signedMoney, type MonthView, type ViewRow } from '@/lib/bank-recon-month';
+import { accountName, entryName, money, signedMoney, type MonthView, type ViewRow } from '@/lib/bank-recon-month';
 import { fmtDate } from '@/lib/format-date';
 import { BucketPicker } from '../../../_components/bucket-picker';
 import { DialogActions, DialogBody } from '../../../_components/dialog';
@@ -49,7 +49,6 @@ export function MonthDialog(p: Props) {
 function Foot({ busy, onClose, children }: { busy: boolean; onClose: () => void; children?: React.ReactNode }) {
   return <DialogActions><Button disabled={busy} onClick={onClose}>{children ? 'Cancel' : 'Close'}</Button>{children}</DialogActions>;
 }
-const entryName = (r: ViewRow) => r.ledger[0].memo ?? r.ledger[0].kindLabel;
 
 function AddDialog({ row, view, buckets, kinds, busy, error, onClose, onFix }: Props & { row: ViewRow }) {
   const id = useId();
@@ -99,7 +98,7 @@ function VoidDialog({ row, view, busy, error, onClose, onFix }: Props & { row: V
     <Modal title="Void this ledger entry?" danger busy={busy} onClose={onClose}>
       <DialogBody>
         {error && <Notice>{error}</Notice>}
-        <p><strong>{entryName(row)}, {money(l.amount)}</strong> (#{l.id})</p>
+        <p><strong>{entryName(row.ledger[0])}, {money(l.amount)}</strong> (#{l.id})</p>
         <p>It stays in the ledger, crossed out, and stops counting toward the balance.</p>
       </DialogBody>
       <Foot busy={busy} onClose={onClose}>
@@ -121,7 +120,7 @@ function BackDialog({ row, view, busy, error, onClose, onFix }: Props & { row: V
     <Modal title={title} danger={row.back === 'void'} busy={busy} onClose={onClose}>
       <DialogBody>
         {error && <Notice>{error}</Notice>}
-        <p><strong>{l.memo ?? l.kindLabel}</strong> (#{l.id}) {words}</p>
+        <p><strong>{entryName(l)}</strong> (#{l.id}) {words}</p>
       </DialogBody>
       <Foot busy={busy} onClose={onClose}>
         <Button variant={row.back === 'void' ? 'dangerSolid' : 'primary'} disabled={busy} onClick={() => onFix({ op: 'change_back', month: view.month, transactionId: l.id }, 'Changed back.')}>{busy ? 'Saving…' : button}</Button>
@@ -309,9 +308,9 @@ function EarlierDialog({ view, busy, error, onClose, onFix }: Props) {
           {[...view.earlier].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id).map((l) => (
             <li key={l.id}>
               <span>{fmtDate(l.date)}</span>
-              <span>{l.memo ?? l.kindLabel} <small>#{l.id} · {l.kindLabel}</small></span>
+              <span>{entryName(l)} <small>#{l.id} · {l.kindLabel}</small></span>
               <strong>{money(l.amount)}</strong>
-              <Button disabled={busy} aria-label={`Still on its way: ${l.memo ?? l.kindLabel}`} onClick={() => onFix({ op: 'wait', month: view.month, transactionId: l.id }, 'Waiting for the bank.')}>Still on its way</Button>
+              <Button disabled={busy} aria-label={`Still on its way: ${entryName(l)}`} onClick={() => onFix({ op: 'wait', month: view.month, transactionId: l.id }, 'Waiting for the bank.')}>Still on its way</Button>
             </li>
           ))}
         </ul>

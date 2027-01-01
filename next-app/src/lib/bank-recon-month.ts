@@ -29,7 +29,20 @@ export interface DataLedger extends ReconLedger {
   /** "wreath order W-1023", when the entry belongs to something else and can't be changed here. */
   owner: string | null;
   transferGroup: string | null;
+  detail?: EntryDetail;
 }
+/** The rest of what the ledger knows about an entry, for reading only. */
+export interface EntryDetail {
+  who: string | null;
+  event: string | null;
+  bucket: string | null;
+  enteredBy: string | null;
+  enteredAt: string;
+  voidedAt: string | null;
+  voidReason: string | null;
+}
+/** What an entry is called on screen. Event fees rarely have a memo, so those go by whose fee it is and what for. */
+export const entryName = (l: DataLedger) => l.memo ?? (l.detail?.who ? `${l.detail.who}, ${l.detail.event ?? l.kindLabel}` : l.kindLabel);
 export interface DataLink extends ReconLink {
   id: number;
   how: 'auto' | 'hand';
@@ -389,7 +402,7 @@ export function buildMonth(d: ReconData, month: string): MonthView | null {
     const settled = !!link && bank.every((b) => b.date <= c.through);
     const live = reads.filter((r) => !r.voided && inBank(r.account) && (settled || r.date <= c.through));
     add('changed', bank, reads, {
-      lead: 'Changed since reconciled.', rest: reads.length > 1 ? x.text.replace(/^It /, `“${l.memo ?? l.kindLabel}” `) : x.text, back: x.back, backTo: x.backTo,
+      lead: 'Changed since reconciled.', rest: reads.length > 1 ? x.text.replace(/^It /, `“${entryName(l)}” `) : x.text, back: x.back, backTo: x.backTo,
       share: (total(bank.filter((b) => b.date <= c.through)) - total(live)) / 100
     });
   }

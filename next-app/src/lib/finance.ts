@@ -35,6 +35,13 @@ export function amountRangeOrFilter(min: number, max: number | null): string | n
 /** Must stay in lockstep with financial_transactions' `account` check constraint. */
 export const ACCOUNTS = ['checking', 'savings', 'scout_account', 'scholarship', 'sofi'] as const;
 export type Account = (typeof ACCOUNTS)[number];
+export const ACCOUNT_LABEL: Record<string, string> = {
+  checking: 'Checking',
+  savings: 'Savings',
+  scout_account: 'Scout accounts',
+  scholarship: 'Scholarship fund',
+  sofi: 'SoFi (closed)'
+};
 
 /**
  * A governed lookup (`transaction_kinds`, 2026-08-20), not a hardcoded set —
