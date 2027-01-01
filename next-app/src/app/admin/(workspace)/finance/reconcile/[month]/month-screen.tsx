@@ -384,7 +384,7 @@ export function MonthScreen({ view: v, canManage, buckets, kinds }: Props) {
         {!done && <span id="month-status" tabIndex={-1}>{n ? <><strong>{n}</strong> to sort out</> : ready ? 'Everything is explained' : 'No rows to sort out'}</span>}
         {shown && <span className={styles.said} aria-hidden="true">{shown}</span>}
         <span className={styles.spacer} />
-        {!queue && everyEntry.length > 0 && <Button variant="quiet" onClick={() => setDetailed(new Set(allDetailed ? [] : everyEntry))}>{allDetailed ? 'Hide all ledger details' : 'Show all ledger details'}</Button>}
+        {(mode === 'all' || pick) && everyEntry.length > 0 && <Button variant="quiet" onClick={() => setDetailed(new Set(allDetailed ? [] : everyEntry))}>{allDetailed ? 'Hide all ledger details' : 'Show all ledger details'}</Button>}
         {!pick && (
           <SegmentedControl name="rows-shown" label="Rows to show" value={mode} onChange={setMode}
             options={[{ value: 'todo', label: done ? 'Differences' : 'To sort out' }, { value: 'all', label: 'All rows' }]} />

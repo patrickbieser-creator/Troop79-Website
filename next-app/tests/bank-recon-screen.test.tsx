@@ -272,6 +272,10 @@ describe('Ledger entry details', () => {
     await press(button('Hide all ledger details'));
     expect([opened, !!document.getElementById('entry-7')]).toEqual([true, false]);
   });
+  it('offers them all only where every row is shown, not over folded ones', () => {
+    render(element({ ...matched(), months: [month({ finishedAt: '2026-12-02T00:00:00Z', difference: 0 })] }));
+    expect(screen.queryByRole('button', { name: 'Show all ledger details' })).toBeNull();
+  });
   it('shows the details on the one-at-a-time card without asking', () => {
     render(element(data({ end: 5, bank: [bank(1, '2026-11-02', 5)], ledger: [led(1, '2026-11-02', 5), fee()], links: [{ id: 1, how: 'auto', move: false, bank: [1], ledger: [1] }] })));
     expect(within(card()).getByText('Merit badges')).toBeTruthy();

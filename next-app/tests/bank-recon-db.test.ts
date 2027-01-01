@@ -201,10 +201,10 @@ describe('matching', () => {
 
 describe('entry details', () => {
   it('reads whose entry it is, its event, its bucket and who entered it', async () => {
-    const first = async (table: string, col: string) => (await db.from(table).select(`id, ${col}`).not(col, 'is', null).order('id').limit(1).single()).data as unknown as Record<string, string & number>;
-    const [who, event, bucket] = await Promise.all([first('people', 'display_name'), first('calendar_entries', 'title'), first('buckets', 'name')]);
-    const t = await tx({ person_id: who.id, entered_by_person_id: who.id, calendar_entry_id: event.id, bucket_id: bucket.id });
-    expect((await loadRecon(db)).ledger.find((l) => l.id === t)?.detail).toMatchObject({ who: who.display_name, event: event.title, bucket: bucket.name, enteredBy: who.display_name, voidedAt: null });
+    const first = async (table: string, col: string, skip = 0) => (await db.from(table).select(`id, ${col}`).not(col, 'is', null).order('id').range(skip, skip).single()).data as unknown as Record<string, string & number>;
+    const [who, by, event, bucket] = await Promise.all([first('people', 'display_name'), first('people', 'display_name', 1), first('calendar_entries', 'title'), first('buckets', 'name')]);
+    const t = await tx({ person_id: who.id, entered_by_person_id: by.id, calendar_entry_id: event.id, bucket_id: bucket.id });
+    expect((await loadRecon(db)).ledger.find((l) => l.id === t)?.detail).toMatchObject({ who: who.display_name, event: event.title, bucket: bucket.name, enteredBy: by.display_name, voidedAt: null });
   });
 });
 
