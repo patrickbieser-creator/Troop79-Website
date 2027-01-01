@@ -95,16 +95,15 @@ function AddDialog({ row, view, buckets, kinds, busy, error, onClose, onFix }: P
 
 function VoidDialog({ row, view, busy, error, onClose, onFix }: Props & { row: ViewRow }) {
   const l = row.ledger[0];
-  const whole = l.transferInBank;
   return (
-    <Modal title={whole ? 'Void this transfer?' : 'Void this ledger entry?'} danger busy={busy} onClose={onClose}>
+    <Modal title="Void this ledger entry?" danger busy={busy} onClose={onClose}>
       <DialogBody>
         {error && <Notice>{error}</Notice>}
         <p><strong>{entryName(row)}, {money(l.amount)}</strong> (#{l.id})</p>
-        <p>{whole ? 'Both halves of the transfer stay in the ledger, crossed out, and stop counting toward the balances.' : 'It stays in the ledger, crossed out, and stops counting toward the balance.'}</p>
+        <p>It stays in the ledger, crossed out, and stops counting toward the balance.</p>
       </DialogBody>
       <Foot busy={busy} onClose={onClose}>
-        <Button variant="dangerSolid" disabled={busy} onClick={() => onFix({ op: 'void_entry', month: view.month, transactionId: l.id }, 'Voided. Undo is under Sorted out.')}>{busy ? 'Saving…' : whole ? 'Void transfer' : 'Void entry'}</Button>
+        <Button variant="dangerSolid" disabled={busy} onClick={() => onFix({ op: 'void_entry', month: view.month, transactionId: l.id }, 'Voided. Undo is under Sorted out.')}>{busy ? 'Saving…' : 'Void entry'}</Button>
       </Foot>
     </Modal>
   );

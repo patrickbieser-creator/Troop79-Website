@@ -21,7 +21,7 @@ const other = (a: AllyAccount): AllyAccount => (a === 'checking' ? 'savings' : '
 export interface DataBank extends ReconBank {
   type: string;
 }
-/** A checking entry, or one that used to be. */
+/** A checking or savings entry, or one that used to be. */
 export interface DataLedger extends ReconLedger {
   account: string;
   voided: boolean;
@@ -29,8 +29,6 @@ export interface DataLedger extends ReconLedger {
   /** "wreath order W-1023", when the entry belongs to something else and can't be changed here. */
   owner: string | null;
   transferGroup: string | null;
-  /** Every half of its transfer is in checking or savings, and one is in savings: the whole transfer can be voided here. */
-  transferInBank: boolean;
 }
 export interface DataLink extends ReconLink {
   id: number;
@@ -105,14 +103,26 @@ const isTransfer = (b: ReconBank) => /^Internet transfer (?:to|from) /i.test(b.d
 const isInterest = (b: ReconBank) => /\binterest\b/i.test(b.description);
 const ending = (b: ReconBank) => /X(\d{3,4})\s*$/.exec(b.description)?.[1] ?? null;
 
-/** The engine's view of the data: live checking entries only. */
+/** The ledger accounts that are money at the bank. The two bank accounts together are compared with these together. */
+export const inBank = (account: string) => account === 'checking' || account === 'savings';
+
+/** Ledger transfers that only move money between checking and savings. They change nothing at the bank, unless one half was matched. */
+function innerTransfers(d: ReconData): DataLedger[][] {
+  const matched = new Set(d.links.flatMap((k) => k.ledger));
+  const groups = new Map<string, DataLedger[]>();
+  for (const l of d.ledger) if (l.transferGroup && !l.voided && inBank(l.account)) groups.set(l.transferGroup, [...(groups.get(l.transferGroup) ?? []), l]);
+  return [...groups.values()].filter((g) => g.length > 1 && total(g) === 0 && !g.some((l) => matched.has(l.id)));
+}
+
+/** The engine's view of the data: live entries on the bank's accounts, without transfers between them. */
 export function reconState(d: ReconData): ReconState {
+  const inner = new Set(innerTransfers(d).flat().map((l) => l.id));
   const first = [...d.balances].sort((a, b) => (a.month < b.month ? -1 : 1));
   const start = BANK_ACCOUNTS.reduce((n, a) => n + cents(first.find((b) => b.account === a.key)?.start ?? 0), 0) / 100;
   const closed = d.months.find((m) => m.oldMoneyClosed);
   return {
     bank: d.bank,
-    ledger: d.ledger.filter((l) => !l.voided && l.account === 'checking'),
+    ledger: d.ledger.filter((l) => !l.voided && inBank(l.account) && !inner.has(l.id)),
     links: d.links,
     waiting: new Set(d.waiting),
     rejected: new Set(d.rejected),
@@ -225,7 +235,7 @@ function changes(d: ReconData, m: DataMonth, open: readonly DataLedger[]): Chang
     const l = by.get(e.id);
     if (!l || l.voided) out.push({ id: e.id, back: 'restore', backTo: e.amount, text: `It was ${money(e.amount)} when this month was reconciled, and has been voided since.`, bank });
     else if (cents(l.amount) !== cents(e.amount)) out.push({ id: e.id, back: 'amount', backTo: e.amount, text: `It was ${money(e.amount)} when this month was reconciled.`, bank });
-    else if (l.account !== 'checking') out.push({ id: e.id, back: 'entry', backTo: null, text: 'It was in checking when this month was reconciled.', bank });
+    else if (!inBank(l.account)) out.push({ id: e.id, back: 'entry', backTo: null, text: 'It was in checking or savings when this month was reconciled.', bank });
     else if ((matched && l.date.slice(0, 7) !== e.date.slice(0, 7)) || (!matched && !l.date.startsWith(m.month))) {
       out.push({ id: e.id, back: 'entry', backTo: null, text: `It was dated ${fmtDate(e.date)} when this month was reconciled.`, bank });
     }
@@ -335,13 +345,9 @@ export function buildMonth(d: ReconData, month: string): MonthView | null {
 
   const open = openRows(s, c.through);
   const openBank = (open.bank as DataBank[]).filter((b) => b.date.startsWith(month));
-  let openLedger = (open.ledger as DataLedger[]).filter((l) => l.date.startsWith(month));
-  // A ledger transfer whose halves cancel inside checking has nothing to do with the bank.
-  const groups = new Map<string, DataLedger[]>();
-  for (const l of openLedger) if (l.transferGroup) groups.set(l.transferGroup, [...(groups.get(l.transferGroup) ?? []), l]);
-  const cancelled = [...groups.values()].filter((g) => g.length > 1 && total(g) === 0);
-  const gone = new Set(cancelled.flat().map((l) => l.id));
-  openLedger = openLedger.filter((l) => !gone.has(l.id));
+  const openLedger = (open.ledger as DataLedger[]).filter((l) => l.date.startsWith(month));
+  const inner = innerTransfers(d);
+  const innerIds = new Set(inner.flat().map((l) => l.id));
 
   const fixes = d.fixes.filter((f) => f.month === month && canUndo(d, f));
   const fixFor = (r: { bank: DataBank[]; ledger: DataLedger[] }) =>
@@ -379,7 +385,7 @@ export function buildMonth(d: ReconData, month: string): MonthView | null {
     reads.forEach((r) => usedL.add(r.id));
     // Once the bank has shown a match in full, a later ledger date is only timing.
     const settled = !!link && bank.every((b) => b.date <= c.through);
-    const live = reads.filter((r) => !r.voided && r.account === 'checking' && (settled || r.date <= c.through));
+    const live = reads.filter((r) => !r.voided && inBank(r.account) && (settled || r.date <= c.through));
     add('changed', bank, reads, {
       lead: 'Changed since reconciled.', rest: reads.length > 1 ? x.text.replace(/^It /, `“${l.memo ?? l.kindLabel}” `) : x.text, back: x.back, backTo: x.backTo,
       share: (total(bank.filter((b) => b.date <= c.through)) - total(live)) / 100
@@ -398,7 +404,7 @@ export function buildMonth(d: ReconData, month: string): MonthView | null {
     }
   }
   for (const b of d.bank) if (b.oldMoney && inMonth(b.date)) add('old', [b], []);
-  for (const g of cancelled) add('match', [], g, { lead: 'A transfer that cancels out.' });
+  for (const g of inner) if (g.some((l) => l.date >= d0 && inMonth(l.date))) add('match', [], g, { lead: 'A transfer that cancels out.' });
 
   const freeB = openBank.filter((b) => !usedB.has(b.id));
   const freeL = openLedger.filter((l) => !usedL.has(l.id) && !(m.finishedAt && changedBy.has(l.id)));
@@ -446,17 +452,15 @@ export function buildMonth(d: ReconData, month: string): MonthView | null {
     add('ledger', [], [l], {
       share: -l.amount,
       duplicate,
-      owner: l.transferInBank ? null : l.owner,
       lead: 'Not at the bank.',
-      rest: l.transferInBank ? 'Moves between checking and savings don’t belong in the ledger, so this can be voided.'
-        : duplicate ? `Looks entered twice: the other “${l.memo}” already matches.`
+      rest: duplicate ? `Looks entered twice: the other “${l.memo}” already matches.`
         : l.method === 'check' && l.amount < 0 ? 'A recent check that may not have been cashed yet.'
         : 'Nothing at the bank matches this entry.'
     });
   }
   for (const id of d.waiting) {
     const l = ledgerBy.get(id);
-    if (!l || l.voided || l.account !== 'checking' || matchedIds.has(id) || l.date > c.through) continue;
+    if (!l || l.voided || !inBank(l.account) || innerIds.has(id) || matchedIds.has(id) || l.date > c.through) continue;
     add('waiting', [], [l], { lead: 'Waiting for the bank.', rest: l.date.startsWith(month) ? 'It carries into later months until the bank shows it.' : `Carried from ${monthName(l.date.slice(0, 7))}.` });
   }
   for (const f of fixes) {

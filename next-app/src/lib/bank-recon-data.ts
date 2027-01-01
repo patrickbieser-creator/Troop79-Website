@@ -6,7 +6,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { fetchAllRows } from '@/lib/supabase/paginate';
 import type { AllyAccount } from '@/lib/bank-ally';
 import { autoMatch, movePair } from '@/lib/bank-recon';
-import { buildList, money, reconState, type DataBank, type DataFix, type DataLedger, type DataLink, type ListRow, type ReconData, type Snapshot } from '@/lib/bank-recon-month';
+import { buildList, inBank, money, reconState, type DataBank, type DataFix, type DataLedger, type DataLink, type ListRow, type ReconData, type Snapshot } from '@/lib/bank-recon-month';
 
 interface BankRowRecord { id: number; month: string; account: AllyAccount; posted_on: string; posted_time: string; description: string; type: string; amount: number; check_number: string | null; fingerprint: string; is_old_money: boolean }
 interface LedgerRecord {
@@ -54,36 +54,29 @@ export async function loadRecon(sb: SupabaseClient): Promise<LoadedRecon> {
     fetchAllRows<{ bank_row_id: number; transaction_id: number }>((from, to) => sb.from('bank_match_rejects').select('bank_row_id, transaction_id').order('bank_row_id').order('transaction_id').range(from, to)),
     fetchAllRows<{ bank_row_id: number; other_row_id: number }>((from, to) => sb.from('bank_row_rejects').select('bank_row_id, other_row_id').order('bank_row_id').order('other_row_id').range(from, to)),
     fetchAllRows<{ transaction_id: number }>((from, to) => sb.from('bank_waiting').select('transaction_id').order('transaction_id').range(from, to)),
-    fetchAllRows<LedgerRecord>((from, to) => sb.from('financial_transactions').select(LEDGER_COLUMNS).eq('account', 'checking').order('id').range(from, to)),
+    fetchAllRows<LedgerRecord>((from, to) => sb.from('financial_transactions').select(LEDGER_COLUMNS).in('account', ['checking', 'savings']).order('id').range(from, to)),
     fetchAllRows<AuditRecord>((from, to) => sb.from('audit_log').select('id, action, entity_id, summary, details').eq('area', 'finance').like('action', 'bank.%').order('id', { ascending: false }).range(from, to)),
     sb.from('transaction_kinds').select('code, label')
   ]);
   const monthRecords = must(months) as unknown as MonthRecord[];
   const labels = new Map((must(kinds) as { code: string; label: string }[]).map((k) => [k.code, k.label]));
 
-  // Entries a reconciled month remembers that have since been moved off checking.
+  // Entries a reconciled month remembers that have since been moved off checking and savings.
   const have = new Set(ledgerRows.map((l) => l.id));
   const remembered = monthRecords.flatMap((m) => (m.snapshot ? [...(m.snapshot.matches ?? []).flatMap((x) => x.ledger.map((e) => e.id)), ...(m.snapshot.open ?? []).map((e) => e.id)] : []));
   const moved = [...new Set([...remembered, ...matchEntries.map((e) => e.transaction_id)])].filter((id) => !have.has(id));
-  const groups = [...new Set(ledgerRows.flatMap((l) => (l.transfer_group && !l.voided_at ? [l.transfer_group] : [])))];
   const orderIds = [...new Set(ledgerRows.flatMap((l) => (l.wreath_order_id === null ? [] : [l.wreath_order_id])))];
-  const [movedRows, halves, orders] = await Promise.all([
+  const [movedRows, orders] = await Promise.all([
     moved.length ? sb.from('financial_transactions').select(LEDGER_COLUMNS).in('id', moved) : { data: [], error: null },
-    groups.length ? fetchAllRows<{ transfer_group: string; account: string }>((from, to) => sb.from('financial_transactions').select('transfer_group, account').in('transfer_group', groups).is('voided_at', null).order('id').range(from, to)) : [],
     orderIds.length ? fetchAllRows<{ id: number; order_number: string }>((from, to) => sb.from('wreath_orders').select('id, order_number').in('id', orderIds).order('id').range(from, to)) : []
   ]);
-  const accountsIn = new Map<string, string[]>();
-  for (const h of halves) accountsIn.set(h.transfer_group, [...(accountsIn.get(h.transfer_group) ?? []), h.account]);
   const orderNo = new Map(orders.map((o) => [o.id, o.order_number]));
 
   const ledger: DataLedger[] = [...ledgerRows, ...(must(movedRows) as unknown as LedgerRecord[])].map((l) => {
-    const sides = l.transfer_group ? (accountsIn.get(l.transfer_group) ?? []) : [];
-    const owner = ownerOf(l, orderNo);
     return {
       id: l.id, date: l.occurred_on, amount: Number(l.amount), memo: l.memo, kind: l.kind, kindLabel: labels.get(l.kind) ?? l.kind, method: l.method,
       orderKey: l.wreath_order_id !== null ? `w${l.wreath_order_id}` : l.event_card_payment_id !== null ? `e${l.event_card_payment_id}` : null,
-      account: l.account, voided: l.voided_at !== null, owner, transferGroup: l.transfer_group,
-      transferInBank: owner === 'a transfer' && sides.includes('savings') && sides.every((a) => a === 'checking' || a === 'savings')
+      account: l.account, voided: l.voided_at !== null, owner: ownerOf(l, orderNo), transferGroup: l.transfer_group
     };
   });
   const savedRows = bankRows.map((b) => ({
@@ -130,7 +123,7 @@ const summaryOf = (a: AuditRecord) =>
   a.action === 'bank.use_bank_amount' ? `Ledger changed from ${money(Number(a.details?.old))} to ${money(Number(a.details?.new))}` : a.summary;
 
 /**
- * A match in an open month ends when its entry is voided, moved off checking or no longer adds up. The database
+ * A match in an open month ends when its entry is voided, moved off the bank's accounts or no longer adds up. The database
  * does the same on the next change (_bank_sweep); this keeps the page right until then, for view-only people too.
  */
 function stillTrue(links: DataLink[], bank: readonly DataBank[], ledger: readonly DataLedger[], finished: ReadonlySet<string>): DataLink[] {
@@ -140,7 +133,7 @@ function stillTrue(links: DataLink[], bank: readonly DataBank[], ledger: readonl
   return links.filter((k) => {
     if (k.move || k.bank.some((id) => finished.has(b.get(id)!.date.slice(0, 7)))) return true;
     const entries = k.ledger.map((id) => l.get(id));
-    if (!entries.length || entries.some((e) => !e || e.voided || e.account !== 'checking')) return false;
+    if (!entries.length || entries.some((e) => !e || e.voided || !inBank(e.account))) return false;
     return k.bank.reduce((n, id) => n + cents(b.get(id)!.amount), 0) === entries.reduce((n, e) => n + cents(e!.amount), 0);
   });
 }

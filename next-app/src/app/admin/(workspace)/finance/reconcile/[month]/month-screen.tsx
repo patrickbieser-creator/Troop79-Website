@@ -15,7 +15,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { Bucket } from '@/lib/buckets';
 import type { TransactionKindRow } from '@/lib/finance';
-import { accountName, money, monthName, signedMoney, TO_SORT, type DataFix, type MonthView, type ViewRow } from '@/lib/bank-recon-month';
+import { accountName, inBank, money, monthName, signedMoney, TO_SORT, type DataFix, type MonthView, type ViewRow } from '@/lib/bank-recon-month';
 import { fmtDate } from '@/lib/format-date';
 import { ActionsMenu } from '../../../_components/actions-menu';
 import { Badge } from '../../../_components/badge';
@@ -204,7 +204,7 @@ export function MonthScreen({ view: v, canManage, buckets, kinds }: Props) {
       const text = r.back === 'wait' ? 'Wait for the bank again…' : r.back === 'amount' ? `Change it back to ${money(r.backTo!)}…` : r.back === 'restore' ? 'Restore entry…' : r.back === 'void' ? 'Void it…' : 'Change it back…';
       if (!r.owner || r.back === 'wait') btn('back', text, () => setDialog({ kind: 'back', row: r }));
       // Reopened: the change may be the right one, so the row can be sorted out the usual ways too.
-      if (!done && !l.voided && l.account === 'checking') btn('split', 'These are two different payments', () => fix(r.key, { op: 'reject', bankRowId: b.id, transactionId: l.id }, 'Now two separate rows. Undo is under Sorted out.'));
+      if (!done && !l.voided && inBank(l.account)) btn('split', 'These are two different payments', () => fix(r.key, { op: 'reject', bankRowId: b.id, transactionId: l.id }, 'Now two separate rows. Undo is under Sorted out.'));
       else if (!done && r.bank.length === 1) btn('add', 'Add to ledger…', () => setDialog({ kind: 'add', row: r }));
     } else if (r.type === 'amount') {
       if (!r.owner) btn('use', `Change ledger to ${money(b.amount)}`, () => fix(r.key, { op: 'use_bank_amount', bankRowId: b.id, transactionId: l.id }, next(`Ledger changed from ${money(l.amount)} to ${money(b.amount)}.`)));
@@ -223,8 +223,7 @@ export function MonthScreen({ view: v, canManage, buckets, kinds }: Props) {
     } else if (r.type === 'ledger') {
       const wait = () => btn('wait', 'Wait for the bank', () => fix(r.key, { op: 'wait', month: v.month, transactionId: l.id }, next('Waiting for the bank.')));
       const drop = (t: string) => btn('void', t, () => setDialog({ kind: 'void', row: r }));
-      if (l.transferInBank) drop('Void the transfer…');
-      else if (r.duplicate) { drop('Void the duplicate…'); wait(); } else { wait(); if (!r.owner) drop('Void…'); }
+      if (r.duplicate) { drop('Void the duplicate…'); wait(); } else { wait(); if (!r.owner) drop('Void…'); }
       btn('find', 'Find a match', () => startPick(r));
     } else if (r.type === 'waiting' && !r.fix && !r.rest.startsWith('It reached')) {
       btn('find', 'Find a match', () => startPick(r));

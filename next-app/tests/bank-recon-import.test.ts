@@ -60,7 +60,7 @@ describe('planImport', () => {
 
 describe('wrongAccount', () => {
   const rows = Array.from({ length: 12 }, (_, i) => row(`2026-11-${String(i + 1).padStart(2, '0')}`, 10 + i));
-  const led = (r: AllyRow, id: number): DataLedger => ({ id, date: r.date, amount: r.amount, memo: null, kind: 'expense', kindLabel: '', method: 'bank', orderKey: null, account: 'checking', voided: false, owner: null, transferGroup: null, transferInBank: false });
+  const led = (r: AllyRow, id: number): DataLedger => ({ id, date: r.date, amount: r.amount, memo: null, kind: 'expense', kindLabel: '', method: 'bank', orderKey: null, account: 'checking', voided: false, owner: null, transferGroup: null });
   it('speaks up when almost nothing matches', () => {
     expect(wrongAccount({ ...empty, ledger: [led(rows[0], 1)] }, [{ account: 'checking', rows }])).toMatch(/Only 1 of 12/);
   });

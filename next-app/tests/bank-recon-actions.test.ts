@@ -12,7 +12,7 @@ import { applyFixAction, finishMonthAction, previewUploadAction, saveUploadActio
 import AuditPage from '../src/app/admin/(workspace)/audit/page';
 
 const bank = (id: number, date: string, amount: number) => ({ id, account: 'checking' as const, date, time: '10:00:00', amount, description: `Bank ${id}`, type: '', checkNumber: null, oldMoney: false, fingerprint: `f${id}` });
-const led = (id: number, date: string, amount: number) => ({ id, date, amount, memo: `Entry ${id}`, kind: 'expense', kindLabel: 'Expense', method: 'other', orderKey: null, account: 'checking', voided: false, owner: null, transferGroup: null, transferInBank: false });
+const led = (id: number, date: string, amount: number) => ({ id, date, amount, memo: `Entry ${id}`, kind: 'expense', kindLabel: 'Expense', method: 'other', orderKey: null, account: 'checking', voided: false, owner: null, transferGroup: null });
 const november = (through: string, over: Partial<ReconData> = {}) => {
   const rows = [bank(1, '2026-11-05', -40)];
   return {

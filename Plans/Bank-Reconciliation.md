@@ -15,16 +15,17 @@ It builds on Ledger Audit's Bank Match (`lib/bank-statement.ts`), which already 
 finds batched deposits, and spots swapped digits. New here: Ally's format, saved statements, fixing a difference where
 you see it, and a month you can finish.
 
-### Two bank accounts, one ledger account
+### Two bank accounts, compared with the ledger's two together
 Patrick, 2026-12-31: the troop has checking and savings at Ally and moves spare money into savings for the interest. The
-ledger treats them as one account, called checking. So:
+ledger treats them as one pot of money. So:
 - Each month takes one CSV per bank account. The two balances added together are compared with the ledger's checking
-  account.
+  and savings together.
 - Every bank row says Checking or Savings.
 - A move between the two is a pair of bank rows that cancel out. It needs no ledger entry and is never a discrepancy.
 - Savings interest is real income, so it does need a ledger entry.
 - A transfer to or from any other Ally account is not a move. It's troop money coming in or going out, and needs a ledger entry.
-- The ledger's own unused `savings` account stays as it is and takes no part.
+- The ledger's own `savings` account counts too (changed in v1.283.1: November's savings interest was entered there, and it was
+  being reported as missing). Which of the two an entry is under doesn't matter.
 
 ### What Ally's file looks like (seen in real exports, 2026-12-31)
 - Columns: Date, Time, Amount, Type, Description, with a space before most header names. Newest first. Amounts are signed.
@@ -156,9 +157,8 @@ and opens these screens by direct link; that gap already exists and isn't change
   transfer can't be changed or voided here. The row reads "This entry belongs to wreath order W-1023. Change it there."
 - **Moves between accounts** pair on their own when date, time and amount agree exactly and the accounts differ. Both halves post
   in the same second, so a move never spans two months.
-- **Transfers in the ledger:** an old ledger entry for a move between the two (there may be a few) shows as *Not at the bank*,
-  with the note that moves inside Ally don't belong in the ledger. A ledger transfer whose two halves
-  cancel inside checking folds away as matched to nothing; one with a half in ledger `savings` can be voided whole here.
+- **Transfers in the ledger:** a ledger transfer between checking and savings cancels out, so it folds away as matched to
+  nothing and is never matched to a bank row by itself.
 - Every ledger number links to that entry in the Financial Ledger, for memo, kind and bucket edits.
 - **Saving:** the pressed button reads "Saving…" and that row's buttons are off until it lands.
 - **Save errors:** a red note on that row, "That didn't save. Try again."; nothing else changes. If someone else changed the month, it reloads and says so.
@@ -199,7 +199,7 @@ and files that run through different days.
 
 ### Data (one additive migration)
 - **Bank accounts** are a short list in code (`lib/bank-accounts.ts`): key, name, bank, the ledger account it feeds, and first
-  and last month. Ally checking and Ally savings both feed ledger checking. Account endings are never written in code; they're read from saved
+  and last month. Ally checking and Ally savings are compared with ledger checking and savings together. Account endings are never written in code; they're read from saved
   descriptions of paired moves. No screen to manage them: accounts change once in years.
 - **`bank_months`, a new table** (tech-lead, 2026-12-31): month, covered-through date, reconciled at and by, closing reason, note, and at finish a
   snapshot: the difference, each match's entry amount, date, account and voided state, and the unexplained entries.
@@ -271,7 +271,7 @@ and files that run through different days.
 Automatic bank connection, PDF statements, scout-account balances, auto-creating ledger entries.
 
 ## 4. Answered by Patrick, 2026-12-31
-1. Ledger checking is Ally checking plus Ally savings. Landmark closed several months ago.
+1. Ledger checking plus ledger savings is Ally checking plus Ally savings. Landmark closed several months ago.
 2. Real exports from both accounts, described in section 1.
 
 ## 5. Reviews

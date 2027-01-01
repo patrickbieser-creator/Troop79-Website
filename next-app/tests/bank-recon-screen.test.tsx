@@ -12,7 +12,7 @@ import { MonthScreen } from '../src/app/admin/(workspace)/finance/reconcile/[mon
 import { MonthList } from '../src/app/admin/(workspace)/finance/reconcile/month-list';
 
 const bank = (id: number, date: string, amount: number, over: Partial<DataBank> = {}): DataBank => ({ id, account: 'checking', date, time: '10:00:00', amount, description: `Bank ${id}`, type: 'Deposit', checkNumber: null, oldMoney: false, ...over });
-const led = (id: number, date: string, amount: number, over: Partial<DataLedger> = {}): DataLedger => ({ id, date, amount, memo: `Entry ${id}`, kind: 'expense', kindLabel: 'Expense', method: 'other', orderKey: null, account: 'checking', voided: false, owner: null, transferGroup: null, transferInBank: false, ...over });
+const led = (id: number, date: string, amount: number, over: Partial<DataLedger> = {}): DataLedger => ({ id, date, amount, memo: `Entry ${id}`, kind: 'expense', kindLabel: 'Expense', method: 'other', orderKey: null, account: 'checking', voided: false, owner: null, transferGroup: null, ...over });
 const month = (over: Partial<DataMonth> = {}): DataMonth => ({ month: '2026-11', note: null, finishedAt: null, closeReason: null, difference: null, snapshot: null, oldMoneyClosed: true, oldMoneyAccepted: 0, oldMoneyReason: null, oldMoneyMore: false, ...over });
 const data = (over: Partial<ReconData> & { end: number }): ReconData => ({
   months: [month()], bank: [], ledger: [], links: [], waiting: [], rejected: [], fixes: [],

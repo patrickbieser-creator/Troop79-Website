@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { buildList, buildMonth, reconState, snapshotOf, TO_SORT, type DataBank, type DataFix, type DataLedger, type DataMonth, type ReconData } from '../src/lib/bank-recon-month';
-import { openRows } from '../src/lib/bank-recon';
+import { autoMatch, openRows } from '../src/lib/bank-recon';
 
 const bank = (id: number, date: string, amount: number, over: Partial<DataBank> = {}): DataBank => ({ id, account: 'checking', date, time: '10:00:00', amount, description: `Bank ${id}`, type: 'Deposit', checkNumber: null, oldMoney: false, ...over });
-const led = (id: number, date: string, amount: number, over: Partial<DataLedger> = {}): DataLedger => ({ id, date, amount, memo: `Entry ${id}`, kind: 'expense', kindLabel: 'Expense', method: 'other', orderKey: null, account: 'checking', voided: false, owner: null, transferGroup: null, transferInBank: false, ...over });
+const led = (id: number, date: string, amount: number, over: Partial<DataLedger> = {}): DataLedger => ({ id, date, amount, memo: `Entry ${id}`, kind: 'expense', kindLabel: 'Expense', method: 'other', orderKey: null, account: 'checking', voided: false, owner: null, transferGroup: null, ...over });
 const month = (m: string, over: Partial<DataMonth> = {}): DataMonth => ({ month: m, note: null, finishedAt: null, closeReason: null, difference: null, snapshot: null, oldMoneyClosed: false, oldMoneyAccepted: 0, oldMoneyReason: null, oldMoneyMore: false, ...over });
 const bal = (m: string, end: number, start = 0, savings = 0) => [
   { month: m, account: 'checking' as const, start, end, through: `${m}-30` },
@@ -40,6 +40,29 @@ describe('row types', () => {
     const g = { transferGroup: 'g', owner: 'a transfer' };
     const d = data({ bank: [bank(9, '2026-11-01', 1, { oldMoney: true })], ledger: [led(1, '2026-11-10', 30, g), led(2, '2026-11-10', -30, g)] });
     expect(types(d)).toEqual(['old', 'match']);
+  });
+  it('folds a ledger transfer between checking and savings', () => {
+    const g = { transferGroup: 'g', owner: 'a transfer' };
+    const d = data({ bank: [bank(9, '2026-11-01', 1, { oldMoney: true })], ledger: [led(1, '2026-11-10', 6.72, g), led(2, '2026-11-10', -6.72, { ...g, account: 'savings' })] });
+    expect(types(d)).toEqual(['old', 'match']);
+  });
+  it('never matches one half of a transfer between checking and savings to the bank by itself', () => {
+    const g = { transferGroup: 'g', owner: 'a transfer' };
+    const d = data({ bank: [bank(1, '2026-11-10', 30)], ledger: [led(1, '2026-11-10', 30, g), led(2, '2026-11-10', -30, { ...g, account: 'savings' })] });
+    expect(autoMatch(reconState(d))).toEqual([]);
+  });
+  it('keeps a transfer out to some other account on the list', () => {
+    const d = data({ bank: [bank(9, '2026-11-01', 1, { oldMoney: true })], ledger: [led(1, '2026-11-10', -30, { transferGroup: 'g', owner: 'a transfer' }), led(2, '2026-11-10', 30, { transferGroup: 'g', account: 'sofi' })] });
+    expect(types(d)).toEqual(['old', 'ledger']);
+  });
+  it('matches savings interest entered under the ledger’s savings account', () => {
+    const d = data({ bank: [bank(1, '2026-11-10', 5.72, { account: 'savings', description: 'Interest Paid' })], ledger: [led(1, '2026-11-10', 5.72, { account: 'savings', kind: 'interest', method: 'bank' })] });
+    expect(autoMatch(reconState(d))).toEqual([{ bank: [1], ledger: [1], move: false }]);
+  });
+  it('counts the ledger’s savings account in the ledger balance', () => {
+    const d = data({ bank: [bank(1, '2026-11-10', 5.72)], ledger: [led(1, '2026-11-10', 5.72, { account: 'savings' })], balances: bal('2026-11', 5.72), links: [{ id: 1, how: 'auto', bank: [1], ledger: [1], move: false }] });
+    const v = buildMonth(d, '2026-11')!;
+    expect([v.sum!.ledger, v.unexplained]).toEqual([5.72, 0]);
   });
   it('offers the open other half of a transfer', () => {
     const t = (id: number, a: 'checking' | 'savings', n: number, day: string) => bank(id, day, n, { account: a, description: 'Internet transfer to Savings account XXXXXX1111' });

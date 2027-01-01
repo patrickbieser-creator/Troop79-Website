@@ -101,9 +101,24 @@ describe('matching', () => {
     await op({ op: 'link', how: 'hand', bank: [b], ledger: [t] });
     expect((await op({ op: 'link', how: 'hand', bank: [b], ledger: [await tx()] })).error?.message).toMatch(/already matched/);
   });
-  it('refuses a scout-account entry', async () => {
+  it('refuses an entry on any other account', async () => {
     const { b } = await pair();
-    expect((await op({ op: 'link', how: 'hand', bank: [b], ledger: [await tx({ account: 'savings' })] })).error?.message).toMatch(/checking/);
+    expect((await op({ op: 'link', how: 'hand', bank: [b], ledger: [await tx({ account: 'sofi' })] })).error?.message).toMatch(/checking or savings/);
+  });
+  it('matches a ledger savings entry, and keeps the match', async () => {
+    const { b } = await pair();
+    await op({ op: 'link', how: 'hand', bank: [b], ledger: [await tx({ account: 'savings' })] });
+    await op({ op: 'auto', links: [] });
+    expect(await links()).toHaveLength(1);
+  });
+  it('leaves a savings entry in savings when its amount is changed back', async () => {
+    const { b } = await pair();
+    const t = await tx({ account: 'savings' });
+    await op({ op: 'link', how: 'hand', bank: [b], ledger: [t] });
+    await op({ op: 'finish', month: M1, difference: 0, snapshot: { matches: [{ bank: [b], ledger: [{ id: t, amount: 40, date: '1950-01-10' }] }] } });
+    await db.from('financial_transactions').update({ amount: 41 }).eq('id', t);
+    await op({ op: 'change_back', month: M1, transaction_id: t });
+    expect((await db.from('financial_transactions').select('amount, account').eq('id', t).single()).data).toEqual({ amount: 40, account: 'savings' });
   });
   it('matches bank rows in one account that cancel out, such as test deposits and their withdrawal', async () => {
     const rows = [row('1950-01-05', 0.12), row('1950-01-05', 0.28), row('1950-01-05', -0.4)];

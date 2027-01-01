@@ -8,7 +8,7 @@ import recon from '../../finance/reconcile/reconcile.module.css';
 
 const bank = (id: number, amount: number, description: string): DataBank => ({ id, account: 'checking', date: '2026-11-0' + id, time: '10:00:00', amount, description, type: 'Deposit', checkNumber: null, oldMoney: false });
 const ledger = (id: number, amount: number, memo: string): DataLedger => ({
-  id, date: '2026-11-0' + id, amount, memo, kind: 'expense', kindLabel: 'Expense', method: 'other', orderKey: null, account: 'checking', voided: false, owner: null, transferGroup: null, transferInBank: false
+  id, date: '2026-11-0' + id, amount, memo, kind: 'expense', kindLabel: 'Expense', method: 'other', orderKey: null, account: 'checking', voided: false, owner: null, transferGroup: null
 });
 const row = (key: string, type: ViewRow['type'], b: DataBank[], l: DataLedger[]): ViewRow => ({
   key, type, bank: b, ledger: l, lead: '', rest: '', share: 0, fix: null, pairWith: null, duplicate: false, owner: null, canBeOldMoney: false, back: null, backTo: null
