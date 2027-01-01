@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Change a match prototype</title>
+<meta name="claude:search" content="A clickable prototype of changing a wrong match in a bank reconciliation screen. Bank rows sit beside ledger entries; rows that are already matched can be ticked and moved to another match, with a bar that says which match ends. All data is made up.">
+<!-- Bank reconciliation, design version 7: change a match. Adds to version 6 (index.html). Values copied from admin.css. -->
+<style>
+:root{color-scheme:light;--navy:#1e3a4a;--forest:#2e6038;--dan:#8c2f2f;--bg:#f5f6f8;--form:#eef1f5;--g50:#fafbfc;--g100:#f0f1f3;--g200:#e2e4e8;--g300:#cdd1d6;--g600:#5f6772;--g700:#3a3f47;--g900:#1a1d21;--warn:#fdf3d6;--gold:#76580f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--g900);font:14px/1.5 'Open Sans',Arial,sans-serif}
+button,input{font:inherit;color:inherit}
+:is(button,a,input,[tabindex]):focus-visible{outline:2px solid var(--navy);outline-offset:1px}
+[tabindex='-1']:focus{outline:0}
+.proto{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;padding:8px 20px;background:#46413a;color:#fff;font-size:13px}
+.proto button{border:1px solid #a59d90;border-radius:3px;background:none;color:#fff;padding:5px 10px;cursor:pointer}
+main{max-width:1060px;margin:0 auto;padding:24px 20px 0}
+h1{margin:0;font-size:22px;color:var(--navy)}h2{margin:0;font-size:16px;color:var(--navy)}p{margin:0}
+.sub{color:var(--g600)}
+.bar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:12px 0;background:var(--bg)}
+.sp{flex:1}.said{color:var(--forest);font-weight:600}
+.btn{min-height:34px;padding:6px 12px;border:1px solid var(--g300);border-radius:3px;background:#fff;color:var(--g700);font-weight:600;font-size:13px;cursor:pointer}
+.btn:hover{border-color:var(--navy)}.pri{border-color:var(--navy);background:var(--navy);color:#fff}
+.link{padding:0 4px;min-height:24px;border:0;background:none;color:var(--forest);font-weight:600;font-size:12px;text-decoration:underline;cursor:pointer}
+.search{width:min(300px,100%);min-height:36px;padding:6px 10px;border:1px solid var(--g300);border-radius:3px;background:#fff}
+.card{background:#fff;border-radius:8px;box-shadow:0 1px 3px rgba(20,30,40,.1)}
+.diff{overflow:hidden}
+.cols,.r{display:grid;grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr)}
+.cols{border-bottom:1px solid var(--g200);font-weight:700;color:var(--navy)}.cols span{padding:10px 14px}
+.blk{border-bottom:1px solid var(--g100)}
+.bad{border-left:4px solid #c0392b}.bad .mid{background:#fbe3e0;color:var(--dan)}
+.lines{display:grid;align-content:center}
+.line{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:8px;padding:10px 14px;align-items:baseline}
+.pick .line{grid-template-columns:20px 52px minmax(0,1fr) auto;cursor:pointer}.pick .line:hover{background:var(--g50)}
+.line input{width:18px;height:18px;margin:0;align-self:start}
+.line+.line{padding-top:0}.pick .line+.line{padding-top:6px}
+.d{font-size:13px;color:var(--g600)}.t{overflow-wrap:anywhere}.t small{display:block;font-size:12px;color:var(--g600)}
+.a{font-weight:600;font-variant-numeric:tabular-nums}
+.mid{display:grid;place-items:center;background:var(--g50);font-weight:700;font-size:16px;color:var(--g600)}
+.hole{padding:10px 14px;background:repeating-linear-gradient(135deg,#f0f1f3 0 6px,#fff 6px 12px);font-size:13px;font-weight:600;color:var(--g700)}.hole span{padding:2px 8px;background:#fff;border-radius:3px}
+.act{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:9px 14px;background:var(--g50);font-size:13px}.act p{flex:1 1 300px}
+.ends{border-left:4px solid #d4a017}.ends .mid{background:var(--warn);color:var(--gold)}
+.endnote{padding:7px 14px;background:var(--warn);color:#5e460c;font-size:13px;font-weight:600}
+.sec{padding:12px 14px 6px;background:var(--g100);font-size:13px;font-weight:700;color:var(--navy)}
+.none{padding:16px 14px;color:var(--g600)}
+.hint{margin-bottom:8px;font-weight:600}
+.tray{position:sticky;bottom:0;z-index:5;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding:12px 16px;border-top:1px solid var(--navy);background:#fff;box-shadow:0 -4px 14px rgba(20,30,40,.12)}
+.tray p{flex-basis:100%}.why{flex-basis:100%;color:var(--dan);font-weight:600}
+.sorted{margin:16px 0 28px;overflow:hidden}.sorted h2{padding:12px 14px 4px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.sn{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:640px){
+ main{padding:16px 12px 0}.cols{display:none}.r{grid-template-columns:minmax(0,1fr)}.bar{position:static}
+ .sn{position:static;width:auto;height:auto;clip-path:none;display:block;padding:8px 14px 0;font-size:12px;font-weight:700;color:var(--navy)}.hole .sn{padding:0 0 4px;background:none}
+ .mid{display:flex;justify-content:flex-start;padding:2px 14px;font-size:13px}
+ .btn,.link,.search{min-height:44px}.link{font-size:13px}.acts{display:flex;gap:12px}
+ .line input{width:22px;height:22px}.tray{gap:6px 14px;padding:10px 12px}
+}
+</style>
+</head>
+<body>
+<div class="proto"><b>Prototype, made-up data</b><span>Design version 7: change a match</span><button id="reset" type="button">Start over</button></div>
+<main>
+  <h1>November 2026</h1>
+  <p class="sub">Ally checking and savings · 6 bank rows</p>
+  <p class="sr" role="status" aria-live="polite" id="status"></p>
+  <div id="app"></div>
+</main>
+<script>
+{
+const BANK=[['b1','Nov 12','VENMO CASHOUT',52],['b2','Nov 16','PAYPAL TRANSFER',45],['b3','Nov 17','PAYPAL TRANSFER',20],['b4','Nov 18','STRIPE TRANSFER',60],['b5','Nov 24','VENMO CASHOUT',30],['b6','Nov 30','Interest paid',1.18]];
+const LEDGER=[['l1','Nov 10','Wreath order W-1201 · Dana Fox · Venmo',42,'#901 · Fundraiser'],['l2','Nov 10','Donation · Wreath order W-1201 · Dana Fox · Venmo',10,'#902 · Donation'],
+['l3','Nov 15','Sam Park, Climbing day',25,'#911 · Event'],['l4','Nov 15','Theo Park, Climbing day',20,'#912 · Event'],['l5','Nov 16','Paid by card',35,'#915 · Event · Ivy Cole · Climbing day'],['l6','Nov 16','Paid by card',25,'#916 · Event · Max Reed · Climbing day'],
+['l7','Nov 22','Wreath order W-1208 · Lee Hart · Venmo',30,'#921 · Fundraiser'],['l8','Nov 30','Savings interest',1.18,'#930 · Interest']];
+const all=Object.fromEntries([...BANK,...LEDGER].map(([id,day,text,amount,sub])=>[id,{id,day,text,amount,sub:sub||(id==='b6'?'Savings':'Checking')}]));
+const START=()=>({links:[['b1','l1','l2'],['b3','l4'],['b4','l5','l6'],['b5','l7'],['b6','l8']],fixes:[],pick:null,q:'',why:'',said:''});
+let s=START();
+const app=document.getElementById('app'),$=id=>document.getElementById(id);
+const money=n=>'$'+Math.abs(n).toFixed(2),cents=ids=>ids.reduce((n,i)=>n+Math.round(all[i].amount*100),0);
+const isB=i=>i[0]==='b',linkOf=i=>s.links.find(l=>l.includes(i));
+const name=i=>`${all[i].day} ${all[i].text} ${money(all[i].amount)}`;
+const list=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a.at(-1);
+/* A big payout would fill the bar, so past three rows the entries are counted. */
+const loose=a=>{const b=a.filter(isB),l=a.filter(i=>!isB(i));return a.length>3&&l.length>1?[...b.map(name),`${l.length} ledger entries`]:a.map(name)};
+const goes=a=>a.length?`${list(loose(a))} ${a.length>1?'go':'goes'} back to be sorted out.`:'';
+const same=(a,b)=>a.length===b.length&&a.every(x=>b.includes(x));
+
+function line(i,act){const x=all[i],tag=s.pick?'label':'div';
+  return `<${tag} class="line">${s.pick?`<input type="checkbox" id="p-${i}" data-tick="${i}" ${s.pick.ids.includes(i)?'checked':''} aria-label="Select ${x.text}, ${x.day}, ${money(x.amount)}${linkOf(i)?`, matched to ${list(loose(linkOf(i).filter(o=>isB(o)!==isB(i))))}`:''}">`:''}<span class="d">${x.day}</span><span class="t">${x.text}<small>${x.sub}${act?` <span class="acts">${act}</span>`:''}</small></span><span class="a">${money(x.amount)}</span></${tag}>`}
+function row(ids,foot='',cls=''){const b=ids.filter(isB),l=ids.filter(i=>!isB(i)),both=b.length&&l.length;
+  const act=!s.pick&&both?`<button class="link" type="button" data-change="${b[0]}" aria-label="Change match of ${name(b[0])}">Change match</button>`:'';
+  const side=(x,n,none)=>x.length?`<div class="lines"><span class="sn">${n}</span>${x.map((i,k)=>line(i,n==='Ledger'&&k===x.length-1?act:'')).join('')}</div>`:`<div class="hole"><span class="sn">${n}</span><span>${none}</span></div>`;
+  return `<section class="blk ${cls||(both||s.pick?'':'bad')}" id="r-${ids[0]}" tabindex="-1"><div class="r">${side(b,'Bank','Not at the bank')}<div class="mid" aria-hidden="true">${both?'=':b.length?'+':'−'}</div>${side(l,'Ledger','Not in the ledger')}</div>${foot}</section>`}
+const order=ids=>[...BANK,...LEDGER].findIndex(x=>x[0]===ids[0]);
+const day=ids=>+all[ids[0]].day.slice(4);
+const openRows=()=>Object.keys(all).filter(i=>!linkOf(i)).map(i=>[i]);
+
+/* What the ticked rows would do: the matches that end, and the rows left without one. */
+function effect(){const ended=s.links.filter(l=>l.some(i=>s.pick.ids.includes(i)));
+  return {ended,left:ended.flat().filter(i=>!s.pick.ids.includes(i)),whole:ended.length===1&&same(ended[0],s.pick.ids)?ended[0]:null}}
+
+function draw(focus){
+  const sorted=s.fixes.length&&!s.pick?`<section class="card sorted"><h2>Sorted out</h2>${s.fixes.map((f,k)=>`<div class="act"><p><b>${f.title}.</b> ${f.text}</p>${k===0?'<button class="link" type="button" data-undo>Undo</button>':''}</div>`).join('')}</section>`:'';
+  if(!s.pick){
+    const rows=[...s.links,...openRows()].sort((a,b)=>day(a)-day(b)||order(a)-order(b)),n=openRows().length;
+    app.innerHTML=`<div class="bar"><button class="btn" type="button" disabled>Mark reconciled</button><span><b>${n}</b> to sort out</span>${s.said?`<span class="said">${s.said}</span>`:''}</div>
+      <div class="card diff"><div class="cols"><span>Bank</span><span></span><span>Ledger</span></div>${rows.map(ids=>row(ids,ids.length>1?'':`<div class="act"><p><b>${isB(ids[0])?'Not in the ledger.':'Not at the bank.'}</b> ${isB(ids[0])?'Money moved at the bank, and the ledger has no entry for it.':'Nothing at the bank matches this entry.'}</p><button class="btn" type="button" data-find="${ids[0]}">Find a match</button></div>`)).join('')}</div>${sorted}`;
+  }else{
+    const q=s.q.trim().toLowerCase(),hit=ids=>!q||ids.some(i=>s.pick.ids.includes(i)||`${name(i)} ${all[i].sub}`.toLowerCase().includes(q));
+    const e=effect(),o=openRows().filter(hit),m=s.links.filter(hit);
+    const b=s.pick.ids.filter(isB),l=s.pick.ids.filter(i=>!isB(i));
+    const mine=s.pick.from&&s.links.find(x=>x.includes(s.pick.from)&&x.length>1&&s.pick.change);
+    const rest=m.filter(x=>x!==mine);
+    const matched=x=>row(x,e.ended.includes(x)&&!e.whole?'<p class="endnote">This match will end.</p>':'',e.ended.includes(x)&&!e.whole?'ends':'');
+    app.innerHTML=`<div class="bar"><span class="hint" style="margin:0">Tick the rows that belong together.</span><span class="sp"></span><input class="search" id="q" type="search" placeholder="Search by name, amount or date…" aria-label="Search rows" value="${s.q.replace(/"/g,'&quot;')}"></div>
+      <div class="card diff pick"><div class="cols"><span>Bank</span><span></span><span>Ledger</span></div>
+      ${mine?`<h2 class="sec">The match you’re changing</h2>${matched(mine)}`:''}
+      ${o.length?`<h2 class="sec">Not matched yet</h2>${o.map(x=>row(x)).join('')}`:''}
+      ${rest.length?`<h2 class="sec">Already matched</h2>${rest.map(matched).join('')}`:''}
+      ${q&&![...o,...m].some(x=>!x.some(i=>s.pick.ids.includes(i)))?'<p class="none">No other rows match that search. Reconciled months aren’t listed.</p>':''}</div>
+      <div class="tray" role="group" aria-label="Rows you ticked"><span>Bank <b>${money(cents(b)/100)}</b></span><span>Ledger <b>${money(cents(l)/100)}</b></span><span>Difference <b>${money((cents(b)-cents(l))/100)}</b></span><span class="sp"></span>
+      ${e.whole?'<button class="btn" type="button" data-unmatch>Unmatch</button>':'<button class="btn pri" type="button" data-match>Match these</button>'}<button class="btn" type="button" data-cancel>Cancel</button>
+      ${e.left.length?`<p>${goes(e.left)}</p>`:''}
+      ${s.why?`<span class="why" role="alert">${s.why}</span>`:''}</div>`;
+  }
+  if(focus)($(focus)||$('status')).focus();
+}
+function save(title,text,links,say,to){s.fixes.unshift({title,text,before:s.links});s.links=links;s.pick=null;s.q='';s.why='';s.said=say;$('status').textContent=say;draw(to)}
+
+document.addEventListener('click',ev=>{const t=ev.target.closest('button');if(!t)return;const d=t.dataset;
+  if(t.id==='reset'){s=START();draw()}
+  if(d.find){s.pick={ids:[d.find],from:d.find};s.why=s.said='';draw('p-'+d.find)}
+  if(d.change){s.pick={ids:[...linkOf(d.change)],from:d.change,change:true};s.why=s.said='';scrollTo(0,0);draw('p-'+d.change)}
+  if('cancel'in d){const f=s.pick.from;s.pick=null;s.q='';s.why='';draw('r-'+f)}
+  if('undo'in d){const f=s.fixes.shift();s.links=f.before;s.said='Undone.';$('status').textContent='Undone.';draw()}
+  if('unmatch'in d){const e=effect();save('Unmatched',list(e.whole.map(name))+'.',s.links.filter(l=>l!==e.whole),'Unmatched.','r-'+e.whole[0])}
+  if('match'in d){const ids=s.pick.ids,b=ids.filter(isB),l=ids.filter(i=>!isB(i)),e=effect();
+    if(!b.length||!l.length)s.why='Can’t match yet: choose rows on each side.';
+    else if(cents(b)!==cents(l))s.why=`Can’t match yet: the two sides differ by ${money((cents(b)-cents(l))/100)}.`;
+    else{const set=[...b,...l];save(e.ended.length?'Match changed':'Matched by hand',`${list(b.map(name))} with ${list(l.map(name))}.${e.left.length?` ${list(e.left.map(name))} ${e.left.length>1?'are':'is'} back to be sorted out.`:''}`,[...s.links.filter(x=>!e.ended.includes(x)),set],e.ended.length?'Match changed.':'Matched by hand.','r-'+b[0]);return}
+    draw()}
+});
+document.addEventListener('change',ev=>{const i=ev.target.dataset.tick;if(!i)return;s.pick.ids=s.pick.ids.includes(i)?s.pick.ids.filter(x=>x!==i):[...s.pick.ids,i];s.why='';const y=scrollY;draw();$('status').textContent=goes(effect().left);$('p-'+i)?.focus({preventScroll:true});scrollTo(0,y)});
+document.addEventListener('input',ev=>{if(ev.target.id!=='q')return;s.q=ev.target.value;const at=ev.target.selectionStart;draw();const q=$('q');q.focus({preventScroll:true});q.setSelectionRange(at,at)});
+draw();
+}
+</script>
+</body>
+</html>
