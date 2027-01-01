@@ -1,5 +1,6 @@
 import { loadAllCalendarEntries } from '@/lib/calendar';
 import { buildCalendar, type IcsEvent } from '@/lib/ics';
+import { spellOutLinks } from '@/lib/article-body/excerpt-text';
 import { siteUrl } from '@/lib/site-url';
 import { postPath } from '@/lib/post-paths';
 
@@ -24,7 +25,7 @@ export async function GET() {
     startTime: e.start_time,
     endTime: e.end_time,
     summary: e.title,
-    description: e.description,
+    description: spellOutLinks(e.description),
     location: e.location,
     // The event's own page — carries the signup when one exists. Replaces the
     // retired article link (Event→News promotion; OMG made the same swap).

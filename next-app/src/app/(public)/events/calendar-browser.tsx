@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { excerptPlainText } from '@/lib/article-body/excerpt-text';
 import type { CalendarEntryPublic } from '@/lib/calendar';
 import {
   categoryColorMap,
@@ -159,7 +160,7 @@ function EntryRow({
           </Link>
         )}
       </div>
-      {!past && entry.description && <p className={styles.itemDesc}>{entry.description}</p>}
+      {!past && entry.description && <p className={styles.itemDesc}>{excerptPlainText(entry.description)}</p>}
     </li>
   );
 }

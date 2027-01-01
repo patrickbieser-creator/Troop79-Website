@@ -15,6 +15,7 @@
  */
 
 import Link from 'next/link';
+import { EventSummary } from '@/lib/article-body/EventSummary';
 import { fmtDateFull } from '@/lib/format-date';
 import type { MeetingNavItem, PublicMeeting, PublicSession } from '@/lib/meetings';
 import styles from './meeting-agenda.module.css';
@@ -277,7 +278,7 @@ function Placeholder({ entry, isPast }: { entry: Props['entry']; isPast: boolean
         {entry.description ? (
           <>
             <div className={styles.noMeetingReason}>{entry.title}</div>
-            <p className={styles.noMeetingMsg}>{entry.description}</p>
+            <EventSummary text={entry.description} className={styles.noMeetingMsg} />
           </>
         ) : isPast ? (
           <p className={styles.noMeetingMsg}>No agenda was published for this date.</p>

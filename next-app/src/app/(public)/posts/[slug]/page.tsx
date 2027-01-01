@@ -7,6 +7,7 @@ import { SignupFact } from './signup-fact';
 import { formatCalendarDateParts, formatTimeOfDay } from '@/lib/calendar-shared';
 import { loadCalendarCategories } from '@/lib/calendar';
 import { plainSummary } from '@/lib/feed-logic';
+import { EventSummary } from '@/lib/article-body/EventSummary';
 import { calendarReturn } from '@/lib/calendar-return';
 import { categoryColorMap, colorFor, templateOf } from '@/lib/calendar-categories';
 import { getPublicMeetingForEntry, getPublishedMeetingNav } from '@/lib/meetings';
@@ -249,7 +250,7 @@ export default async function EventDetailPage({
           </span>
         </p>
         <h1 className={styles.title}>{entry.title}</h1>
-        {entry.description && <p className={styles.dek}>{entry.description}</p>}
+        {entry.description && <EventSummary text={entry.description} className={styles.dek} />}
         {recap && <ReadTheRecap recap={recap} />}
       </header>
 

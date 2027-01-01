@@ -18,3 +18,8 @@ export function excerptPlainText(md: string | null): string | null {
     .replace(/\s+/g, ' ')
     .trim();
 }
+
+/** For plain text that is read away from the site (the subscribed calendar): "[Sign up](https://…)" → "Sign up: https://…". */
+export function spellOutLinks(md: string | null): string | null {
+  return md?.replace(/!?\[([^\]\n]+)\]\((https?:[^)\s]+)\)/g, '$1: $2') ?? null;
+}

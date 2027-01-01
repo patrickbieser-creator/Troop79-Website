@@ -8,6 +8,7 @@ import { SectionDivider } from '../_components/section-divider';
 import { EmptyState } from '../_components/empty-state';
 import styles from '../_components/news-cards.module.css';
 import { ArticleExcerpt } from '@/lib/article-body/ArticleExcerpt';
+import { EventSummary } from '@/lib/article-body/EventSummary';
 import { postPath } from '@/lib/post-paths';
 
 /*
@@ -102,7 +103,7 @@ export default async function Home() {
                         <Link href={postPath(e.slug)}>{e.title}</Link>
                       </h2>
                       <p className={styles.storyByline}>{entryDateLine(e)}</p>
-                      {summary && <p className={styles.heroSummary}>{summary}</p>}
+                      {summary && <EventSummary text={summary} className={styles.heroSummary} />}
                       <Link href={postPath(e.slug)} className={styles.readMore}>
                         Details &amp; Signup →
                       </Link>
