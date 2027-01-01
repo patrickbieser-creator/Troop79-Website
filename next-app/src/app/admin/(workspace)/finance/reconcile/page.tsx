@@ -6,7 +6,7 @@
  */
 import { requireAnyOf } from '@/lib/require-capability';
 import { createAdminClient } from '@/lib/supabase/server';
-import { loadRecon, settleRecon } from '@/lib/bank-recon-data';
+import { settleRecon, viewRecon } from '@/lib/bank-recon-data';
 import { buildList } from '@/lib/bank-recon-month';
 import { PageTitle } from '../../_components/page-title';
 import { MonthList } from './month-list';
@@ -20,7 +20,7 @@ export default async function ReconcilePage() {
   const actor = await requireAnyOf(['finance.manage', 'finance.view']);
   const canManage = actor.capabilities.has('finance.manage');
   const sb = createAdminClient();
-  const rows = buildList(canManage ? await settleRecon(sb, actor.personId) : await loadRecon(sb));
+  const rows = buildList(canManage ? await settleRecon(sb, actor.personId) : await viewRecon(sb));
 
   return (
     <>

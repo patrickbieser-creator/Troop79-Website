@@ -12,6 +12,7 @@
  * ordered by id). Cents arithmetic, same reason as lib/finance.ts.
  */
 import type { Account } from '@/lib/finance';
+import { monthName, type ListRow } from '@/lib/bank-recon-month';
 
 export type Severity = 'error' | 'warning' | 'info';
 
@@ -22,6 +23,7 @@ export type AuditCheck =
   | 'opening_balance'
   | 'reconciliation'
   | 'reconciliation_changed'
+  | 'bank_month'
   | 'transfer_unbalanced'
   | 'transfer_half_voided'
   | 'transfer_unpaired'
@@ -209,6 +211,22 @@ export function checkReconciliations(rows: readonly AuditTxn[], recons: readonly
     }
   }
   return out;
+}
+
+/** Each bank month's standing, in the Bank reconciliation screen's own words and figure. */
+export function checkBankMonths(months: readonly ListRow[]): AuditFinding[] {
+  return months.map((m) => {
+    const off = m.unexplained !== null && cents(m.unexplained) !== 0;
+    const quiet = !off && (m.status === 'done' || m.status === 'ready');
+    return {
+      check: 'bank_month',
+      severity: m.status === 'changed' ? 'error' : quiet ? 'info' : 'warning',
+      title: `${monthName(m.month)} bank: ${m.label}${off ? `, ${money(Math.abs(m.unexplained!))} unexplained` : ''}`,
+      detail: quiet ? 'The bank and the ledger agree.' : 'Open Money › Bank reconciliation to sort it out.',
+      txnIds: [],
+      ...(off ? { amount: m.unexplained! } : {})
+    };
+  });
 }
 
 /* ── Transfers ──────────────────────────────────────────────────────────── */
@@ -562,11 +580,13 @@ export function runLedgerAudit(input: {
   sqlTotals: readonly SqlTotalRow[];
   reconciliations: readonly AuditReconciliation[];
   reimbursements: readonly AuditReimbursement[];
+  bankMonths: readonly ListRow[];
   today: string;
 }): AuditFinding[] {
   return [
     ...compareIndependentTotals(input.rows, input.sqlTotals),
     ...checkReconciliations(input.rows, input.reconciliations),
+    ...checkBankMonths(input.bankMonths),
     ...findPlugs(input.rows),
     ...checkTransfers(input.rows),
     ...findLikelyDuplicates(input.rows),

@@ -10,7 +10,7 @@
  * What to show comes from lib/bank-recon-month; every button is one call to applyFixAction or finishMonthAction, after
  * which the server sends the month back and the next open row takes focus.
  */
-import { useEffect, useRef, useState, useTransition } from 'react';
+import { startTransition, useEffect, useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { Bucket } from '@/lib/buckets';
@@ -89,7 +89,7 @@ export function MonthScreen({ view: v, canManage, buckets, kinds }: Props) {
         res = { ok: false, error: LOST };
       }
       // In the transition, so the buttons stay off until the new rows are on the page and nothing can be pressed twice.
-      start(() => {
+      startTransition(() => {
         setSaving(null);
         if (!res.ok) {
           setRowError({ key, text: res.error });

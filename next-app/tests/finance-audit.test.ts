@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   findPlugs,
+  checkBankMonths,
   checkReconciliations,
   checkTransfers,
   findLikelyDuplicates,
@@ -61,6 +62,19 @@ describe('findPlugs', () => {
 
   it('FindPlugs_IgnoresNotionalAccounts', () => {
     expect(findPlugs([txn({ kind: 'adjustment', account: 'scout_account', person_id: 5 })])).toEqual([]);
+  });
+});
+
+describe('checkBankMonths', () => {
+  const m = { month: '2026-11', status: 'done' as const, label: 'Reconciled', bank: 100, unexplained: 0 };
+  it('StaysQuiet_WhenTheMonthIsExplained_EvenWithAnUncashedCheck', () => {
+    expect(checkBankMonths([m]).map((f) => f.severity)).toEqual(['info']);
+  });
+  it('QuotesTheScreensOwnFigure_WhenSomethingIsUnexplained', () => {
+    expect(checkBankMonths([{ ...m, status: 'todo', label: '2 to sort out', unexplained: -35.85 }])[0]).toMatchObject({ severity: 'warning', title: 'November 2026 bank: 2 to sort out, $35.85 unexplained', amount: -35.85 });
+  });
+  it('IsAnError_WhenAReconciledMonthChanged', () => {
+    expect(checkBankMonths([{ ...m, status: 'changed', label: 'Changed since reconciled' }])[0].severity).toBe('error');
   });
 });
 

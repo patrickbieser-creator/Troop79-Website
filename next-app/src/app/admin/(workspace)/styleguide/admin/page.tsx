@@ -68,6 +68,7 @@ import lk from '../../advancement/lookups/lookups.module.css';
 import ev from '../../events/events-admin.module.css';
 import mm from '../../news/media-manager/media-manager.module.css';
 import util from '../../news/media-manager/bunny-sync.module.css';
+import { DiffSpecimen } from './diff-specimen';
 import board from '../../rosters/[id]/assignments/assignments.module.css';
 
 export const metadata = {
@@ -1097,6 +1098,12 @@ export default function StyleguidePage() {
             note="Not a <table> on purpose: summary rows that expand into a drill-down. Built from <details> on one shared CSS-grid class (report.module.css .reportGrid) used by both the header and every row, so they stay aligned by construction — a native table header and a grid <details> body can't be guaranteed to align, and <details> can't legally be a <tr>. The rationale comment at the top of activity-report.tsx is the spec; do not rebuild it as a table."
           >
             <p className={sg.specimenNote}>Live at <strong>/admin/finance/report</strong>.</p>
+          </Specimen>
+          <Specimen
+            label="Side by side — finance/reconcile (DiffRow, Folded)"
+            note="Not a <table>: two lists held against each other, bank on the left and ledger on the right, with a sign between (= matches, ≠ differs, + only on the left, − only on the right, … waiting). Digits that differ are marked; a missing side is hatched and says so in words. Runs of matching rows fold to one line. On a phone the two sides stack and each says which it is. Reuse the pieces in finance/reconcile/[month]/rows.tsx rather than drawing another."
+          >
+            <DiffSpecimen />
           </Specimen>
           <Specimen
             label="PrintTable — admin/roster-print + admin/snapshot"

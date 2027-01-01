@@ -44,9 +44,8 @@ function renderLedger(initialModal: Parameters<typeof FinanceWorkspace>[0]['init
 }
 
 describe('finance ?do=', () => {
-  it('FinanceDoReconcile_OpensReconcileDialog', () => {
-    renderLedger(financeModalFromParam('reconcile', true));
-    expect(screen.getByRole('heading', { name: 'Monthly reconciliation' })).toBeTruthy();
+  it('FinanceDoReconcile_OpensNoDialog_BecauseThePageSendsItToBankReconciliation', () => {
+    expect(financeModalFromParam('reconcile', true)).toBeNull();
   });
 
   it('FinanceDoRecord_OpensRecordDialog', () => {
@@ -56,7 +55,7 @@ describe('finance ?do=', () => {
 
   it('FinanceNoDo_OpensNoDialog', () => {
     renderLedger(null);
-    expect(screen.queryByRole('heading', { name: 'Monthly reconciliation' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Record a transaction' })).toBeNull();
   });
 
   it('UnknownDoParam_IsIgnored', () => {

@@ -6,7 +6,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { fetchAllRows } from '@/lib/supabase/paginate';
 import type { AllyAccount } from '@/lib/bank-ally';
 import { autoMatch } from '@/lib/bank-recon';
-import { money, reconState, type DataBank, type DataFix, type DataLedger, type DataLink, type ReconData, type Snapshot } from '@/lib/bank-recon-month';
+import { buildList, money, reconState, type DataBank, type DataFix, type DataLedger, type DataLink, type ListRow, type ReconData, type Snapshot } from '@/lib/bank-recon-month';
 
 interface BankRowRecord { id: number; month: string; account: AllyAccount; posted_on: string; posted_time: string; description: string; type: string; amount: number; check_number: string | null; fingerprint: string; is_old_money: boolean }
 interface LedgerRecord {
@@ -155,4 +155,18 @@ export async function settleRecon(sb: SupabaseClient, personId: number | null): 
   const { data, error } = await sb.rpc('bank_recon_apply', { p_actor: personId, p_op: { op: 'auto', links: links.map((l) => ({ bank: l.bank, ledger: l.ledger })) } });
   if (error) throw new Error(`bank reconciliation: ${error.message}`);
   return (data as { added: number }).added ? loadRecon(sb) : d;
+}
+
+/** The same matching without saving it, for people who can only look and for other screens that quote the result. */
+export async function viewRecon(sb: SupabaseClient): Promise<LoadedRecon> {
+  const d = await loadRecon(sb);
+  const found = autoMatch(reconState(d)).map((l, i): DataLink => ({ id: -1 - i, how: 'auto', move: l.ledger.length === 0, bank: [...l.bank], ledger: [...l.ledger] }));
+  return found.length ? { ...d, links: [...d.links, ...found] } : d;
+}
+
+/** Every month with a statement, newest first. Empty, and one small read, until the first upload. */
+export async function bankMonths(sb: SupabaseClient): Promise<ListRow[]> {
+  const { data, error } = await sb.from('bank_months').select('month').limit(1);
+  if (error) throw new Error(`bank reconciliation: ${error.message}`);
+  return data.length ? buildList(await viewRecon(sb)).filter((r) => r.status !== 'none') : [];
 }

@@ -10,6 +10,7 @@
 import { financeModalFromParam } from './finance-do';
 import { listBucketsAction } from './bucket-actions';
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { requireAnyOf } from '@/lib/require-capability';
 import { createAdminClient } from '@/lib/supabase/server';
 import { ACCOUNTS, FINANCE_PAGE_SIZE, type Account } from '@/lib/finance';
@@ -21,6 +22,8 @@ import {
   listTransactionKindsAction,
   type LedgerSortKey
 } from './actions';
+import { bankMonths } from '@/lib/bank-recon-data';
+import { money, monthName } from '@/lib/bank-recon-month';
 import { FinanceWorkspace } from './finance-workspace';
 import { PageTitle } from '../_components/page-title';
 import { DateParamField } from '../_components/date-param-field';
@@ -90,8 +93,11 @@ export default async function FinancePage({
   const dir: 'asc' | 'desc' = raw.dir === 'asc' ? 'asc' : 'desc';
   const page = Math.max(1, parseInt(raw.page ?? '1', 10) || 1);
 
+  // The Monthly reconciliation dialog became its own screen (2026-12-31); old links and bookmarks land there.
+  if (raw.do === 'reconcile') redirect('/admin/finance/reconcile');
+
   const supabase = createAdminClient();
-  const [{ rows, total }, accountBalances, scoutBalances, reconciliation, peopleRes, buckets, kinds] =
+  const [{ rows, total }, accountBalances, scoutBalances, reconciliation, peopleRes, buckets, kinds, months] =
     await Promise.all([
       listFinancialTransactionsAction({
         account,
@@ -111,8 +117,10 @@ export default async function FinancePage({
       getReconciliationSummaryAction(),
       supabase.from('people_active').select('id, display_name').order('display_name'),
       listBucketsAction(),
-      listTransactionKindsAction()
+      listTransactionKindsAction(),
+      bankMonths(supabase)
     ]);
+  const bank = months[0];
 
   const totalPages = Math.max(1, Math.ceil(total / FINANCE_PAGE_SIZE));
   const pageStart = total === 0 ? 0 : (page - 1) * FINANCE_PAGE_SIZE + 1;
@@ -149,6 +157,12 @@ export default async function FinancePage({
         <div className={styles.balanceCard}>
           <p className={`adminLabel ${styles.balanceLabel}`}>Checking</p>
           <p className={styles.balanceValue}>${accountBalances.checking.toFixed(2)}</p>
+          {bank && (
+            <p className={styles.balanceSubtext}>
+              {monthName(bank.month)} bank: <Link href={`/admin/finance/reconcile/${bank.month}`}>{bank.label.replace(/^[A-Z]/, (c) => c.toLowerCase())}</Link>
+              {bank.unexplained !== null && Math.round(bank.unexplained * 100) !== 0 && `, ${money(Math.abs(bank.unexplained))} unexplained`}
+            </p>
+          )}
         </div>
         <div className={styles.balanceCard}>
           <p className={`adminLabel ${styles.balanceLabel}`}>Savings</p>

@@ -10,6 +10,7 @@ import { requireAnyOf } from '@/lib/require-capability';
 import { createAdminClient } from '@/lib/supabase/server';
 import { fetchAllRows } from '@/lib/supabase/paginate';
 import { centralToday } from '@/lib/dates';
+import { bankMonths } from '@/lib/bank-recon-data';
 import {
   runLedgerAudit,
   type AuditFinding,
@@ -55,11 +56,12 @@ export async function runLedgerAuditAction(): Promise<LedgerAuditResult> {
   await requireAnyOf(['finance.manage', 'finance.view']);
   const supabase = createAdminClient();
 
-  const [rows, totalsRes, reconRes, reimbRes] = await Promise.all([
+  const [rows, totalsRes, reconRes, reimbRes, months] = await Promise.all([
     loadAllTransactions(),
     supabase.rpc('finance_audit_totals'),
     supabase.from('account_reconciliations').select('id, account, as_of, statement_balance, computed_balance, created_at'),
-    supabase.from('reimbursement_requests').select('id, amount, status')
+    supabase.from('reimbursement_requests').select('id, amount, status'),
+    bankMonths(supabase)
   ]);
   if (totalsRes.error) throw new Error(`finance_audit_totals: ${totalsRes.error.message}`);
   if (reconRes.error) throw new Error(reconRes.error.message);
@@ -78,7 +80,7 @@ export async function runLedgerAuditAction(): Promise<LedgerAuditResult> {
   }));
   const reimbursements = ((reimbRes.data ?? []) as AuditReimbursement[]).map((r) => ({ ...r, amount: Number(r.amount) }));
 
-  const findings = runLedgerAudit({ rows, sqlTotals, reconciliations, reimbursements, today: centralToday() });
+  const findings = runLedgerAudit({ rows, sqlTotals, reconciliations, reimbursements, bankMonths: months, today: centralToday() });
 
   const wanted = new Set(findings.flatMap((f) => f.txnIds));
   const summaries: Record<number, AuditRowSummary> = {};

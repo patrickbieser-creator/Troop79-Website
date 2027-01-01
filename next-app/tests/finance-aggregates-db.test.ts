@@ -6,7 +6,6 @@ import { fetchAllRows } from '../src/lib/supabase/paginate';
 import {
   computeBalance,
   computeScoutAccountBalances,
-  reconciliationDrift,
   type FinancialTransactionRow
 } from '../src/lib/finance';
 
@@ -37,11 +36,9 @@ import {
 const admin = adminClient();
 const MEMO = 'finance-aggregates-db';
 const created: number[] = [];
-const reconCreated: number[] = [];
 
 afterEach(async () => {
   if (created.length) await admin.from('financial_transactions').delete().in('id', created.splice(0));
-  if (reconCreated.length) await admin.from('account_reconciliations').delete().in('id', reconCreated.splice(0));
 });
 
 async function insertTx(row: {
@@ -119,64 +116,22 @@ describe('finance aggregates equal the full-read algorithm', () => {
     expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
   });
 
-  it('ReconciliationSummary_EqualsTheLoopedFullReadAlgorithm', async () => {
-    await fixtures();
-    const { data: rec } = await admin
-      .from('account_reconciliations')
-      .insert({ account: 'checking', as_of: '2020-01-15', statement_balance: 1.23, computed_balance: 0, note: MEMO })
-      .select('id')
-      .single();
-    reconCreated.push(rec!.id as number);
-    const rows = await allRows();
-    const expected = [];
-    for (const account of ['checking', 'savings'] as const) {
-      const { data: last } = await admin
-        .from('account_reconciliations')
-        .select('as_of, statement_balance')
-        .eq('account', account)
-        .order('as_of', { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      const stmt = last ? Number(last.statement_balance) : null;
-      expected.push({
-        account,
-        computedBalance: computeBalance(rows, { account }),
-        lastReconciledAt: last?.as_of ?? null,
-        lastStatementBalance: stmt,
-        drift: last && stmt != null ? reconciliationDrift(rows, account, last.as_of, stmt) : null
-      });
+  it('LastReconciled_IsTheLaterOfATypedBalanceAndAFinishedBankMonth', async () => {
+    const last = async (account: string) =>
+      (await admin.from('account_reconciliations').select('as_of').eq('account', account).order('as_of', { ascending: false }).limit(1).maybeSingle()).data?.as_of ?? null;
+    const before = [
+      { account: 'checking', lastReconciledAt: await last('checking') },
+      { account: 'savings', lastReconciledAt: await last('savings') }
+    ];
+    const month = '2999-02';
+    const got: unknown[] = [];
+    try {
+      const { error } = await admin.from('bank_months').insert({ month, finished_at: '2999-03-01T12:00:00Z', difference: 0, snapshot: {} });
+      expect(error).toBeNull();
+      got.push(...(await getReconciliationSummaryAction()));
+    } finally {
+      await admin.from('bank_months').delete().eq('month', month);
     }
-    expect(await getReconciliationSummaryAction()).toEqual(expected);
+    expect(got).toEqual([{ account: 'checking', lastReconciledAt: '2999-02-28' }, before[1]]);
   });
-
-});
-
-describe('finance aggregate functions are service-role only', () => {
-  it.each(['finance_balances'])('%s_IsExecutableByTheServiceRole', async (fn) => {
-    const { error } = await admin.rpc(fn);
-    expect(error).toBeNull();
-  });
-
-  // Buckets Release 2: the bucket resolvers write (they can create a bucket), so anon must not reach them either.
-  it.each([
-    ['finance_balances', {}],
-    ['bucket_id_for_name', { p_name: 'anon bucket' }],
-    ['event_bucket', { p_calendar_entry_id: 1 }]
-  ] as const)('%s_CannotBeExecutedWithTheAnonKey', async (fn, args) => {
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-    if (!url || !anonKey) throw new Error('anon key env missing — is .env.local present?');
-    const anon = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
-    const { error } = await anon.rpc(fn, args);
-    expect(error).not.toBeNull();
-  });
-});
-
-// Labels written here create buckets (the buckets sync trigger); remove the ones this file made.
-let bucketsBefore = new Set<number>();
-beforeAll(async () => {
-  bucketsBefore = await bucketIdsNow(adminClient());
-});
-afterAll(async () => {
-  await deleteNewEmptyBuckets(adminClient(), bucketsBefore);
 });

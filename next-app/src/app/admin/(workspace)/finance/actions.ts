@@ -27,6 +27,7 @@ import { moneyScope } from '@/lib/event-money-scope';
 import { bucketNameOf } from '@/lib/buckets';
 import { signedReceiptMediaUrl } from '@/lib/receipt-media';
 import { centralToday } from '@/lib/dates';
+import { lastDayOf } from '@/lib/bank-recon-month';
 import { recordAudit } from '@/lib/audit';
 import { cardCheckoutLive, cardDeps } from '@/lib/wreaths/stripe-client';
 import { refundEventCardPayment } from '@/lib/event-pay/card';
@@ -1291,95 +1292,25 @@ export async function getEventMoneyAction(signupId: number): Promise<EventMoneyD
 
 export interface ReconciliationSummaryRow {
   account: 'checking' | 'savings';
-  computedBalance: number;
   lastReconciledAt: string | null;
-  lastStatementBalance: number | null;
-  drift: number | null; // ledger through the statement date - lastStatementBalance, null if never reconciled
 }
 
-/** Per-account computed balance vs. the most recent reconciliation snapshot.
- *  The proportionate substitute for double-entry (Plans/Troop-Finances.md):
- *  this is what surfaces drift for a treasurer to investigate, not a
- *  constraint that blocks anything. */
+/** The last day each account was reconciled through: a finished bank month (checking), or one of the hand-typed balances
+ *  the old Monthly reconciliation dialog saved. The edit dialog warns before a change that reaches behind it. */
 export async function getReconciliationSummaryAction(): Promise<ReconciliationSummaryRow[]> {
   await requireAnyOf(['finance.manage', 'finance.view']);
   const supabase = createAdminClient();
-
-  const accounts = ['checking', 'savings'] as const;
-  // Both accounts' latest reconciliation and the all-time balances, in parallel — then one
-  // as-of-date aggregate per reconciled account (Postgres does the summing; no row reads).
-  const [groups, lasts] = await Promise.all([
-    loadBalanceGroups(supabase),
-    Promise.all(
-      accounts.map(async (account) => {
-        const { data } = await supabase
-          .from('account_reconciliations')
-          .select('as_of, statement_balance')
-          .eq('account', account)
-          .order('as_of', { ascending: false })
-          .limit(1)
-          .maybeSingle();
-        return data;
-      })
-    )
+  const typed = (account: string) => supabase.from('account_reconciliations').select('as_of').eq('account', account).order('as_of', { ascending: false }).limit(1).maybeSingle();
+  const [checking, savings, bank] = await Promise.all([
+    typed('checking'),
+    typed('savings'),
+    supabase.from('bank_months').select('month').not('finished_at', 'is', null).order('month', { ascending: false }).limit(1).maybeSingle()
   ]);
-  const throughStatement = await Promise.all(
-    lasts.map((last) => (last ? loadBalanceGroups(supabase, last.as_of) : Promise.resolve(null)))
-  );
-
-  return accounts.map((account, i) => {
-    const last = lasts[i];
-    const lastStatementBalance = last ? Number(last.statement_balance) : null;
-    const through = throughStatement[i];
-    return {
-      account,
-      computedBalance: accountBalance(groups, account),
-      lastReconciledAt: last?.as_of ?? null,
-      lastStatementBalance,
-      // As of the statement's own date — rows entered since aren't drift.
-      drift:
-        last && lastStatementBalance != null && through
-          ? (Math.round(accountBalance(through, account) * 100) - Math.round(lastStatementBalance * 100)) / 100
-          : null
-    };
-  });
-}
-
-export interface AddReconciliationInput {
-  account: 'checking' | 'savings';
-  asOf: string; // YYYY-MM-DD
-  statementBalance: number;
-  note: string | null;
-}
-
-export async function addReconciliationAction(input: AddReconciliationInput): Promise<Result> {
-  const actor = await requireCapability('finance.manage');
-  const supabase = createAdminClient();
-
-  const rows = await fetchAllRows<FinancialTransactionRow>((from, to) =>
-    supabase
-      .from('financial_transactions')
-      .select('account, amount, person_id, voided_at')
-      .eq('account', input.account)
-      .range(from, to)
-  );
-  const computedBalance = computeBalance(rows, { account: input.account });
-
-  const { error } = await supabase.from('account_reconciliations').upsert(
-    {
-      account: input.account,
-      as_of: input.asOf,
-      statement_balance: input.statementBalance,
-      computed_balance: computedBalance,
-      note: input.note,
-      reconciled_by_person_id: actor.personId
-    },
-    { onConflict: 'account,as_of' }
-  );
-  if (error) return { ok: false, error: error.message };
-
-  revalidateFinance();
-  return { ok: true };
+  const days = [checking.data?.as_of as string | undefined, bank.data ? lastDayOf(bank.data.month) : undefined].filter((d) => d !== undefined).sort();
+  return [
+    { account: 'checking', lastReconciledAt: days.at(-1) ?? null },
+    { account: 'savings', lastReconciledAt: savings.data?.as_of ?? null }
+  ];
 }
 
 /** Full ledger, unpaginated, for the treasurer's CSV backup export

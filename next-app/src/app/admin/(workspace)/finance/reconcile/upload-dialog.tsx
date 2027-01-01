@@ -4,7 +4,7 @@
  * Upload bank files (Plans/Bank-Reconciliation.md, "Upload"): choose Ally's CSVs, check what was read, say what each
  * balance was, save. Nothing is written before Save and compare, and the server reads the files again when it saves.
  */
-import { useId, useRef, useState, useTransition, type DragEvent } from 'react';
+import { startTransition, useId, useRef, useState, useTransition, type DragEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import type { AllyAccount } from '@/lib/bank-ally';
 import { accountName, BANK_ACCOUNTS, lastDayOf, money, monthName } from '@/lib/bank-recon-month';
@@ -62,10 +62,13 @@ function UploadDialog({ onClose }: { onClose: () => void }) {
       try {
         const res = await previewUploadAction(form(list));
         if (!res.ok) return setError(res.error);
-        setFiles(list);
-        setPreview(res);
-        setDrafts(res.files.map((f) => ({ account: f.account, through: res.today, balance: '', start: '' })));
-        setTried(false);
+        // In the transition, so the next step doesn't open with its buttons still off.
+        startTransition(() => {
+          setFiles(list);
+          setPreview(res);
+          setDrafts(res.files.map((f) => ({ account: f.account, through: res.today, balance: '', start: '' })));
+          setTried(false);
+        });
         requestAnimationFrame(() => body.current?.focus());
       } catch {
         setError(LOST);

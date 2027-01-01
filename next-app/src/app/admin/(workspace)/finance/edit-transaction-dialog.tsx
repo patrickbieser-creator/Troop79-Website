@@ -33,6 +33,7 @@ import { Dialog, DialogHeader, DialogBody } from '../_components/dialog';
 import { BucketPicker } from '../_components/bucket-picker';
 import { createBucketAction } from './bucket-actions';
 import type { Bucket } from '@/lib/buckets';
+import { fmtDate } from '@/lib/format-date';
 import styles from './finance.module.css';
 import { DatePickerField } from '../_components/date-picker-field';
 
@@ -164,7 +165,7 @@ function EditTransactionForm({
     <form className={styles.formGrid} onSubmit={submit}>
       {staleWarning && (
         <p className={`${styles.formGridWide} ${styles.staleWarnNote}`}>
-          Reconciled on {lastReconciled} — saving will drift that reconciliation. Consider redoing it after.
+          Reconciled through {fmtDate(lastReconciled)}. Changing the date, account or amount will flag that month.
         </p>
       )}
       <label className="adminLabel">

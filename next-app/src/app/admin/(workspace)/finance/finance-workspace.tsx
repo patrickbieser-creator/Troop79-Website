@@ -2,18 +2,17 @@
 
 /**
  * Treasurer write surface (Plans/Troop-Finances.md Phase 2): record a
- * transaction, transfer between checking/savings, reconcile against a bank
- * statement, and void mistakes — plus the ledger table itself (void buttons
+ * transaction, transfer between checking/savings, and void mistakes — plus the ledger table itself (void buttons
  * live on each row). Everything here is a no-op UI shell for a
  * finance.view-only actor; canManage gates every write affordance, and the
  * server actions re-check the capability regardless (this hiding a button
  * is convenience, not the security boundary).
  *
- * The four write surfaces (Record, Transfer, Reconciliation, Manage Kinds)
+ * The write surfaces (Record, Transfer, Manage Kinds)
  * live behind ONE "Actions" pull-down at the top (Patrick, 2026-08-20:
  * "too many buttons if we keep adding functionality") rather than their own
- * button/section each — picking one opens it in a shared modal. Adding a
- * fifth surface later means one more <option>, not one more permanent
+ * button/section each — picking one opens it in a shared modal. Adding
+ * another surface later means one more <option>, not one more permanent
  * on-page control.
  */
 
@@ -42,7 +41,6 @@ import {
   bulkReassignAction,
   createTransactionKindAction,
   addTransferAction,
-  addReconciliationAction,
   type LedgerRow,
   type LedgerSortKey,
   type ReconciliationSummaryRow
@@ -54,7 +52,6 @@ import { KindManager } from './kind-manager';
 import { ActionsMenu } from '../_components/actions-menu';
 import { Dialog, DialogHeader, DialogBody, DialogActions } from '../_components/dialog';
 import styles from './finance.module.css';
-import { fmtDate } from '@/lib/format-date';
 
 import { centralToday } from '@/lib/dates';
 import { DatePickerField } from '../_components/date-picker-field';
@@ -74,7 +71,6 @@ function dropDoParam() {
 const MODAL_TITLES: Record<FinanceModal, string> = {
   record: 'Record a transaction',
   transfer: 'Transfer between checking and savings',
-  reconcile: 'Monthly reconciliation',
   kinds: 'Manage Kinds'
 };
 
@@ -147,7 +143,7 @@ export function FinanceWorkspace({
   const [editingRow, setEditingRow] = useState<LedgerRow | null>(null);
   const router = useRouter();
 
-  // The single Actions modal (Record/Transfer/Reconcile/Manage Kinds) —
+  // The single Actions modal (Record/Transfer/Manage Kinds) —
   // same imperative <dialog> sync pattern as edit-transaction-dialog.tsx's
   // own useEffect: no setState-in-effect, just mirroring `activeModal` onto
   // the DOM element's real open/closed state.
@@ -285,7 +281,6 @@ export function FinanceWorkspace({
             options={[
               { value: 'record', label: 'Record a transaction' },
               { value: 'transfer', label: 'Transfer between accounts' },
-              { value: 'reconcile', label: 'Monthly reconciliation' },
               { value: 'kinds', label: 'Manage Kinds' },
               { value: 'nav:/admin/finance/export', label: 'Export CSV (backup)' }
             ]}
@@ -338,23 +333,6 @@ export function FinanceWorkspace({
                     setError(null);
                     const res = await addTransferAction(input);
                     if (!res.ok) setError(res.error ?? 'Could not record transfer.');
-                    else {
-                      setActiveModal(null);
-                      router.refresh();
-                    }
-                  })
-                }
-              />
-            )}
-            {activeModal === 'reconcile' && (
-              <ReconciliationPanel
-                summary={reconciliation}
-                pending={pending}
-                onSubmit={(input) =>
-                  start(async () => {
-                    setError(null);
-                    const res = await addReconciliationAction(input);
-                    if (!res.ok) setError(res.error ?? 'Could not save reconciliation.');
                     else {
                       setActiveModal(null);
                       router.refresh();
@@ -837,88 +815,6 @@ function TransferForm({
         </label>
         <Button variant="secondary" type="submit" disabled={pending || fromAccount === toAccount}>
           Record transfer
-        </Button>
-      </form>
-    </>
-  );
-}
-
-function ReconciliationPanel({
-  summary,
-  pending,
-  onSubmit
-}: {
-  summary: ReconciliationSummaryRow[];
-  pending: boolean;
-  onSubmit: (input: {
-    account: 'checking' | 'savings';
-    asOf: string;
-    statementBalance: number;
-    note: string | null;
-  }) => void;
-}) {
-  const [account, setAccount] = useState<'checking' | 'savings'>('checking');
-  const [asOf, setAsOf] = useState(TODAY());
-  const [statementText, setStatementText] = useState('');
-  const [note, setNote] = useState('');
-
-  const submit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const statementBalance = Number(statementText);
-    if (!Number.isFinite(statementBalance)) return;
-    onSubmit({ account, asOf, statementBalance, note: note.trim() || null });
-    setStatementText('');
-    setNote('');
-  };
-
-  return (
-    <>
-      <ul className={styles.reconList}>
-        {summary.map((s) => (
-          <li key={s.account}>
-            <strong>{s.account}</strong>: computed ${s.computedBalance.toFixed(2)}
-            {s.lastReconciledAt ? (
-              <>
-                {' '}
-                — last reconciled {fmtDate(s.lastReconciledAt)} at ${s.lastStatementBalance?.toFixed(2)}
-                {s.drift != null && Math.abs(s.drift) > 0.01 && (
-                  <span className={styles.driftWarn}> (drift ${s.drift.toFixed(2)})</span>
-                )}
-              </>
-            ) : (
-              ' — never reconciled'
-            )}
-          </li>
-        ))}
-      </ul>
-      <form className={styles.formGrid} onSubmit={submit}>
-        <label className="adminLabel">
-          Account
-          <select value={account} onChange={(e) => setAccount(e.target.value as 'checking' | 'savings')}>
-            <option value="checking">Checking</option>
-            <option value="savings">Savings</option>
-          </select>
-        </label>
-        <label className="adminLabel">
-          As of
-          <DatePickerField required value={asOf} onChange={setAsOf} />
-        </label>
-        <label className="adminLabel">
-          Statement balance
-          <input
-            type="number"
-            required
-            step="0.01"
-            value={statementText}
-            onChange={(e) => setStatementText(e.target.value)}
-          />
-        </label>
-        <label className={`adminLabel ${styles.formGridWide}`}>
-          Note
-          <input type="text" value={note} onChange={(e) => setNote(e.target.value)} />
-        </label>
-        <Button variant="secondary" type="submit" disabled={pending}>
-          Save reconciliation
         </Button>
       </form>
     </>

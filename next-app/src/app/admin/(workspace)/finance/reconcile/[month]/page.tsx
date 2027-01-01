@@ -2,7 +2,7 @@
 import { notFound } from 'next/navigation';
 import { requireAnyOf } from '@/lib/require-capability';
 import { createAdminClient } from '@/lib/supabase/server';
-import { loadRecon, settleRecon } from '@/lib/bank-recon-data';
+import { settleRecon, viewRecon } from '@/lib/bank-recon-data';
 import { buildMonth, monthName } from '@/lib/bank-recon-month';
 import { listBucketsAction } from '../../bucket-actions';
 import { listTransactionKindsAction } from '../../actions';
@@ -18,7 +18,7 @@ export default async function ReconcileMonthPage({ params }: { params: Promise<{
   const canManage = actor.capabilities.has('finance.manage');
   const { month } = await params;
   const sb = createAdminClient();
-  const [data, buckets, kinds] = await Promise.all([canManage ? settleRecon(sb, actor.personId) : loadRecon(sb), listBucketsAction(), listTransactionKindsAction()]);
+  const [data, buckets, kinds] = await Promise.all([canManage ? settleRecon(sb, actor.personId) : viewRecon(sb), listBucketsAction(), listTransactionKindsAction()]);
   const view = buildMonth(data, month);
   if (!view) notFound();
   return <MonthScreen key={month} view={view} canManage={canManage} buckets={buckets} kinds={kinds} />;
