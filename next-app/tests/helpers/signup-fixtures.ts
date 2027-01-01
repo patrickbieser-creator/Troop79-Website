@@ -48,7 +48,7 @@ export async function createTestEvent(
     .from('event_signups')
     .insert({
       calendar_entry_id: entry.id,
-      deadline: '2026-12-31T00:00:00Z',
+      deadline: '2099-12-31T00:00:00Z',
       capacity: opts.capacity ?? null,
       waitlist_enabled: opts.waitlistEnabled ?? false,
       audience: opts.audience ?? 'both',

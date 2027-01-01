@@ -111,7 +111,7 @@ describe('Sign-off initials — add', () => {
     expect((await admin.from('library_superusers').insert({ leader_code: 'ZQA' })).error).toBeNull();
     await scoutWithEntries(['2019-06-01'], 'ZQA');
     await setInitialsRetired(old, true);
-    const year = new Date().getFullYear();
+    const year = new Date().getUTCFullYear(); // The database's clock is UTC.
     const fresh = await person('Bea');
     expect(await addInitials(fresh, 'ZQA')).toEqual({ ok: true });
     expect({
