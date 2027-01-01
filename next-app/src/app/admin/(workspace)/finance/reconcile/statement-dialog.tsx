@@ -43,8 +43,8 @@ export function StatementDialog({ month: first, onClose }: { month: string; onCl
       <DialogBody>
         <p ref={heading} tabIndex={-1} className={styles.sr} aria-live="polite">{monthName(month)}</p>
         <div className={styles.paperNav}>
-          {shown?.previous ? <Button size="sm" onClick={() => go(shown.previous!)}>← {monthName(shown.previous)}</Button> : <span />}
-          {shown?.next && <Button size="sm" onClick={() => go(shown.next!)}>{monthName(shown.next)} →</Button>}
+          {shown?.previous ? <Button onClick={() => go(shown.previous!)}>← {monthName(shown.previous)}</Button> : <span />}
+          {shown?.next && <Button onClick={() => go(shown.next!)}>{monthName(shown.next)} →</Button>}
         </div>
         {failed ? <Notice>That statement didn’t load. Close this and try again.</Notice> : !acct ? <p>Loading…</p> : (
           <>
@@ -88,7 +88,7 @@ export function StatementDialog({ month: first, onClose }: { month: string; onCl
           </>
         )}
       </DialogBody>
-      <DialogActions><Button onClick={onClose}>Close</Button></DialogActions>
+      <div className={styles.stickyFoot}><DialogActions><Button onClick={onClose}>Close</Button></DialogActions></div>
     </Modal>
   );
 }

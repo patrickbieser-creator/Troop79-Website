@@ -4,7 +4,7 @@
  * Upload bank files (Plans/Bank-Reconciliation.md, "Upload"): choose Ally's CSVs, check what was read, say what each
  * balance was, save. Nothing is written before Save and compare, and the server reads the files again when it saves.
  */
-import { startTransition, useId, useRef, useState, useTransition, type DragEvent } from 'react';
+import { startTransition, useEffect, useId, useRef, useState, useTransition, type DragEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import type { AllyAccount } from '@/lib/bank-ally';
 import { accountName, BANK_ACCOUNTS, lastDayOf, money, monthName } from '@/lib/bank-recon-month';
@@ -49,6 +49,13 @@ function UploadDialog({ onClose }: { onClose: () => void }) {
   const [tried, setTried] = useState(false);
   const [over, setOver] = useState(false);
   const [busy, startBusy] = useTransition();
+  // A button that goes off while saving loses focus; after an error it gets it back.
+  const pressed = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (busy || !error) return;
+    pressed.current?.focus();
+    pressed.current = null;
+  }, [busy, error]);
 
   const form = (list: File[]) => {
     const f = new FormData();
@@ -58,6 +65,7 @@ function UploadDialog({ onClose }: { onClose: () => void }) {
   function choose(list: File[]) {
     if (list.length === 0 || busy) return;
     setError(null);
+    pressed.current = document.activeElement as HTMLElement | null;
     startBusy(async () => {
       try {
         const res = await previewUploadAction(form(list));
@@ -107,6 +115,7 @@ function UploadDialog({ onClose }: { onClose: () => void }) {
     const choices: UploadChoice[] = drafts.map((d) => ({ account: d.account!, runsThrough: d.through, endBalance: parseMoney(d.balance)!, startBalance: d.start.trim() ? parseMoney(d.start) : null }));
     f.append('choices', JSON.stringify(choices));
     setError(null);
+    pressed.current = document.activeElement as HTMLElement | null;
     startBusy(async () => {
       try {
         const res = await saveUploadAction(f);
@@ -158,20 +167,20 @@ function UploadDialog({ onClose }: { onClose: () => void }) {
                     {f.account ? <strong>{name}</strong> : (
                       <label className="adminLabel">
                         Which account is this?
-                        <select id={aId} value={d.account ?? ''} aria-invalid={!!problem(aId)} onChange={(e) => set(i, { account: (e.target.value || null) as AllyAccount | null })}>
+                        <select id={aId} value={d.account ?? ''} aria-invalid={!!problem(aId)} aria-describedby={problem(aId) ? `${aId}x` : undefined} onChange={(e) => set(i, { account: (e.target.value || null) as AllyAccount | null })}>
                           <option value="">Choose an account</option>
                           {BANK_ACCOUNTS.map((a) => <option key={a.key} value={a.key}>{a.name}</option>)}
                         </select>
                       </label>
                     )}
-                    {problem(aId) && <span className={styles.bad}>{problem(aId)}</span>}
+                    {problem(aId) && <span id={`${aId}x`} className={styles.bad}>{problem(aId)}</span>}
                     <div>{f.name}</div>
                     <div>{fmtDate(f.first)} to {fmtDate(f.last)}</div>
                   </div>
                   <div>
                     <label className="adminLabel" htmlFor={tId}>File runs through</label>
-                    <DatePickerField id={tId} value={d.through} max={preview.today} onChange={(v) => set(i, { through: v })} />
-                    {problem(tId) && <span className={styles.bad}>{problem(tId)}</span>}
+                    <DatePickerField id={tId} value={d.through} max={preview.today} aria-invalid={!!problem(tId)} aria-describedby={problem(tId) ? `${tId}x` : undefined} onChange={(v) => set(i, { through: v })} />
+                    {problem(tId) && <span id={`${tId}x`} className={styles.bad}>{problem(tId)}</span>}
                   </div>
                 </div>
                 <p>
@@ -184,9 +193,9 @@ function UploadDialog({ onClose }: { onClose: () => void }) {
                 </p>
                 <label className="adminLabel">
                   {name} balance on that day
-                  <input id={bId} type="text" inputMode="decimal" autoComplete="off" value={d.balance} aria-invalid={!!problem(bId)} onChange={(e) => set(i, { balance: e.target.value })} />
+                  <input id={bId} type="text" inputMode="decimal" autoComplete="off" value={d.balance} aria-invalid={!!problem(bId)} aria-describedby={problem(bId) ? `${bId}x` : undefined} onChange={(e) => set(i, { balance: e.target.value })} />
                 </label>
-                {problem(bId) && <span className={styles.bad}>{problem(bId)}</span>}
+                {problem(bId) && <span id={`${bId}x`} className={styles.bad}>{problem(bId)}</span>}
                 {askStart && (
                   <div className={styles.startAsk}>
                     <p>
@@ -195,9 +204,9 @@ function UploadDialog({ onClose }: { onClose: () => void }) {
                     </p>
                     <label className="adminLabel">
                       {name} balance before {fmtDate(f.first)}
-                      <input id={sId} type="text" inputMode="decimal" autoComplete="off" placeholder="0.00" value={d.start} aria-invalid={!!problem(sId)} onChange={(e) => set(i, { start: e.target.value })} />
+                      <input id={sId} type="text" inputMode="decimal" autoComplete="off" placeholder="0.00" value={d.start} aria-invalid={!!problem(sId)} aria-describedby={problem(sId) ? `${sId}x` : undefined} onChange={(e) => set(i, { start: e.target.value })} />
                     </label>
-                    {problem(sId) && <span className={styles.bad}>{problem(sId)}</span>}
+                    {problem(sId) && <span id={`${sId}x`} className={styles.bad}>{problem(sId)}</span>}
                   </div>
                 )}
               </section>

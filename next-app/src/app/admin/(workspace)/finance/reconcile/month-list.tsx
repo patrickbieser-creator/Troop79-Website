@@ -53,7 +53,7 @@ export function MonthList({ rows, canManage }: { rows: ListRow[]; canManage: boo
                 </td>
                 <td className={styles.num}>
                   {r.status !== 'none' && (
-                    <Button variant="quiet" size="sm" aria-label={`View ${monthName(r.month)} statement`} onClick={() => setStatement(r.month)}>View statement</Button>
+                    <Button variant="quiet" aria-label={`View ${monthName(r.month)} statement`} onClick={() => setStatement(r.month)}>View statement</Button>
                   )}
                 </td>
               </tr>

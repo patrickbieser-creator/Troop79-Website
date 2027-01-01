@@ -185,6 +185,7 @@ export const UNLISTED: Readonly<Record<string, string>> = {
   '/admin/rosters/[id]/assignments': 'detail: an event roster’s assignments',
   '/admin/rosters/[id]/money': 'detail: an event roster’s money',
   '/admin/rosters/[id]/snapshot': 'detail: an event roster’s print snapshot',
+  '/admin/finance/reconcile/[month]': 'detail: one month, opened from Bank reconciliation',
   '/admin/library/menu-monster/recipes/[recipeId]': 'detail: one recipe, opened from Menu Monster',
   '/admin/news/articles': 'redirect to /admin/posts (Posts, Phase 4a)',
   '/admin/news/articles/[id]': 'redirect to the one post editor (Posts, Phase 4e)',

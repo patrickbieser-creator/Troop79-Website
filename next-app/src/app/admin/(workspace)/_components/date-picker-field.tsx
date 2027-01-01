@@ -88,6 +88,8 @@ export interface DatePickerFieldProps {
   /** Id of an element describing this field — /profile uses it to announce
    *  "awaiting review, record still says X" after the field's name. */
   'aria-describedby'?: string;
+  /** The form found a problem with this value (an empty or out-of-range date); describe it with aria-describedby. */
+  'aria-invalid'?: boolean;
   /**
    * Submit the ISO value under this name via a hidden input. The visible field
    * holds a FORMATTED date ('Aug 14, 2026'), so it can never be the submitted
@@ -116,7 +118,8 @@ export function DatePickerField({
   required,
   max,
   'aria-label': ariaLabel,
-  'aria-describedby': describedBy
+  'aria-describedby': describedBy,
+  'aria-invalid': flagged
 }: DatePickerFieldProps) {
   const [open, setOpen] = useState(false);
   const [text, setText] = useState(() => formatDisplay(value));
@@ -406,7 +409,7 @@ export function DatePickerField({
           }
         }}
         role="combobox"
-        aria-invalid={invalid || undefined}
+        aria-invalid={invalid || flagged || undefined}
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={open ? dialogId : undefined}

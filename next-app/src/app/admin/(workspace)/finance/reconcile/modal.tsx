@@ -1,6 +1,6 @@
 'use client';
 
-/** A shared Dialog that is open for as long as it's rendered. The browser puts focus back on whatever opened it. */
+/** A shared Dialog that is open for as long as it's rendered. However it closes, focus goes back to whatever opened it. */
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Dialog, DialogHeader } from '../../_components/dialog';
 import styles from './reconcile.module.css';
@@ -16,9 +16,15 @@ export function Modal({ title, sub, danger, wide, busy = false, onClose, childre
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
   useEffect(() => {
     const el = ref.current;
-    if (el && !el.open) el.showModal();
+    if (el && !el.open) {
+      opener.current = document.activeElement as HTMLElement | null;
+      el.showModal();
+    }
+    // Cancel and Close take the dialog off the page without closing it, so the browser doesn't do this itself.
+    return () => { if (document.activeElement === document.body) opener.current?.focus(); };
   }, []);
   return (
     <Dialog

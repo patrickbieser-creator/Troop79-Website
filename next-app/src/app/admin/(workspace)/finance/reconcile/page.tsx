@@ -11,6 +11,7 @@ import { buildList } from '@/lib/bank-recon-month';
 import { PageTitle } from '../../_components/page-title';
 import { MonthList } from './month-list';
 import { UploadButton } from './upload-dialog';
+import styles from './reconcile.module.css';
 
 export const metadata = {
   title: 'Bank reconciliation — Troop 79'
@@ -25,7 +26,7 @@ export default async function ReconcilePage() {
   return (
     <>
       <PageTitle back={null} title="Bank reconciliation" sub="Compare each month’s bank transactions with the ledger and sort out what doesn’t agree.">
-        {canManage && rows.length > 0 && <UploadButton />}
+        {canManage && rows.length > 0 && <span className={styles.tap}><UploadButton /></span>}
       </PageTitle>
       <MonthList rows={rows} canManage={canManage} />
     </>

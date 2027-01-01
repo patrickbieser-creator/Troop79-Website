@@ -62,7 +62,7 @@ interface Pick {
   disabled: boolean;
 }
 
-function Lines({ list, side, against, pick, extra }: { list: (DataBank | DataLedger)[]; side: 'bank' | 'ledger'; against?: number; pick?: Pick; extra?: ReactNode }) {
+function Lines({ list, side, against, pick, extra, monthFrom }: { list: (DataBank | DataLedger)[]; side: 'bank' | 'ledger'; against?: number; pick?: Pick; extra?: ReactNode; monthFrom?: string }) {
   return (
     <div className={styles.lines}>
       <span className={styles.sideName}>{side === 'bank' ? 'Bank' : 'Ledger'}</span>
@@ -73,11 +73,11 @@ function Lines({ list, side, against, pick, extra }: { list: (DataBank | DataLed
         const Tag = pick ? 'label' : 'div';
         return (
           <Tag key={x.id} className={pick ? `${styles.line} ${styles.linePick}` : styles.line}>
-            {pick && <input id={`pick-${side === 'bank' ? 'b' : 'l'}${x.id}`} type="checkbox" checked={pick[side].has(x.id)} disabled={pick.disabled} aria-label={`Select ${text} ${money(x.amount)}`} onChange={() => pick.toggle(side, x.id)} />}
+            {pick && <input id={`pick-${side === 'bank' ? 'b' : 'l'}${x.id}`} type="checkbox" checked={pick[side].has(x.id)} disabled={pick.disabled} aria-label={`Select ${text}, ${day(x.date)}, ${money(x.amount)}`} onChange={() => pick.toggle(side, x.id)} />}
             <span className={styles.lineDay}>{day(x.date)}</span>
             <span className={styles.lineText}>
               <span className={struck}>{text}</span>
-              <small>{l ? <>{pick ? `#${l.id}` : <EntryLink l={l} />} · {l.kindLabel}</> : accountName((x as DataBank).account)}{i === list.length - 1 && extra}</small>
+              <small>{l ? <>{pick ? `#${l.id}` : <EntryLink l={l} />} · {l.kindLabel}{monthFrom && l.date < monthFrom ? ' · carried from an earlier month' : ''}</> : accountName((x as DataBank).account)}{i === list.length - 1 && extra}</small>
             </span>
             <span className={`${styles.lineAmount} ${struck ?? ''}`}><Amount n={x.amount} against={list.length === 1 ? against : undefined} /></span>
           </Tag>
@@ -95,7 +95,7 @@ export function DiffRow({ row: r, pick, missing, finished = false, busy, onUnmat
   const [sign, words] = SIGN[r.type];
   const pairOff = r.type === 'amount' || r.type === 'changed';
   const both = r.bank.length > 0 && r.ledger.length > 0;
-  const unmatch = onUnmatch && <>{' '}<Button variant="quiet" size="sm" disabled={busy} aria-label={`Unmatch ${r.bank[0].description} ${money(r.bank[0].amount)}`} onClick={onUnmatch}>Unmatch</Button></>;
+  const unmatch = onUnmatch && <>{' '}<span className={styles.tap}><Button variant="quiet" disabled={busy} aria-label={`Unmatch ${r.bank[0].description}, ${day(r.bank[0].date)}, ${money(r.bank[0].amount)}`} onClick={onUnmatch}>Unmatch</Button></span></>;
   const tone = pick ? '' : ['amount', 'changed', 'bank', 'ledger'].includes(r.type) ? styles.toneBad : ['half', 'waiting'].includes(r.type) ? styles.toneWait : r.fix && !finished ? styles.toneFixed : '';
   return (
     <section id={`row-${r.key}`} tabIndex={-1} className={`${styles.block} ${tone}`}>
@@ -103,7 +103,7 @@ export function DiffRow({ row: r, pick, missing, finished = false, busy, onUnmat
         {r.bank.length ? <Lines list={r.bank} side="bank" pick={pick} against={pairOff && r.ledger.length === 1 ? r.ledger[0].amount : undefined} />
           : <Blank side="Bank">{r.type === 'void' ? 'Voided' : r.type === 'waiting' ? 'Waiting for the bank' : r.type === 'match' ? 'Cancels out in the ledger' : 'Not at the bank'}</Blank>}
         <div className={both ? styles.mid : `${styles.mid} ${styles.midOne}`}><span aria-hidden="true">{sign}</span><span className={styles.midWords}>{words}</span></div>
-        {r.ledger.length ? <Lines list={r.ledger} side="ledger" pick={pick} against={pairOff && r.bank.length ? sum(r.bank) : undefined} extra={r.type === 'match' ? unmatch : undefined} />
+        {r.ledger.length ? <Lines list={r.ledger} side="ledger" pick={pick} against={pairOff && r.bank.length ? sum(r.bank) : undefined} extra={r.type === 'match' ? unmatch : undefined} monthFrom={r.type === 'match' && r.bank.length ? `${r.bank[0].date.slice(0, 7)}-01` : undefined} />
           : <Blank side="Ledger">{r.type === 'move' ? <>{new Set(r.bank.map((b) => b.account)).size > 1 ? 'Moved between your accounts.' : 'They cancel out at the bank.'} Nothing to enter.{unmatch}</> : r.type === 'old' ? 'Money from the old account. Nothing to enter.' : r.type === 'half' ? `Waiting for the ${missing} file` : 'Not in the ledger'}</Blank>}
       </div>
       {children}

@@ -137,10 +137,10 @@ function Covers({ view, checked, bad, onChange, id }: { view: MonthView; checked
   return (
     <>
       <label className={styles.check}>
-        <input id={id} type="checkbox" checked={checked} aria-invalid={bad} onChange={(e) => onChange(e.target.checked)} />
+        <input id={id} type="checkbox" checked={checked} aria-invalid={bad} aria-describedby={bad ? `${id}x` : undefined} onChange={(e) => onChange(e.target.checked)} />
         Both files include everything through the end of the month
       </label>
-      {bad && <span className={styles.bad} role="alert">Confirm this, or upload a later file first.</span>}
+      {bad && <span id={`${id}x`} className={styles.bad} role="alert">Confirm this, or upload a later file first.</span>}
     </>
   );
 }
@@ -193,9 +193,9 @@ function CloseDialog({ view, busy, error, onClose, onFinish }: Props) {
         <p><strong>{money(Math.abs(view.unexplained ?? 0))}</strong> will stay unexplained. No balancing entry is added to the ledger.</p>
         <label className="adminLabel">
           Why are you closing it?
-          <textarea id={id} rows={3} maxLength={1000} value={reason} aria-invalid={badReason} onChange={(e) => setReason(e.target.value)} />
+          <textarea id={id} rows={3} maxLength={1000} value={reason} aria-invalid={badReason} aria-describedby={badReason ? `${id}x` : undefined} onChange={(e) => setReason(e.target.value)} />
         </label>
-        {badReason && <span className={styles.bad} role="alert">Say why, so the next treasurer knows.</span>}
+        {badReason && <span id={`${id}x`} className={styles.bad} role="alert">Say why, so the next treasurer knows.</span>}
         <Covers view={view} id={`${id}c`} checked={covers} bad={tried && !covers} onChange={setCovers} />
       </DialogBody>
       <Foot busy={busy} onClose={onClose}><Button variant="primary" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Close month'}</Button></Foot>
@@ -252,8 +252,8 @@ function EditDialog({ view, busy, error, onClose, onFix }: Props) {
   const box = (label: string, key: string, list: string[], set: (v: string[]) => void, i: number) => (
     <div key={key}>
       <label className="adminLabel" htmlFor={key}>{label}</label>
-      <input id={key} type="text" inputMode="decimal" autoComplete="off" value={list[i]} aria-invalid={bad(list, i)} onChange={(e) => set(list.map((x, k) => (k === i ? e.target.value : x)))} />
-      {bad(list, i) && <span className={styles.bad}>Enter a dollar amount.</span>}
+      <input id={key} type="text" inputMode="decimal" autoComplete="off" value={list[i]} aria-invalid={bad(list, i)} aria-describedby={bad(list, i) ? `${key}x` : undefined} onChange={(e) => set(list.map((x, k) => (k === i ? e.target.value : x)))} />
+      {bad(list, i) && <span id={`${key}x`} className={styles.bad}>Enter a dollar amount.</span>}
     </div>
   );
   return (
@@ -312,7 +312,7 @@ function EarlierDialog({ view, busy, error, onClose, onFix }: Props) {
               <span>{fmtDate(l.date)}</span>
               <span>{l.memo ?? l.kindLabel} <small>#{l.id} · {l.kindLabel}</small></span>
               <strong>{money(l.amount)}</strong>
-              <Button size="sm" disabled={busy} aria-label={`Still on its way: ${l.memo ?? l.kindLabel}`} onClick={() => onFix({ op: 'wait', month: view.month, transactionId: l.id }, 'Waiting for the bank.')}>Still on its way</Button>
+              <Button disabled={busy} aria-label={`Still on its way: ${l.memo ?? l.kindLabel}`} onClick={() => onFix({ op: 'wait', month: view.month, transactionId: l.id }, 'Waiting for the bank.')}>Still on its way</Button>
             </li>
           ))}
         </ul>

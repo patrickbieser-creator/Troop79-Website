@@ -55,30 +55,40 @@ export function MonthScreen({ view: v, canManage, buckets, kinds }: Props) {
   const [rowError, setRowError] = useState<{ key: string; text: string } | null>(null);
   const [saving, setSaving] = useState<string | null>(null);
   const [said, setSaid] = useState('');
+  // The same words on screen, until the next thing is pressed.
+  const [shown, setShown] = useState('');
   const [dialog, setDialog] = useState<DialogState | null>(null);
   const [statement, setStatement] = useState(false);
   const [, start] = useTransition();
   const busy = saving !== null;
 
   // Focus moves once the new rows are on the page, not when the button was pressed.
-  const [wanted, setWanted] = useState<{ id: string } | null>(null);
-  const handled = useRef<{ id: string } | null>(null);
+  const [wanted, setWanted] = useState<Wanted | null>(null);
+  const handled = useRef<Wanted | null>(null);
   const focus = (id: string) => setWanted({ id });
   useEffect(() => {
     if (!wanted || busy) return;
     // Once per request, and again only if the refreshed rows took the focused element away.
     if (handled.current === wanted && document.activeElement !== document.body) return;
     handled.current = wanted;
-    (document.getElementById(wanted.id) ?? document.getElementById('sort-card') ?? document.getElementById('month-status') ?? document.getElementById('month-bar'))?.focus();
+    (wanted.el?.isConnected ? wanted.el : document.getElementById(wanted.id) ?? document.getElementById('sort-card') ?? document.getElementById('month-status') ?? document.getElementById('month-bar'))?.focus();
   }, [wanted, busy, v]);
 
   const queue = !done && mode === 'todo' && !pick;
   const index = Math.min(at, Math.max(0, todo.length - 1));
   const row = todo[index];
+  const go = (i: number) => {
+    setAt(i);
+    setRowError(null);
+    setShown('');
+    setSaid(`${i + 1} of ${todo.length}, ${nameOf(todo[i])}`);
+  };
 
   /** One change. `key` names the row (or bar) that shows Saving… and any error. */
   function run(key: string, call: () => Promise<ReconResult>, after: { say: string; focus?: string; then?: () => void }) {
+    const pressed = document.activeElement as HTMLElement | null;
     setSaving(key);
+    setShown('');
     setRowError(null);
     setWhy(null);
     start(async () => {
@@ -93,10 +103,13 @@ export function MonthScreen({ view: v, canManage, buckets, kinds }: Props) {
         setSaving(null);
         if (!res.ok) {
           setRowError({ key, text: res.error });
+          // The pressed button was off while saving, which drops focus.
+          setWanted({ id: `row-${key}`, el: pressed });
           if (/Reload the page|Someone else/.test(res.error)) router.refresh();
           return;
         }
         setSaid(after.say);
+        setShown(after.say);
         setDialog(null);
         after.then?.();
         focus(after.focus ?? 'sort-card');
@@ -171,7 +184,7 @@ export function MonthScreen({ view: v, canManage, buckets, kinds }: Props) {
   const isTransfer = cancels && new Set(pickBank.map((b) => b.account)).size > 1;
   function match() {
     const gap = Math.abs(cents(pickBank) - cents(pickLedger)) / 100;
-    if (!cancels && (!pickBank.length || !pickLedger.length)) return setWhy('Can’t match yet: choose rows on each side, or bank rows that cancel out.');
+    if (!cancels && (!pickBank.length || !pickLedger.length)) return setWhy('Can’t match yet: choose rows on each side, or bank rows that add up to $0.00.');
     if (gap !== 0) return setWhy(`Can’t match yet: the two sides differ by ${money(gap)}.`);
     const f: Fix = { op: 'link', bank: pickBank.map((b) => b.id), ledger: pickLedger.map((l) => l.id) };
     fix('pick', f, isTransfer ? 'Matched as a transfer.' : cancels ? 'Matched. They cancel out.' : 'Matched by hand.', 'sort-card', () => setPick(null));
@@ -267,7 +280,7 @@ export function MonthScreen({ view: v, canManage, buckets, kinds }: Props) {
           <div className={styles.act}>
             <p>{r.fix && r.type !== 'waiting' ? `${r.fix.summary}.` : say(r)}</p>
             {(!done || r.type === 'changed') && <RowButtons list={actionsFor(r)} busy={busy} saving={saving === r.key} lead={r.type === 'waiting' ? 'quiet' : 'secondary'} />}
-            {r.fix && canManage && !done && <Button size="sm" variant="quiet" disabled={busy} onClick={() => undo(r.key, r.fix!)}>{saving === r.key ? 'Saving…' : 'Undo'}</Button>}
+            {r.fix && canManage && !done && <Button variant="quiet" disabled={busy} onClick={() => undo(r.key, r.fix!)}>{saving === r.key ? 'Saving…' : 'Undo'}</Button>}
             {errorFor(r.key)}
           </div>
         )}
@@ -287,7 +300,7 @@ export function MonthScreen({ view: v, canManage, buckets, kinds }: Props) {
       {v.fixes.map((f) => (
         <div key={f.id} className={styles.act}>
           <p><strong>{f.title}.</strong> {f.summary}.</p>
-          {canManage && <Button size="sm" variant="quiet" disabled={busy} aria-label={`Undo: ${f.title}`} onClick={() => undo(`f${f.id}`, f)}>{saving === `f${f.id}` ? 'Saving…' : 'Undo'}</Button>}
+          {canManage && <Button variant="quiet" disabled={busy} aria-label={`Undo: ${f.title}`} onClick={() => undo(`f${f.id}`, f)}>{saving === `f${f.id}` ? 'Saving…' : 'Undo'}</Button>}
           {errorFor(`f${f.id}`)}
         </div>
       ))}
@@ -306,7 +319,7 @@ export function MonthScreen({ view: v, canManage, buckets, kinds }: Props) {
           </>
         }
       >
-        <Button onClick={() => setStatement(true)}>View statement</Button>
+        <span className={styles.tap}><Button onClick={() => setStatement(true)}>View statement</Button></span>
       </PageTitle>
       <p className={styles.sr} role="status" aria-live="polite">{said}</p>
 
@@ -320,14 +333,14 @@ export function MonthScreen({ view: v, canManage, buckets, kinds }: Props) {
       {v.missing && (
         <Notice variant="warning">
           <strong>The {v.missing} file is missing.</strong> The balances can’t be compared until both accounts are in. You can sort out rows meanwhile.
-          {canManage && <>{' '}<UploadButton variant="quiet" label={`Upload the ${v.missing} file`} /></>}
+          {canManage && <>{' '}<span className={styles.tap}><UploadButton variant="quiet" label={`Upload the ${v.missing} file`} /></span></>}
         </Notice>
       )}
       {v.short.map((a) => {
         const x = v.accounts.find((y) => y.account === a)!;
         return <Notice key={a} variant="warning"><strong>Some {a} rows may be missing.</strong> The rows add up to {money(x.addsUpTo)}, but the ending balance is {money(x.end)}. Upload the full month, or correct the balance.</Notice>;
       })}
-      {v.heldBack > 0 && <Notice variant="info">{v.heldBack} {v.heldBack === 1 ? 'row' : 'rows'} after {fmtDate(v.through)} won’t count until the other account’s file reaches that far.</Notice>}
+      {v.heldBack > 0 && <Notice variant="info">{v.heldBack} {v.heldBack === 1 ? 'row' : 'rows'} after {fmtDate(v.through)} won’t count until you upload a newer file for the other account.</Notice>}
       {v.closeReason && <Notice variant="info"><strong>Why it was closed:</strong> {v.closeReason}</Notice>}
       {v.note && <Notice variant="info"><strong>Note:</strong> {v.note}</Notice>}
       <OldAccount v={v} canManage={canManage} busy={busy} saving={saving} error={errorFor('old')}
@@ -340,7 +353,7 @@ export function MonthScreen({ view: v, canManage, buckets, kinds }: Props) {
           <dl>
             <dt>Ledger balance</dt><dd>{money(s.ledger)}</dd>
             {!zero(s.waiting) && <><dt>Waiting for the bank{s.waitingCount ? ` (${s.waitingCount})` : ''}</dt><dd>{signedMoney(-s.waiting)}</dd></>}
-            {!zero(s.early) && <><dt>At the bank already, dated later in the ledger</dt><dd>{signedMoney(s.early)}</dd></>}
+            {!zero(s.early) && <><dt>At the bank now, entered in the ledger under a later date</dt><dd>{signedMoney(s.early)}</dd></>}
             {!zero(s.stillToCome) && <><dt>Still to come from the old account</dt><dd>{signedMoney(-s.stillToCome)}</dd></>}
             {!zero(s.accepted) && <><dt>Old account difference you accepted</dt><dd>{signedMoney(s.accepted)}</dd></>}
             {!zero(s.previous) && (
@@ -362,6 +375,7 @@ export function MonthScreen({ view: v, canManage, buckets, kinds }: Props) {
           ? <Button disabled={busy} onClick={() => setDialog({ kind: 'reopen' })}>Reopen month…</Button>
           : <Button variant={ready && !pick && !v.problem ? 'primary' : 'secondary'} disabled={busy} onClick={finish}>Mark reconciled</Button>)}
         {!done && <span id="month-status" tabIndex={-1}>{n ? <><strong>{n}</strong> to sort out</> : ready ? 'Everything is explained' : 'No rows to sort out'}</span>}
+        {shown && <span className={styles.said} aria-hidden="true">{shown}</span>}
         <span className={styles.spacer} />
         {!pick && (
           <SegmentedControl name="rows-shown" label="Rows to show" value={mode} onChange={setMode}
@@ -391,7 +405,7 @@ export function MonthScreen({ view: v, canManage, buckets, kinds }: Props) {
           <div className={styles.queue}>
             <div className={styles.queueList} role="group" aria-label="Rows to sort out">
               {todo.map((r, i) => (
-                <button key={r.key} type="button" aria-current={i === index} onClick={() => { setAt(i); setRowError(null); }}>
+                <button key={r.key} type="button" aria-current={i === index} onClick={() => go(i)}>
                   <span><strong>{nameOf(r)}</strong>{!v.missing && <strong className={styles.nowrap}>{signedMoney(r.share)}</strong>}</span>
                   <small>{fmtDate(rowDate(r), { year: false })} · {PROBLEM_TYPE[r.type]}</small>
                 </button>
@@ -403,8 +417,8 @@ export function MonthScreen({ view: v, canManage, buckets, kinds }: Props) {
                 <span>{index + 1} of {n} to sort out</span>
                 {n > 1 && (
                   <span>
-                    <Button size="sm" onClick={() => { setAt((index + n - 1) % n); setRowError(null); }}>Previous</Button>{' '}
-                    <Button size="sm" onClick={() => { setAt((index + 1) % n); setRowError(null); }}>Next</Button>
+                    <Button onClick={() => go((index + n - 1) % n)}>Previous</Button>{' '}
+                    <Button onClick={() => go((index + 1) % n)}>Next</Button>
                   </span>
                 )}
               </div>
@@ -458,6 +472,11 @@ export function MonthScreen({ view: v, canManage, buckets, kinds }: Props) {
   );
 }
 
+/** Where focus goes next: this element if it's still on the page, otherwise the one with this id. */
+interface Wanted {
+  id: string;
+  el?: HTMLElement | null;
+}
 interface RowAction {
   key: string;
   text: string;
@@ -465,7 +484,7 @@ interface RowAction {
 }
 function RowButtons({ list, busy, saving, lead }: { list: RowAction[]; busy: boolean; saving: boolean; lead: 'primary' | 'secondary' | 'quiet' }) {
   return list.map((a, i) => (
-    <Button key={a.key} size={lead === 'primary' ? 'md' : 'sm'} variant={i === 0 ? lead : 'quiet'} disabled={busy} onClick={a.on}>{i === 0 && saving ? 'Saving…' : a.text}</Button>
+    <Button key={a.key} variant={i === 0 ? lead : 'quiet'} disabled={busy} onClick={a.on}>{i === 0 && saving ? 'Saving…' : a.text}</Button>
   ));
 }
 
@@ -482,7 +501,7 @@ function OldAccount({ v, canManage, busy, saving, error, onDone, onMore, onOpen 
     return (
       <Notice variant="info">
         <strong>All the money from the old account is in.</strong>{v.old.reason ? ` ${v.old.reason}` : ''}
-        {canManage && <>{' '}<Button variant="quiet" size="sm" disabled={busy} onClick={onOpen}>{label('Undo')}</Button></>}
+        {canManage && <>{' '}<span className={styles.tap}><Button variant="quiet" disabled={busy} onClick={onOpen}>{label('Undo')}</Button></span></>}
         {error}
       </Notice>
     );
@@ -492,10 +511,12 @@ function OldAccount({ v, canManage, busy, saving, error, onDone, onMore, onOpen 
   return (
     <Notice variant="info">
       <strong>Money from the old account.</strong>{' '}
-      {zero(left) ? 'All of it has arrived.' : left > 0 ? `${money(left)} from before ${fmtDate(v.old.firstDay)} hasn’t arrived yet. Mark each deposit that moved it over.` : `${money(-left)} more has arrived than the ledger had.`}
+      {zero(left) ? 'All of it has arrived.' : left > 0 ? `${money(left)} the ledger had before ${fmtDate(v.old.firstDay)} hasn’t shown up at Ally yet. On each deposit that moved it over, choose Mark as from the old account.` : `${money(-left)} more has arrived than the ledger had.`}
       {v.old.more && ' You said more is still coming.'}{' '}
-      <Button variant="quiet" size="sm" disabled={busy} onClick={onDone}>That’s all the money from the old account…</Button>
-      {!v.old.more && v.previousMonth && !zero(left) && <>{' '}<Button variant="quiet" size="sm" disabled={busy} onClick={onMore}>{label('More is still coming')}</Button></>}
+      <span className={styles.tap}>
+        <Button variant="quiet" disabled={busy} onClick={onDone}>That’s all the money from the old account…</Button>
+        {!v.old.more && v.previousMonth && !zero(left) && <Button variant="quiet" disabled={busy} onClick={onMore}>{label('More is still coming')}</Button>}
+      </span>
       {error}
     </Notice>
   );

@@ -103,6 +103,47 @@ describe('One month, to sort out', () => {
   });
 });
 
+describe('Saying what happened, and keeping focus', () => {
+  it('announces the row Next moved to', async () => {
+    render(element(open()));
+    await press(button('Next'));
+    expect(screen.getAllByRole('status').map((x) => x.textContent)).toContain('2 of 2, Entry 3');
+  });
+  it('shows a saved fix on screen until the next thing is pressed', async () => {
+    render(element(open()));
+    await press(button('Next'));
+    await press(button('Wait for the bank'));
+    const words = 'Waiting for the bank. Undo is under Sorted out.';
+    const before = screen.getAllByText(words).length;
+    await press(button('Previous'));
+    expect([before, screen.queryByText(words)]).toEqual([2, null]);
+  });
+  it('gives focus back to the pressed button when the save is refused', async () => {
+    h.fix.mockResolvedValue({ ok: false, error: 'That entry changed.' });
+    render(element(open()));
+    await press(button('Next'));
+    button('Wait for the bank').focus();
+    await press(button('Wait for the bank'));
+    await waitFor(() => expect(document.activeElement).toBe(button('Wait for the bank')));
+  });
+  it('gives focus back to the button that opened a dialog on Cancel', async () => {
+    render(element(open()));
+    const opener = button('Add to ledger…');
+    opener.focus();
+    await press(opener);
+    const cancel = button('Cancel', screen.getByRole('dialog'));
+    cancel.focus();
+    await press(cancel);
+    await waitFor(() => expect(document.activeElement).toBe(opener));
+  });
+  it('ties the message to the field it’s about', async () => {
+    render(element(open()));
+    fireEvent.change(screen.getByLabelText('More actions'), { target: { value: 'close' } });
+    await press(button('Close month', screen.getByRole('dialog')));
+    expect(document.getElementById(screen.getByLabelText('Why are you closing it?').getAttribute('aria-describedby')!)?.textContent).toBe('Say why, so the next treasurer knows.');
+  });
+});
+
 describe('Finishing', () => {
   it('says why it can’t finish, without greying the button', async () => {
     render(element(open()));
@@ -128,26 +169,26 @@ describe('Find a match', () => {
   const pick = async () => { render(element(open())); await press(button('Find a match')); };
   it('ticks the row it started from and focuses it', async () => {
     await pick();
-    const box = screen.getByLabelText('Select Bank 2 $5.00') as HTMLInputElement;
+    const box = screen.getByLabelText('Select Bank 2, Nov 5, $5.00') as HTMLInputElement;
     expect([box.checked, document.activeElement === box]).toEqual([true, true]);
   });
   it('says how far apart the two sides are instead of matching', async () => {
     await pick();
-    fireEvent.click(screen.getByLabelText('Select Entry 3 −$25.00'));
+    fireEvent.click(screen.getByLabelText('Select Entry 3, Nov 9, −$25.00'));
     await press(button('Match these'));
     expect([screen.getByRole('alert').textContent, h.fix.mock.calls.length]).toEqual(['Can’t match yet: the two sides differ by $30.00.', 0]);
   });
   it('matches bank rows that cancel out with no ledger entry', async () => {
     render(element(data({ end: 0, bank: [bank(5, '2026-11-02', 0.4), bank(6, '2026-11-02', -0.4)] })));
     await press(button('Find a match'));
-    fireEvent.click(screen.getByLabelText('Select Bank 6 −$0.40'));
+    fireEvent.click(screen.getByLabelText('Select Bank 6, Nov 2, −$0.40'));
     await press(button('Match these'));
     expect(h.fix).toHaveBeenCalledWith({ op: 'link', bank: [5, 6], ledger: [] });
   });
   it('goes back to the row on Cancel', async () => {
     await pick();
     await press(button('Cancel'));
-    expect([document.activeElement?.id, screen.queryByLabelText('Select Bank 2 $5.00')]).toEqual(['sort-card', null]);
+    expect([document.activeElement?.id, screen.queryByLabelText('Select Bank 2, Nov 5, $5.00')]).toEqual(['sort-card', null]);
   });
 });
 
