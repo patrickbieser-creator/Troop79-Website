@@ -1,6 +1,6 @@
 # Bank reconciliation: change a match
 
-**Status:** Design version 7 approved by Patrick 2027-01-01; built as v1.285.0. Adds to `Bank-Reconciliation.md` (version 6, shipped).
+**Status:** SHIPPED v1.285.0 (2027-01-01, d6faf36b). Design version 7 approved by Patrick 2027-01-01. Adds to `../Bank-Reconciliation.md` (version 6, shipped).
 **Design:** `prototypes/bank-reconciliation/change-match.html`
 **Asked for (Patrick, 2026-12-31 and 2027-01-01):** match bank entries to ledger entries that are already taken, and fix a
 wrong match by undoing it and reassigning the rows.
