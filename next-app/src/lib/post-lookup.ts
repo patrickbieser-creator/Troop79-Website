@@ -67,6 +67,19 @@ export async function loadNewsRedirect(oldSlug: string): Promise<string | null> 
   return (await loadPostIdBySlug(oldSlug)) ? oldSlug : null;
 }
 
+/** Where a retired /posts/<slug> address goes: the post's address today (post_redirects, permanent). Ask only when no post
+ *  holds the slug. Null for an unpublished post, or its title would leak through its slug. */
+export async function loadMovedPostSlug(oldSlug: string): Promise<string | null> {
+  const { data, error } = await createAdminClient()
+    .from('post_redirects')
+    .select('calendar_entries(slug, status)')
+    .eq('old_slug', oldSlug)
+    .maybeSingle();
+  if (error) throw new Error(`moved post: ${error.message}`);
+  const post = (data as { calendar_entries: { slug: string; status: string } | null } | null)?.calendar_entries;
+  return post?.status === 'published' && post.slug !== oldSlug ? post.slug : null;
+}
+
 /** The post an old /admin/news/articles/<article id> address now edits (post_redirects). */
 export async function loadPostIdForOldArticle(articleId: number): Promise<number | null> {
   const { data, error } = await createAdminClient().from('post_redirects').select('calendar_entry_id').eq('old_article_id', articleId).maybeSingle();

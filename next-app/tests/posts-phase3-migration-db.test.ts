@@ -30,7 +30,7 @@ describe('articles became posts, and the map outlived the table', () => {
   it('ASlugNobodyElseHeld_IsKept', () => {
     expect(
       one(`select count(*) from public.post_redirects r join public.calendar_entries e on e.id = r.calendar_entry_id
-            where e.slug <> r.old_slug and e.slug not like r.old_slug || '-news%';`)
+            where r.old_article_id > 0 and e.slug <> r.old_slug and e.slug not like r.old_slug || '-news%';`)
     ).toBe('0');
   });
 });

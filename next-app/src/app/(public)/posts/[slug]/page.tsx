@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import type { Metadata } from 'next';
 import { loadEventDetail } from '@/lib/event-signup';
 import { loadSignupContext, signedUpNames } from './signup-context';
@@ -27,9 +27,9 @@ import { PaymentMethodsList } from './payment-options';
 import { payToFrom } from '@/lib/event-pay/options';
 import { cardCheckoutLive } from '@/lib/wreaths/stripe-client';
 import styles from './event-detail.module.css';
-import { loadPostBySlug } from '@/lib/post-lookup';
+import { loadMovedPostSlug, loadPostBySlug } from '@/lib/post-lookup';
 import { loadStoryForVisitor, storyMetadata, StoryView } from './story-view';
-import { postPath } from '@/lib/post-paths';
+import { postPath, withQuery } from '@/lib/post-paths';
 import { gateAudience } from '@/lib/family-access';
 import { loadAttendees, loadPublishedRecap, loadRecapOriginal, whoWentNames } from '@/lib/post-recap-links';
 import { ReadTheRecap, RecapOf } from './recap-blocks';
@@ -159,7 +159,11 @@ export default async function EventDetailPage({
     );
   }
   const numeric = post?.id ?? null;
-  if (!numeric) notFound();
+  if (!numeric) {
+    const moved = await loadMovedPostSlug(slug);
+    if (moved) permanentRedirect(withQuery(postPath(moved), await searchParams));
+    notFound();
+  }
 
   const [sp, categories] = await Promise.all([searchParams, loadCalendarCategories()]);
   const ctx = await loadSignupContext(numeric, sp.household);

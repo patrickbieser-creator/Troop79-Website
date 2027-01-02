@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type { GuestRowValue } from '../guest-rows';
 import { SavedFlash } from '../save-feedback';
-import { notFound, redirect } from 'next/navigation';
+import { notFound, permanentRedirect, redirect } from 'next/navigation';
 import { cookies } from 'next/headers';
 import { getSignInHintIfValid } from '@/lib/signin-hint-server';
 import { passkeysConfigured, passkeyPlacement, PASSKEY_HINT_COOKIE } from '@/lib/passkeys';
@@ -45,8 +45,8 @@ import { loadSlotOffers, mayReadSlotOffers } from '@/lib/slot-offers';
 import { TrackOnMount } from '../../../_components/track-on-mount';
 import { Notice } from '@/app/_components/notice';
 import styles from '../event-detail.module.css';
-import { loadPostIdBySlug } from '@/lib/post-lookup';
-import { postPath, postSignupPath } from '@/lib/post-paths';
+import { loadMovedPostSlug, loadPostIdBySlug } from '@/lib/post-lookup';
+import { postPath, postSignupPath, withQuery } from '@/lib/post-paths';
 
 /*
  * SIGNING UP, on its own address (step 4 of
@@ -126,9 +126,13 @@ export default async function EventSignupPage({
 }) {
   const { slug } = await params;
   const numeric = await loadPostIdBySlug(slug);
-  if (!numeric) notFound();
-
   const sp = await searchParams;
+  if (!numeric) {
+    const moved = await loadMovedPostSlug(slug);
+    if (moved) permanentRedirect(withQuery(postSignupPath(moved), sp));
+    notFound();
+  }
+
   if (sp.for) {
     redirect(`/signin/hint?for=${encodeURIComponent(sp.for)}&next=${encodeURIComponent(postSignupPath(slug))}`);
   }
